@@ -1,12 +1,10 @@
-// این فایل جای app.json را گرفته تا کلید Google Maps از متغیر محیطی خوانده شود،
-// نه این‌که مستقیم در کد یا تنظیمات نوشته شود.
-// روی سیستم خودتان، پیش از build این متغیر را ست کنید:
-//   GOOGLE_MAPS_API_KEY=کلید_واقعی_شما npx eas build -p android --profile preview
-// یا آن را به‌صورت یک "secret" در حساب EAS خودتان ثبت کنید (eas secret:create).
+// تنظیمات Expo؛ کلید نقشه فقط از متغیر محیطی خوانده می‌شود.
+const mapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
+
 module.exports = ({ config }) => ({
   ...config,
-  name: 'کاراه',
-  slug: 'karah',
+  name: 'همراه مکانیک',
+  slug: 'hamrah-mechanic',
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
@@ -21,19 +19,11 @@ module.exports = ({ config }) => ({
       foregroundImage: './assets/icon.png',
       backgroundColor: '#0c0c0c',
     },
-    config: {
-      googleMaps: {
-        apiKey: process.env.GOOGLE_MAPS_API_KEY || null,
-      },
-    },
+    ...(mapsApiKey
+      ? { config: { googleMaps: { apiKey: mapsApiKey } } }
+      : {}),
   },
   ios: {
     bundleIdentifier: 'ir.karah.app',
-    // iOS از نقشهٔ اپل به‌صورت پیش‌فرض استفاده می‌کند و نیازی به کلید ندارد.
-  },
-  extra: {
-    eas: {
-      projectId: 'REPLACE_WITH_YOUR_EAS_PROJECT_ID',
-    },
   },
 });
