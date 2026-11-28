@@ -55,7 +55,7 @@ export default function Root() {
     setScreen('tabs');
   };
 
-  const submitRequest = ({ vehicle, desc, time }) => {
+  const submitRequest = ({ vehicle, desc, photo, time }) => {
     const base = selectedBusiness.price;
     const offers = [
       { name: selectedBusiness.name, price: base },
@@ -63,7 +63,7 @@ export default function Root() {
       { name: 'پیشنهاد تعمیرگاه سوم', price: Math.round((base * 0.92) / 1000) * 1000 },
     ];
     setRequests((prev) => [
-      { vehicle, desc, time, offers, status: 'در انتظار', messages: [] },
+      { vehicle, desc, photo: photo || null, time, offers, status: 'در انتظار', messages: [] },
       ...prev,
     ]);
     setScreen('tabs');

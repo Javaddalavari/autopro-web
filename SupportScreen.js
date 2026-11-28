@@ -32,7 +32,7 @@ export default function SupportScreen({ onBack, onSubmit }) {
       />
 
       <Button
-        title="ارسال به پشتیبانی"
+        title="ثبت درخواست پشتیبانی (آزمایشی)"
         onPress={() => {
           if (!msg.trim()) {
             Alert.alert('خطا', 'توضیح را وارد کنید.');
@@ -40,7 +40,7 @@ export default function SupportScreen({ onBack, onSubmit }) {
           }
           onSubmit({ cat, msg: msg.trim() });
           setMsg('');
-          Alert.alert('ارسال شد', 'پیام شما برای تیم کاراه ارسال شد.');
+          Alert.alert('ثبت آزمایشی', 'درخواست فقط در همین نشست ثبت شد و هنوز به سرور یا تیم پشتیبانی ارسال نمی‌شود.');
         }}
       />
     </View>
