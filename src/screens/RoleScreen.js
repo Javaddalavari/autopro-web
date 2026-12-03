@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View } from 'react-native';
 import { AppText, Card } from '../ui';
 
@@ -10,15 +10,35 @@ const ROLES = [
 ];
 
 export default function RoleScreen({ onPick }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const pick = async (key) => {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      await onPick(key);
+    } catch (e) {
+      setError(e?.message || 'ثبت نقش ناموفق بود. دوباره تلاش کنید.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <View style={{ paddingTop: 30 }}>
       <AppText bold style={{ fontSize: 18, marginBottom: 14 }}>نوع حساب شما چیست؟</AppText>
       {ROLES.map(([key, title, sub]) => (
-        <Card key={key} onPress={() => onPick(key)}>
+        <Card key={key} onPress={() => pick(key)} style={busy ? { opacity: 0.5 } : null}>
           <AppText bold style={{ fontSize: 15 }}>{title}</AppText>
           <AppText style={{ color: '#a29c8a', marginTop: 4 }}>{sub}</AppText>
         </Card>
       ))}
+      {!!error && <AppText style={{ color: '#e05a5a', marginTop: 10, fontSize: 13 }}>{error}</AppText>}
+      <AppText style={{ color: '#a29c8a', marginTop: 14, fontSize: 12 }}>
+        انتخاب نقش به‌معنی تأیید صلاحیت حساب نیست؛ حساب‌های کسب‌وکار جداگانه بررسی و تأیید می‌شوند.
+      </AppText>
     </View>
   );
 }

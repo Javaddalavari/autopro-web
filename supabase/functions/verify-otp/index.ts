@@ -1,12 +1,12 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
-import { corsHeaders, json, hashCode, normalizeCode, normalizePhone, timingSafeEqualHex } from '../_shared/otp.ts';
-
-const MAX_ATTEMPTS = 5;
+import { corsHeaders, json, normalizeCode, normalizePhone } from '../_shared/otp.ts';
 
 // Identity convention: each phone maps to exactly one auth user with a
-// deterministic internal email. Only the hashed token from admin.generateLink
-// is returned; the client exchanges it for a real Supabase session via
-// auth.verifyOtp. No fake sessions, no admin API in the client.
+// deterministic internal email. Verification, attempt counting, expiry and
+// one-time consumption are atomic in Postgres (verify_otp_code /
+// consume_otp_code with a per-phone advisory lock). The token_hash from
+// admin.generateLink is exchanged by the client for a real Supabase
+// session via auth.verifyOtp. No fake sessions, no admin API in the client.
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -28,31 +28,31 @@ Deno.serve(async (req) => {
 
   const db = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
-  const { data: otp, error: otpError } = await db
-    .from('otp_codes')
-    .select('id, salt, code_hash, attempts, expires_at')
-    .eq('phone', phone)
-    .eq('consumed', false)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  const { data: check, error: checkError } = await db.rpc('verify_otp_code', {
+    p_phone: phone,
+    p_code: code,
+  });
 
-  if (otpError) return json({ error: 'internal_error' }, 500);
-  if (!otp) return json({ error: 'invalid_or_expired' }, 400);
-  if (new Date(otp.expires_at).getTime() < Date.now()) return json({ error: 'code_expired' }, 400);
-  if (otp.attempts >= MAX_ATTEMPTS) return json({ error: 'too_many_attempts' }, 429);
-
-  const hash = await hashCode(code, otp.salt);
-  if (!timingSafeEqualHex(hash, otp.code_hash)) {
-    await db.from('otp_codes').update({ attempts: otp.attempts + 1 }).eq('id', otp.id);
-    return json({ error: 'wrong_code', remainingAttempts: MAX_ATTEMPTS - otp.attempts - 1 }, 400);
+  if (checkError) {
+    console.error('verify_otp_code failed', checkError.message);
+    return json({ error: 'internal_error' }, 500);
   }
 
-  const { error: consumeError } = await db
-    .from('otp_codes')
-    .update({ consumed: true })
-    .eq('id', otp.id);
-  if (consumeError) return json({ error: 'internal_error' }, 500);
+  const status = check?.status;
+  if (status !== 'ok') {
+    if (status === 'wrong') {
+      return json({ error: 'wrong_code', remainingAttempts: check.remainingAttempts }, 400);
+    }
+    const mapped: Record<string, string> = {
+      not_found: 'invalid_or_expired',
+      expired: 'code_expired',
+      too_many_attempts: 'too_many_attempts',
+    };
+    return json({ error: mapped[status] ?? 'invalid_or_expired' }, 400);
+  }
+
+  const otpId: string = check.otpId;
+  if (!otpId) return json({ error: 'internal_error' }, 500);
 
   const email = `${phone}@otp.hamrahmechanic.ir`;
   const admin = db.auth.admin;
@@ -72,6 +72,14 @@ Deno.serve(async (req) => {
   if (link.error || !tokenHash) {
     console.error('generateLink failed', link.error?.message);
     return json({ error: 'session_setup_failed' }, 500);
+  }
+
+  // One-time consumption happens only after a session token exists.
+  // A generateLink failure leaves the code unconsumed so the user can
+  // retry the same code instead of burning it.
+  const { data: consumed } = await db.rpc('consume_otp_code', { p_otp_id: otpId });
+  if (consumed !== true) {
+    return json({ error: 'code_already_used' }, 409);
   }
 
   if (userId) {

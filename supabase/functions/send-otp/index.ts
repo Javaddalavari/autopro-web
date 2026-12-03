@@ -1,12 +1,18 @@
 import { createClient } from 'jsr:@supabase/supabase-js@2';
 import { corsHeaders, json, generateCode, hashCode, normalizePhone, randomSalt } from '../_shared/otp.ts';
 
-const RESEND_COOLDOWN_SECONDS = 90;
-const MAX_SENDS_PER_HOUR = 5;
 const CODE_TTL_SECONDS = 300;
+
+function clientIp(req: Request): string | null {
+  const fwd = req.headers.get('x-forwarded-for');
+  if (fwd) return fwd.split(',')[0].trim().slice(0, 64) || null;
+  return req.headers.get('cf-connecting-ip')?.slice(0, 64) || null;
+}
 
 // Melipayamak pattern SMS (option A): the app generates the code and sends it
 // through the approved pattern body. Melipayamak only delivers the SMS.
+// All rate limiting and code bookkeeping is atomic in Postgres
+// (request_otp_code with a per-phone advisory lock).
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
@@ -32,37 +38,30 @@ Deno.serve(async (req) => {
 
   const db = createClient(supabaseUrl, serviceRoleKey, { auth: { persistSession: false } });
 
-  const { data: recent, error: recentError } = await db
-    .from('otp_codes')
-    .select('created_at')
-    .eq('phone', phone)
-    .gte('created_at', new Date(Date.now() - 3600_000).toISOString())
-    .order('created_at', { ascending: false });
-
-  if (recentError) return json({ error: 'internal_error' }, 500);
-
-  const sentLastHour = recent?.length ?? 0;
-  if (sentLastHour >= MAX_SENDS_PER_HOUR) {
-    return json({ error: 'too_many_requests', retryAfter: 3600 }, 429);
-  }
-  if (recent && recent.length > 0) {
-    const elapsed = Math.floor((Date.now() - new Date(recent[0].created_at).getTime()) / 1000);
-    if (elapsed < RESEND_COOLDOWN_SECONDS) {
-      return json({ error: 'cooldown', retryAfter: RESEND_COOLDOWN_SECONDS - elapsed }, 429);
-    }
-  }
-
   const code = generateCode();
   const salt = randomSalt();
   const codeHash = await hashCode(code, salt);
   const expiresAt = new Date(Date.now() + CODE_TTL_SECONDS * 1000).toISOString();
+  const ip = clientIp(req);
 
-  const { error: insertError } = await db
-    .from('otp_codes')
-    .insert({ phone, salt, code_hash: codeHash, expires_at: expiresAt });
+  const { data: decision, error: rpcError } = await db.rpc('request_otp_code', {
+    p_phone: phone,
+    p_code_hash: codeHash,
+    p_salt: salt,
+    p_expires_at: expiresAt,
+    p_ip: ip,
+  });
 
-  if (insertError) {
-    return json({ error: 'cooldown', retryAfter: RESEND_COOLDOWN_SECONDS }, 429);
+  if (rpcError) {
+    console.error('request_otp_code failed', rpcError.message);
+    return json({ error: 'internal_error' }, 500);
+  }
+
+  if (decision?.status !== 'ok') {
+    return json(
+      { error: decision?.status ?? 'phone_rate_limited', retryAfter: decision?.retryAfter ?? 3600 },
+      429
+    );
   }
 
   try {
@@ -86,14 +85,15 @@ Deno.serve(async (req) => {
         retStatus: data?.RetStatus,
         strRetStatus: data?.StrRetStatus,
       });
-      await db.from('otp_codes').delete().eq('phone', phone).eq('consumed', false);
+      // Invalidate the unused code; it still counts toward the hourly cap.
+      await db.from('otp_codes').update({ consumed: true }).eq('phone', phone).eq('consumed', false);
       return json({ error: 'sms_send_failed' }, 502);
     }
   } catch (e) {
     console.error('melipayamak request error', e instanceof Error ? e.message : e);
-    await db.from('otp_codes').delete().eq('phone', phone).eq('consumed', false);
+    await db.from('otp_codes').update({ consumed: true }).eq('phone', phone).eq('consumed', false);
     return json({ error: 'sms_provider_unreachable' }, 502);
   }
 
-  return json({ sent: true, cooldownSeconds: RESEND_COOLDOWN_SECONDS, expiresIn: CODE_TTL_SECONDS });
+  return json({ sent: true, cooldownSeconds: 90, expiresIn: CODE_TTL_SECONDS });
 });

@@ -50,6 +50,34 @@ export default function Root() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  // Restore the persisted account type so the role survives app restarts.
+  useEffect(() => {
+    if (!isSupabaseConfigured || !session?.user) return;
+    supabase
+      .from('profiles')
+      .select('account_type')
+      .eq('id', session.user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (data?.account_type) setRole(data.account_type);
+      });
+  }, [session?.user?.id]);
+
+  const saveRole = async (r) => {
+    if (isSupabaseConfigured && session?.user) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ account_type: r })
+        .eq('id', session.user.id);
+      if (error) {
+        throw new Error('ثبت نقش در پروفایل ناموفق بود. دوباره تلاش کنید.');
+      }
+      setRole(r);
+      return;
+    }
+    setRole(r);
+  };
+
   const [tab, setTab] = useState('home');
   const [screen, setScreen] = useState('tabs');
   const [selectedBusiness, setSelectedBusiness] = useState(null);
@@ -138,7 +166,7 @@ export default function Root() {
   } else if (!session) {
     body = <LoginScreen onVerified={(p) => { setPhone(p); setRole(null); }} />;
   } else if (!role) {
-    body = <RoleScreen onPick={(r) => { setRole(r); }} />;
+    body = <RoleScreen onPick={saveRole} />;
   } else if (screen === 'detail') {
     body = (
       <DetailScreen

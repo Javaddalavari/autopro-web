@@ -28,6 +28,10 @@ function normalizePhone(raw) {
 
 const errorMessages = {
   invalid_phone: 'شماره موبایل معتبر نیست.',
+  phone_rate_limited: 'تعداد درخواست‌های این شماره بیش از حد مجاز است. یک ساعت دیگر تلاش کنید.',
+  ip_rate_limited: 'تعداد درخواست‌ها از این شبکه بیش از حد مجاز است. کمی بعد تلاش کنید.',
+  code_already_used: 'این کد قبلاً استفاده شده است. کد جدید درخواست کنید.',
+  internal_error: 'خطای داخلی سرور. دوباره تلاش کنید.',
   invalid_input: 'شماره یا کد واردشده معتبر نیست.',
   too_many_requests: 'تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
   sms_send_failed: 'ارسال پیامک با خطا مواجه شد. دوباره تلاش کنید.',
@@ -42,8 +46,10 @@ const errorMessages = {
   network_error: 'ارتباط با سرور برقرار نشد. اینترنت خود را بررسی کنید.',
 };
 
+const RATE_LIMIT_ERRORS = ['cooldown', 'too_many_requests', 'phone_rate_limited', 'ip_rate_limited'];
+
 function describeError(code, payload) {
-  if (code === 'cooldown' || (code === 'too_many_requests' && payload?.retryAfter)) {
+  if (payload?.retryAfter && RATE_LIMIT_ERRORS.includes(code)) {
     return `لطفاً ${payload.retryAfter} ثانیه دیگر دوباره تلاش کنید.`;
   }
   if (code === 'wrong_code' && payload?.remainingAttempts !== undefined) {
