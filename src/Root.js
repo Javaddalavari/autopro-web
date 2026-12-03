@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { SafeAreaView, View, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { SafeAreaView, View, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from './theme';
 import { sampleNotifications } from './data';
 import TabBar from './TabBar';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
 
 import LoginScreen from './screens/LoginScreen';
 import RoleScreen from './screens/RoleScreen';
@@ -26,9 +27,28 @@ import AdminScreen from './screens/AdminScreen';
 // 'tabs' | 'detail' | 'requestForm' | 'notifications' | 'chat' | 'vehicleDetail'
 // | 'invoice' | 'subscription' | 'support' | 'admin'
 export default function Root() {
-  const [stage, setStage] = useState('login'); // login | role | app
+  // undefined = session still loading, null = signed out, object = signed in
+  const [session, setSession] = useState(undefined);
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState(null);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setSession(null);
+      return;
+    }
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      if (data.session) {
+        setPhone(String(data.session.user.email || '').split('@')[0]);
+      }
+    });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      setSession(s);
+      if (s) setPhone(String(s.user.email || '').split('@')[0]);
+    });
+    return () => sub.subscription.unsubscribe();
+  }, []);
 
   const [tab, setTab] = useState('home');
   const [screen, setScreen] = useState('tabs');
@@ -48,7 +68,7 @@ export default function Root() {
   const unreadCount = notifications.filter((n) => !n.read).length;
 
   const logout = () => {
-    setStage('login');
+    if (isSupabaseConfigured) supabase.auth.signOut();
     setRole(null);
     setPhone('');
     setTab('home');
@@ -109,10 +129,16 @@ export default function Root() {
   };
 
   let body;
-  if (stage === 'login') {
-    body = <LoginScreen onVerified={(p) => { setPhone(p); setStage('role'); }} />;
-  } else if (stage === 'role') {
-    body = <RoleScreen onPick={(r) => { setRole(r); setStage('app'); }} />;
+  if (session === undefined) {
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.gold} />
+      </View>
+    );
+  } else if (!session) {
+    body = <LoginScreen onVerified={(p) => { setPhone(p); setRole(null); }} />;
+  } else if (!role) {
+    body = <RoleScreen onPick={(r) => { setRole(r); }} />;
   } else if (screen === 'detail') {
     body = (
       <DetailScreen
@@ -227,7 +253,7 @@ export default function Root() {
     );
   }
 
-  const showTabBar = stage === 'app' && screen === 'tabs';
+  const showTabBar = !!session && !!role && screen === 'tabs';
   const tabs = role === 'driver'
     ? ['home', 'requests', 'vehicles', 'profile']
     : ['home', 'business', 'requests', 'profile'];
