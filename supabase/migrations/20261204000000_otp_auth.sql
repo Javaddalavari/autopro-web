@@ -58,7 +58,23 @@ declare
   v_last timestamptz;
   v_phone_count integer;
   v_ip_count integer;
+  v_global_count integer;
 begin
+  -- Global cap against SMS pumping (H1): x-forwarded-for is not a verified
+  -- trustworthy identifier on the Edge Runtime, so the per-IP limit below is
+  -- best-effort only. This lock + count is the definitive backstop: no more
+  -- than 200 total sends per hour regardless of IP spoofing. The global lock
+  -- is taken BEFORE the per-phone lock (consistent order, no deadlock) and
+  -- serializes all OTP requests, making the count atomic.
+  perform pg_advisory_xact_lock(hashtextextended('otp:global-cap', 0));
+
+  select count(*) into v_global_count
+    from public.otp_codes
+    where created_at > now() - interval '1 hour';
+  if v_global_count >= 200 then
+    return json_build_object('status', 'global_rate_limited', 'retryAfter', 3600);
+  end if;
+
   perform pg_advisory_xact_lock(hashtextextended('otp:' || p_phone, 0));
 
   select max(created_at) into v_last
@@ -85,6 +101,8 @@ begin
       return json_build_object('status', 'ip_rate_limited', 'retryAfter', 3600);
     end if;
   end if;
+  -- p_ip comes from client-controlled headers; it bounds cost per claimed
+  -- network but is NOT a definitive security control. The global cap above is.
 
   -- Deactivate any previous active code: a new request must never be
   -- blocked by the partial unique index, and parallel requests can never
@@ -192,7 +210,23 @@ create table if not exists public.profiles (
   updated_at timestamptz not null default now()
 );
 
-alter table public.profiles enable row level security;
+-- M3: enable RLS on profiles only if it is not already enabled. If the
+-- production table already has RLS on (or off by explicit decision), this
+-- migration must not silently flip its state; existing policies are never
+-- touched.
+do $$
+begin
+  if not exists (
+    select 1 from pg_class c
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public'
+      and c.relname = 'profiles'
+      and c.relrowsecurity
+  ) then
+    alter table public.profiles enable row level security;
+  end if;
+end;
+$$;
 
 do $$
 begin

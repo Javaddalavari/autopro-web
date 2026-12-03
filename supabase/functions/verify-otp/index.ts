@@ -82,9 +82,21 @@ Deno.serve(async (req) => {
     return json({ error: 'code_already_used' }, 409);
   }
 
+  // M1: a profiles upsert failure must not be silently ignored, but it also
+  // must not destroy a valid session (the code is already consumed at this
+  // point). The session is returned with an explicit non-secret warning so
+  // the client can surface/profile-fix later; RoleScreen's saveRole will
+  // still fail loudly if the row truly is missing.
+  let profileSync = 'ok';
   if (userId) {
-    await db.from('profiles').upsert({ id: userId, phone }, { onConflict: 'id' });
+    const { error: profileError } = await db
+      .from('profiles')
+      .upsert({ id: userId, phone }, { onConflict: 'id' });
+    if (profileError) {
+      console.error('profiles upsert failed', profileError.message);
+      profileSync = 'failed';
+    }
   }
 
-  return json({ tokenHash, type: 'magiclink' });
+  return json({ tokenHash, type: 'magiclink', profileSync });
 });

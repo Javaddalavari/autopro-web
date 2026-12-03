@@ -30,7 +30,7 @@ const errorMessages = {
   invalid_phone: 'شماره موبایل معتبر نیست.',
   phone_rate_limited: 'تعداد درخواست‌های این شماره بیش از حد مجاز است. یک ساعت دیگر تلاش کنید.',
   ip_rate_limited: 'تعداد درخواست‌ها از این شبکه بیش از حد مجاز است. کمی بعد تلاش کنید.',
-  code_already_used: 'این کد قبلاً استفاده شده است. کد جدید درخواست کنید.',
+  code_already_used: 'این کد قبلاً استفاده یا مصرف شده است. پس از پایان زمان انتظار، دکمه «ارسال مجدد کد» را بزنید تا کد جدید دریافت کنید.',
   internal_error: 'خطای داخلی سرور. دوباره تلاش کنید.',
   invalid_input: 'شماره یا کد واردشده معتبر نیست.',
   too_many_requests: 'تعداد درخواست‌ها بیش از حد مجاز است. کمی بعد دوباره تلاش کنید.',
@@ -40,7 +40,7 @@ const errorMessages = {
   code_expired: 'کد منقضی شده است. کد جدید درخواست کنید.',
   invalid_or_expired: 'کد معتبر نیست یا منقضی شده است. کد جدید درخواست کنید.',
   too_many_attempts: 'تعداد تلاش‌های ناموفق زیاد است. کد جدید درخواست کنید.',
-  session_setup_failed: 'ورود ناموفق بود. دوباره تلاش کنید.',
+  session_setup_failed: 'ورود ناموفق بود. به مرحله شماره موبایل برمی‌گردیم؛ پس از پایان زمان انتظار، کد جدید دریافت کنید.',
   server_not_configured: 'سرور پیکربندی نشده است.',
   sms_provider_not_configured: 'سرویس پیامک هنوز پیکربندی نشده است.',
   network_error: 'ارتباط با سرور برقرار نشد. اینترنت خود را بررسی کنید.',
@@ -123,6 +123,12 @@ export default function LoginScreen({ onVerified }) {
     }
   };
 
+  const backToPhoneStep = (errorCode) => {
+    setStep(0);
+    setCode('');
+    setError(describeError(errorCode));
+  };
+
   const verifyOtp = async () => {
     const normalized = toLatinDigits(code).replace(/\D/g, '');
     if (normalized.length !== 5) {
@@ -138,11 +144,15 @@ export default function LoginScreen({ onVerified }) {
         type: res.type,
       });
       if (verifyError) {
-        setError(describeError('session_setup_failed'));
+        backToPhoneStep('session_setup_failed');
         return;
       }
       onVerified(phone);
     } catch (e) {
+      if (e.code === 'code_already_used' || e.code === 'session_setup_failed') {
+        backToPhoneStep(e.code);
+        return;
+      }
       setError(describeError(e.code, e.payload));
     } finally {
       setBusy(false);

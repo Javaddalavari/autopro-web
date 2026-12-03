@@ -3,6 +3,10 @@ import { corsHeaders, json, generateCode, hashCode, normalizePhone, randomSalt }
 
 const CODE_TTL_SECONDS = 300;
 
+// Best-effort only (H1): x-forwarded-for can be spoofed by the client unless
+// the platform's proxy overwrites it, which is not verifiable here. The IP
+// limit is therefore cost-bounding per claimed network, NOT a definitive
+// control; the atomic global cap in request_otp_code is the real backstop.
 function clientIp(req: Request): string | null {
   const fwd = req.headers.get('x-forwarded-for');
   if (fwd) return fwd.split(',')[0].trim().slice(0, 64) || null;
@@ -75,10 +79,17 @@ Deno.serve(async (req) => {
         bodyId,
         text: code,
       }).toString(),
+      // M4: never let a hanging provider request hold the function open.
+      signal: AbortSignal.timeout(8000),
     });
 
     const data = await res.json();
-    const delivered = res.ok && data?.RetStatus === 1 && Number(data?.Value) > 0;
+    // M4: RetStatus may arrive as string; compare numerically and safely.
+    const delivered =
+      res.ok &&
+      Number.isFinite(Number(data?.RetStatus)) &&
+      Number(data?.RetStatus) === 1 &&
+      Number(data?.Value) > 0;
     if (!delivered) {
       console.error('melipayamak send failed', {
         httpStatus: res.status,
