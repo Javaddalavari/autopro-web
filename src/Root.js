@@ -95,11 +95,12 @@ export default function Root() {
   const saveRole = async (r) => {
     if (isSupabaseConfigured && session?.user) {
       const initiatorId = session.user.id;
+      const initiatorEpoch = ps.epoch;
       const { error } = await supabase.rpc('set_my_account_type', { p_account_type: r });
       if (error) {
         throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
       }
-      dispatchProfile({ type: 'role_saved', userId: initiatorId, role: r });
+      dispatchProfile({ type: 'role_saved', userId: initiatorId, epoch: initiatorEpoch, role: r });
     }
   };
 

@@ -18,6 +18,11 @@ export type ProfileSessionState = {
   profile: ProfileRow;
   role: string | null;
   roleWarning: string | null;
+  // Monotonically increasing counter bumped on every REAL session change
+  // (login, logout, user switch, re-login of the same user). userId alone
+  // cannot distinguish a stale RPC response from a previous session of the
+  // SAME user after logout/re-login; the epoch can.
+  epoch: number;
 };
 
 export const initialProfileSessionState: ProfileSessionState = {
@@ -27,13 +32,14 @@ export const initialProfileSessionState: ProfileSessionState = {
   profile: null,
   role: null,
   roleWarning: null,
+  epoch: 0,
 };
 
 export type ProfileSessionAction =
   | { type: 'session_user_changed'; userId: string | null }
   | { type: 'profile_loaded'; userId: string; profile: ProfileRow; warning?: string | null }
   | { type: 'profile_load_failed'; userId: string; warning: string }
-  | { type: 'role_saved'; userId: string; role: string };
+  | { type: 'role_saved'; userId: string; epoch: number; role: string };
 
 export function profileSessionReducer(
   state: ProfileSessionState,
@@ -49,6 +55,7 @@ export function profileSessionReducer(
         profile: null,
         role: null,
         roleWarning: null,
+        epoch: state.epoch + 1,
       };
     }
     case 'profile_loaded': {
@@ -89,13 +96,15 @@ export function profileSessionReducer(
     }
     case 'role_saved': {
       // RPC response identity guard: the role may only be recorded when
-      // (1) the RPC was initiated by the CURRENT user, (2) the loaded
-      // profile belongs to that same user, and (3) that user's profile
-      // fetch has actually completed. A late role_saved from a previous
-      // user (or after logout) can never write into the new user's state.
+      // (1) the RPC was initiated by the CURRENT user, (2) the response
+      // belongs to the ACTIVE session epoch (logout + re-login of the same
+      // user bumps the epoch and rejects the old session's response),
+      // (3) the loaded profile belongs to that same user, and (4) that
+      // user's profile fetch has actually completed.
       if (
         state.currentUserId === null ||
         action.userId !== state.currentUserId ||
+        action.epoch !== state.epoch ||
         state.profileUserId !== state.currentUserId
       ) {
         return state;

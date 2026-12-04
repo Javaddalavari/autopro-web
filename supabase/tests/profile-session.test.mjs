@@ -16,12 +16,13 @@ const DONE = (t) => ({ account_type: t, onboarding_completed: true });
 // before the fetch effect even starts).
 let s = r(init, { type: 'session_user_changed', userId: USER_A });
 assert(s.currentUserId === USER_A && s.pendingUserId === USER_A && s.profileUserId === null, 'after login, profile is pending for the current user');
+assert(s.epoch === 1, 'first login bumps session epoch to 1');
 assert(innerScreensBlocked(s, USER_A) === true, 'inner app screens blocked while profile is loading');
 
 // --- 2. New user (default driver, onboarding incomplete): gate opens but
 // role selection is required; user never reaches the main app.
 s = r(s, { type: 'profile_loaded', userId: USER_A, profile: NEW_USER_PROFILE });
-assert(innerScreensBlocked(s) === false, 'gate opens once the current user profile is loaded');
+assert(innerScreensBlocked(s, USER_A) === false, 'gate opens once the current user profile is loaded');
 assert(s.role === null, 'new user has no restored role');
 
 // --- 3. Completed onboarding restores the saved role (fresh login session).
@@ -30,11 +31,12 @@ s = r(s, { type: 'profile_loaded', userId: USER_A, profile: DONE('shop') });
 assert(s.role === 'shop' && s.profileUserId === USER_A, 'completed onboarding restores saved role');
 
 // --- 4. role_saved updates role and onboarding flag locally.
-s = r(s, { type: 'role_saved', userId: USER_A, role: 'mobile' });
+s = r(s, { type: 'role_saved', userId: USER_A, epoch: 1, role: 'mobile' });
 assert(s.role === 'mobile' && s.profile?.onboarding_completed === true, 'role_saved updates role and onboarding flag');
 
 // --- 5. Account switch clears previous user role/profile and re-blocks.
 s = r(s, { type: 'session_user_changed', userId: USER_B });
+assert(s.epoch === 2, 'user switch bumps session epoch');
 assert(s.role === null && s.profile === null && s.roleWarning === null, 'user switch clears previous role, profile and warning');
 assert(s.currentUserId === USER_B && s.pendingUserId === USER_B && s.profileUserId === null, 'user switch starts a pending load for the new user');
 assert(innerScreensBlocked(s, USER_B) === true, 'inner screens blocked after switch (no flash of previous user data)');
@@ -56,6 +58,7 @@ assert(s === consumed, 'duplicate response after pending resolved is ignored');
 
 // --- 9. Logout clears everything.
 s = r(s, { type: 'session_user_changed', userId: null });
+assert(s.epoch === 3, 'logout bumps session epoch');
 assert(s.currentUserId === null && s.role === null && s.profile === null && s.profileUserId === null && s.pendingUserId === null, 'logout clears current user, role, profile and pending state');
 assert(innerScreensBlocked(s, null) === false, 'no inner-screen gate while signed out (LoginScreen renders)');
 
@@ -77,7 +80,7 @@ const same = r(s, { type: 'session_user_changed', userId: USER_A });
 assert(same === s, 'session_user_changed with same user id is a no-op');
 
 // --- 13. role_saved without a signed-in user is ignored.
-const anon = r(init, { type: 'role_saved', userId: USER_A, role: 'driver' });
+const anon = r(init, { type: 'role_saved', userId: USER_A, epoch: 0, role: 'driver' });
 assert(anon.role === null, 'role_saved without current user is ignored');
 
 // --- 14. Render gate before the useEffect runs: session switched from A
@@ -95,17 +98,17 @@ assert(aState.role === 'shop' && innerScreensBlocked(aState, USER_B) === true, '
 s = r(aState, { type: 'session_user_changed', userId: USER_B });
 s = r(s, { type: 'profile_loaded', userId: USER_B, profile: DONE('parts') });
 const bState = s;
-const staleRpc = r(bState, { type: 'role_saved', userId: USER_A, role: 'mobile' });
+const staleRpc = r(bState, { type: 'role_saved', userId: USER_A, epoch: 1, role: 'mobile' });
 assert(staleRpc === bState && staleRpc.role === 'parts', 'RPC response of user A after login of user B does not change B role');
 
 // --- 16. RPC response after logout must not create/apply any state.
 s = r(bState, { type: 'session_user_changed', userId: null });
 const loggedOut = s;
-const rpcAfterLogout = r(loggedOut, { type: 'role_saved', userId: USER_B, role: 'mobile' });
+const rpcAfterLogout = r(loggedOut, { type: 'role_saved', userId: USER_B, epoch: 2, role: 'mobile' });
 assert(rpcAfterLogout === loggedOut && rpcAfterLogout.role === null && rpcAfterLogout.currentUserId === null, 'RPC response after logout applies nothing');
 
 // --- 17. Valid RPC response for the current user is accepted.
-s = r(bState, { type: 'role_saved', userId: USER_B, role: 'driver' });
+s = r(bState, { type: 'role_saved', userId: USER_B, epoch: 2, role: 'driver' });
 assert(s.role === 'driver' && s.profile?.account_type === 'driver' && s.profile?.onboarding_completed === true, 'valid RPC response for same user is applied');
 
 // --- 18. role_saved is also rejected while the current user's profile has
@@ -113,5 +116,21 @@ assert(s.role === 'driver' && s.profile?.account_type === 'driver' && s.profile?
 s = r(init, { type: 'session_user_changed', userId: USER_B });
 const pendingRpc = r(s, { type: 'role_saved', userId: USER_B, role: 'driver' });
 assert(pendingRpc === s && pendingRpc.role === null, 'role_saved before profile load completes is rejected');
+
+// --- 19. Stale RPC response of user A from a PREVIOUS session, after
+// logout and re-login of the SAME user A, is rejected via epoch; a fresh
+// same-session response is accepted.
+s = r(init, { type: 'session_user_changed', userId: USER_A });
+s = r(s, { type: 'profile_loaded', userId: USER_A, profile: DONE('shop') });
+const previousEpoch = s.epoch;
+s = r(s, { type: 'session_user_changed', userId: null });
+assert(s.epoch === previousEpoch + 1, 'logout before re-login bumps epoch');
+s = r(s, { type: 'session_user_changed', userId: USER_A });
+assert(s.epoch === previousEpoch + 2 && s.currentUserId === USER_A, 're-login of the same user bumps epoch again');
+s = r(s, { type: 'profile_loaded', userId: USER_A, profile: DONE('driver') });
+const staleSameUser = r(s, { type: 'role_saved', userId: USER_A, epoch: previousEpoch, role: 'mobile' });
+assert(staleSameUser === s && staleSameUser.role === 'driver', 'stale RPC response of A from previous session is rejected after logout + re-login');
+s = r(s, { type: 'role_saved', userId: USER_A, epoch: s.epoch, role: 'mobile' });
+assert(s.role === 'mobile' && s.profile?.onboarding_completed === true, 'valid same-session RPC response is accepted');
 
 console.log(process.exitCode ? '\nSOME TESTS FAILED' : '\nALL TESTS PASSED');
