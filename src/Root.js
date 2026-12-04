@@ -12,6 +12,7 @@ import {
   initialAuthWiring,
   sessionIdentityFromSession,
   applyGetSessionResult,
+  applyGetSessionError,
   applyAuthEvent,
   shouldCommitRoleSave,
 } from './lib/profile-session';
@@ -72,8 +73,14 @@ export default function Root() {
       })
       .catch((e) => {
         if (disposed) return;
-        console.error('getSession failed', e);
-        setSession(null);
+        const decision = applyGetSessionError(wiringRef.current, disposed);
+        if (decision === 'signed_out') {
+          setSession(null);
+        }
+        console.error(
+          'getSession failed',
+          e && e.message ? e.message : String(e),
+        );
       });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
       if (disposed) return;

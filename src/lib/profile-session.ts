@@ -161,6 +161,19 @@ export function applyAuthEvent(
   return { authEventSeen: true, sessionUserId: userId };
 }
 
+// Decision for a rejected getSession promise, mirroring the resolve path:
+// - 'discard': a newer auth event already defined the session (login/logout
+//   must survive) or the component unmounted (no state update allowed).
+// - 'signed_out': no auth event was seen, so the controlled failure path
+//   ends loading and lands the user on the login screen.
+export function applyGetSessionError(
+  wiring: AuthWiring,
+  disposed: boolean,
+): 'signed_out' | 'discard' {
+  if (disposed || wiring.authEventSeen) return 'discard';
+  return 'signed_out';
+}
+
 // First-layer guard for role saving (wiring level); the reducer applies the
 // second layer (userId + epoch) on dispatch.
 export function shouldCommitRoleSave(

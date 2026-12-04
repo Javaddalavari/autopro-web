@@ -13,6 +13,7 @@ const {
   initialAuthWiring: aw,
   sessionIdentityFromSession,
   applyGetSessionResult,
+  applyGetSessionError,
   applyAuthEvent,
   shouldCommitRoleSave,
 } = m;
@@ -239,5 +240,23 @@ const staleThroughLayers = r(s2, { type: 'role_saved', userId: USER_A, epoch: 1,
 assert(staleThroughLayers === s2 && staleThroughLayers.role === 'driver', 'stale RPC of previous session of same user rejected by epoch layer');
 const freshThroughLayers = r(s2, { type: 'role_saved', userId: USER_A, epoch: s2.epoch, role: 'mobile' });
 assert(freshThroughLayers.role === 'mobile', 'fresh RPC of the re-login session accepted through both layers');
+
+// --- 33. getSession rejects BEFORE any auth event: controlled signed-out
+// path — loading ends and the user lands on the login screen.
+assert(applyGetSessionError(aw(), false) === 'signed_out', 'getSession reject before any auth event ends in controlled signed-out');
+
+// --- 34. getSession rejects AFTER user B signed in via auth event: the
+// stale failure must NOT clear the fresh session (no setSession(null)).
+const wiringB = applyAuthEvent(aw(), USER_B);
+assert(applyGetSessionError(wiringB, false) === 'discard', 'getSession reject after login of B is discarded (session B survives)');
+
+// --- 35. getSession rejects AFTER a SIGNED_OUT auth event: logout stays
+// logout; the error path must not create or clear any session state.
+const wiringOut = applyAuthEvent(aw(), null);
+assert(applyGetSessionError(wiringOut, false) === 'discard', 'getSession reject after SIGNED_OUT is discarded (logout preserved)');
+
+// --- 36. getSession rejects AFTER unmount: no state update at all — the
+// disposed guard short-circuits before the wiring decision is even applied.
+assert(applyGetSessionError(aw(), true) === 'discard' && applyGetSessionError(wiringB, true) === 'discard', 'getSession reject after unmount performs no state update regardless of wiring');
 
 console.log(process.exitCode ? '\nSOME TESTS FAILED' : '\nALL TESTS PASSED');
