@@ -97,10 +97,21 @@ supabase db execute --file supabase/migrations/rollback_20261204000000.sql
     کد را دوباره امتحان کند.
 - **ایندکس یکتا** `phone where consumed = false` تضمین نهایی «فقط یک کد
   فعال» است؛ تصمیم‌گیری قبلاً در تابع اتمیک انجام شده است.
-- **نقش کاربر:** ستون `account_type` فقط یک‌بار توسط خود کاربر قابل تنظیم است؛
-  پس از آن trigger `profiles_guard_account_type` هر تغییر سمت کلاینت را رد
-  می‌کند و فقط service_role (جریان ادمین/تأیید مدارک) می‌تواند آن را تغییر دهد
-  — ارتقای نقش یا وضعیت تأیید از طریق سیاست UPDATE ممکن نیست.
+- **نقش کاربر (ساختار واقعی production):** `profiles.account_type` از نوع enum
+  با مقادیر `driver`، `shop`، `mobile`، `parts`، محدودیت NOT NULL و مقدار
+  پیش‌فرض `driver` است. تغییر نقش توسط کلاینت فقط از طریق RPC رسمی
+  `public.set_my_account_type(p_account_type account_type)` انجام می‌شود که
+  خودش با `set_config('app.allow_account_type_change', 'on', true)` مجوز را
+  تنظیم می‌کند، نقش را ثبت و `onboarding_completed` را true می‌کند. trigger
+  موجود `profiles_guard_sensitive_fields` هر UPDATE مستقیم سمت کلاینت را رد
+  می‌کند و این migration آن را بازنویسی یا حذف نمی‌کند.
+- **Onboarding:** تا زمانی که `profiles.onboarding_completed = false` باشد
+  (حتی اگر `account_type` پیش‌فرض `driver` داشته باشد)، کاربر در صفحه انتخاب
+  نقش می‌ماند و وارد صفحه اصلی نمی‌شود؛ پس از تکمیل، نقش ذخیره‌شده بازیابی می‌شود.
+- **مهاجرت و profiles:** baseline جدول `profiles` فقط در محیط‌های تازه (بدون
+  جدول موجود) ساخته می‌شود؛ روی production هیچ تغییری در جدول، RLS، سیاست‌ها،
+  triggerهای `profiles_guard_sensitive_fields` و `profiles_set_updated_at` یا
+  RPC `set_my_account_type` داده نمی‌شود.
 - **اعتبارسنجی شماره:** نرمال‌سازی ارقام فارسی/عربی و پیش‌شماره‌های
   `+98/0098/98/9` → فرمت استاندارد `09xxxxxxxxx`؛ در غیر این صورت رد.
 - **RLS:** جدول `otp_codes` بدون هیچ policy (فقط service role از داخل توابع

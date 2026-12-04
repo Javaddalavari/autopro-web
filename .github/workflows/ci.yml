@@ -60,3 +60,6 @@ jobs:
 
       - name: OTP logic tests (no Supabase, no secrets)
         run: node --experimental-strip-types supabase/tests/otp-logic.test.mjs
+
+      - name: Onboarding/role logic tests (no Supabase, no secrets)
+        run: node --experimental-strip-types supabase/tests/profile-state.test.mjs

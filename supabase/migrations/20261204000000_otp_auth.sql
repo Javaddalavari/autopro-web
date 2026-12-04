@@ -194,65 +194,35 @@ grant execute on function public.verify_otp_code(text, text) to service_role;
 grant execute on function public.consume_otp_code(uuid) to service_role;
 
 -- ------------------------------------------------------------------
--- Profiles: baseline for fresh environments only; the production table
--- (already containing id, phone, full_name, account_type, city,
--- avatar_path, low_data_mode, onboarding_completed) is not altered.
-create table if not exists public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
-  phone text not null unique,
-  full_name text,
-  account_type text,
-  city text,
-  avatar_path text,
-  low_data_mode boolean not null default false,
-  onboarding_completed boolean not null default false,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
-
--- M3: enable RLS on profiles only if it is not already enabled. If the
--- production table already has RLS on (or off by explicit decision), this
--- migration must not silently flip its state; existing policies are never
--- touched.
+-- Profiles: baseline for FRESH environments only. The production table
+-- already exists with account_type (NOT NULL, default 'driver'),
+-- onboarding_completed, its own RLS state, its own policies, and the
+-- existing triggers profiles_guard_sensitive_fields and
+-- profiles_set_updated_at plus the official RPC set_my_account_type.
+-- On a pre-existing table NOTHING below runs: no RLS flip, no policy
+-- creation, no trigger changes.
 do $$
 begin
-  if not exists (
-    select 1 from pg_class c
-    join pg_namespace n on n.oid = c.relnamespace
-    where n.nspname = 'public'
-      and c.relname = 'profiles'
-      and c.relrowsecurity
-  ) then
+  if to_regclass('public.profiles') is null then
+    create table public.profiles (
+      id uuid primary key references auth.users(id) on delete cascade,
+      phone text not null unique,
+      full_name text,
+      account_type text not null default 'driver',
+      city text,
+      avatar_path text,
+      low_data_mode boolean not null default false,
+      onboarding_completed boolean not null default false,
+      created_at timestamptz not null default now(),
+      updated_at timestamptz not null default now()
+    );
+
     alter table public.profiles enable row level security;
-  end if;
-end;
-$$;
 
-do $$
-begin
-  if not exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'profiles'
-      and policyname = 'profiles_select_own'
-  ) then
     create policy profiles_select_own on public.profiles for select
       using (auth.uid() = id);
-  end if;
-
-  if not exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'profiles'
-      and policyname = 'profiles_insert_own'
-  ) then
     create policy profiles_insert_own on public.profiles for insert
       with check (auth.uid() = id);
-  end if;
-
-  if not exists (
-    select 1 from pg_policies
-    where schemaname = 'public' and tablename = 'profiles'
-      and policyname = 'profiles_update_own'
-  ) then
     create policy profiles_update_own on public.profiles for update
       using (auth.uid() = id)
       with check (auth.uid() = id);
@@ -261,36 +231,12 @@ end;
 $$;
 
 -- ------------------------------------------------------------------
--- Guard: a client session may set account_type once (first selection);
--- afterwards the value is locked and only the service role (admin
--- flows) may change it. This prevents self-escalation to privileged
--- or verified roles through the UPDATE policy.
-create or replace function public.profiles_guard_account_type()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-declare
-  v_claims json;
-  v_is_service_role boolean;
-begin
-  v_claims := nullif(current_setting('request.jwt.claims', true), '')::json;
-  v_is_service_role := coalesce(v_claims ->> 'role', current_user) = 'service_role';
-
-  if not v_is_service_role
-     and tg_op = 'UPDATE'
-     and old.account_type is not null
-     and new.account_type is distinct from old.account_type
-  then
-    raise exception 'account_type is locked; changes require the service role';
-  end if;
-
-  return new;
-end;
-$$;
-
+-- The production database already enforces account_type changes through
+-- the existing profiles_guard_sensitive_fields trigger and the official
+-- public.set_my_account_type(p_account_type account_type) RPC (which sets
+-- app.allow_account_type_change, records the role and completes
+-- onboarding). A second guard would conflict with that flow, so this
+-- migration's own guard is removed; the existing trigger and RPC are
+-- never rewritten or dropped here.
 drop trigger if exists profiles_guard_account_type on public.profiles;
-create trigger profiles_guard_account_type
-  before update on public.profiles
-  for each row execute function public.profiles_guard_account_type();
+drop function if exists public.profiles_guard_account_type();

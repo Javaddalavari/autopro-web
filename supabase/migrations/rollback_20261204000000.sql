@@ -3,12 +3,12 @@
 -- The profiles table and its baseline policies are intentionally kept:
 -- only OTP-specific objects are removed.
 --
--- RLS state is NEVER changed by this rollback (M3/L2): if the migration
--- enabled RLS on profiles, that state remains after rollback. Reverting it
--- would change production access semantics, so it requires a deliberate,
--- documented decision, e.g.:
---   alter table public.profiles disable row level security;  -- review first!
--- Only run such a statement after auditing existing policies and access needs.
+-- RLS on profiles: the migration never touches RLS, policies, or triggers of
+-- a PRE-EXISTING profiles table (the baseline table/RLS/policies are created
+-- only on fresh environments where the table did not exist). This rollback
+-- therefore also never changes production RLS state. The only profiles
+-- object it removes is the migration's own guard trigger/function, which is
+-- a no-op after the guard was removed from the migration itself.
 
 drop trigger if exists profiles_guard_account_type on public.profiles;
 drop function if exists public.profiles_guard_account_type();

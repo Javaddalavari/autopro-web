@@ -5,6 +5,7 @@
 | فایل | اجرا | پیش‌نیاز |
 |---|---|---|
 | `otp-logic.test.mjs` | `node --experimental-strip-types supabase/tests/otp-logic.test.mjs` (Node ≥ 22.6) | فقط Node — منطق خالص `supabase/functions/_shared/otp.ts` |
+| `profile-state.test.mjs` | `node --experimental-strip-types supabase/tests/profile-state.test.mjs` (Node ≥ 22.6) | فقط Node — منطق خالص onboarding/نقش در `src/lib/profile-state.ts` |
 
 این تست‌ها در GitHub Actions (`ci.yml` → job `edge-tests`) به‌صورت خودکار اجرا می‌شوند.
 
@@ -27,6 +28,12 @@
 - [ ] بستن و بازکردن برنامه → نشست حفظ شود؛ خروج → نشست پاک شود
 - [ ] `verifyOtp` موفق با `profileSync: 'failed'` (با حذف دستی دسترسی insert) → خطا لاگ شود ولی نشست برسد
 - [ ] سیاست‌های RLS: کاربر فقط ردیف خودش در `profiles` را ببیند؛ `otp_codes` برای همه کلاینت‌ها بسته باشد
+- [ ] مسیر کاربر جدید: `account_type = 'driver'` (پیش‌فرض) و `onboarding_completed = false` → صفحه انتخاب نقش نمایش داده شود و کاربر وارد صفحه اصلی نشود
+- [ ] انتخاب هر چهار نقش از طریق RPC `set_my_account_type` → `onboarding_completed = true` و نقش ثبت شود
+- [ ] خطای RPC (مثلاً نقش نامعتبر یا تعویض نقش پس از تکمیل) → پیام خطا در UI نمایش داده شود
+- [ ] بستن و بازکردن برنامه پس از تکمیل onboarding → نقش قبلی بازیابی و مستقیم وارد صفحه اصلی شود
+- [ ] `profileSync: 'failed'` در پاسخ verify-otp → هشدار بازیابی پروفایل در صفحه انتخاب نقش دیده شود و ثبت نقش خطای واضح بدهد
+- [ ] سقف سراسری: پاسخ `global_rate_limited` با پیام فارسی و زمان انتظار نمایش داده شود
 
 ## دسته ۳ — بررسی Deno
 

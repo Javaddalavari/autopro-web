@@ -4,6 +4,7 @@ import { colors } from './theme';
 import { sampleNotifications } from './data';
 import TabBar from './TabBar';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
+import { shouldShowRoleScreen } from './lib/profile-state';
 
 import LoginScreen from './screens/LoginScreen';
 import RoleScreen from './screens/RoleScreen';
@@ -50,29 +51,47 @@ export default function Root() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Restore the persisted account type so the role survives app restarts.
+  // Restore the persisted role only when onboarding is actually complete.
+  // Production profiles.account_type is NOT NULL with default 'driver', so
+  // account_type alone must never skip role selection for a new user.
+  const [profile, setProfile] = useState(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [roleWarning, setRoleWarning] = useState(null);
+
   useEffect(() => {
-    if (!isSupabaseConfigured || !session?.user) return;
+    if (!isSupabaseConfigured || !session?.user) {
+      setProfileLoading(false);
+      return;
+    }
+    setProfileLoading(true);
     supabase
       .from('profiles')
-      .select('account_type')
+      .select('account_type, onboarding_completed')
       .eq('id', session.user.id)
       .maybeSingle()
-      .then(({ data }) => {
-        if (data?.account_type) setRole(data.account_type);
-      });
+      .then(({ data, error }) => {
+        if (error) {
+          setProfile(null);
+          setRoleWarning('خواندن پروفایل ناموفق بود. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.');
+        } else {
+          setProfile(data ?? null);
+          if (data?.onboarding_completed === true && data?.account_type) {
+            setRole(data.account_type);
+          }
+        }
+      })
+      .finally(() => setProfileLoading(false));
   }, [session?.user?.id]);
 
   const saveRole = async (r) => {
     if (isSupabaseConfigured && session?.user) {
-      const { error } = await supabase
-        .from('profiles')
-        .update({ account_type: r })
-        .eq('id', session.user.id);
+      const { error } = await supabase.rpc('set_my_account_type', { p_account_type: r });
       if (error) {
-        throw new Error('ثبت نقش در پروفایل ناموفق بود. دوباره تلاش کنید.');
+        throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
       }
       setRole(r);
+      setProfile((p) => ({ ...(p ?? {}), account_type: r, onboarding_completed: true }));
+      setRoleWarning(null);
       return;
     }
     setRole(r);
@@ -164,9 +183,15 @@ export default function Root() {
       </View>
     );
   } else if (!session) {
-    body = <LoginScreen onVerified={(p) => { setPhone(p); setRole(null); }} />;
-  } else if (!role) {
-    body = <RoleScreen onPick={saveRole} />;
+    body = <LoginScreen onVerified={(p, extra) => { setPhone(p); setRole(null); setRoleWarning(extra?.profileSyncFailed ? 'پروفایل شما همگام نشد. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.' : null); }} />;
+  } else if (profileLoading) {
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.gold} />
+      </View>
+    );
+  } else if (shouldShowRoleScreen(profileLoading, profile) || !role) {
+    body = <RoleScreen onPick={saveRole} warning={roleWarning} />;
   } else if (screen === 'detail') {
     body = (
       <DetailScreen

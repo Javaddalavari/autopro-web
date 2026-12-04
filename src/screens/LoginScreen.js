@@ -30,6 +30,7 @@ const errorMessages = {
   invalid_phone: 'شماره موبایل معتبر نیست.',
   phone_rate_limited: 'تعداد درخواست‌های این شماره بیش از حد مجاز است. یک ساعت دیگر تلاش کنید.',
   ip_rate_limited: 'تعداد درخواست‌ها از این شبکه بیش از حد مجاز است. کمی بعد تلاش کنید.',
+  global_rate_limited: 'تعداد درخواست‌های ارسال کد در کل سیستم موقتاً به سقف رسیده است. لطفاً یک ساعت دیگر تلاش کنید.',
   code_already_used: 'این کد قبلاً استفاده یا مصرف شده است. پس از پایان زمان انتظار، دکمه «ارسال مجدد کد» را بزنید تا کد جدید دریافت کنید.',
   internal_error: 'خطای داخلی سرور. دوباره تلاش کنید.',
   invalid_input: 'شماره یا کد واردشده معتبر نیست.',
@@ -46,7 +47,7 @@ const errorMessages = {
   network_error: 'ارتباط با سرور برقرار نشد. اینترنت خود را بررسی کنید.',
 };
 
-const RATE_LIMIT_ERRORS = ['cooldown', 'too_many_requests', 'phone_rate_limited', 'ip_rate_limited'];
+const RATE_LIMIT_ERRORS = ['cooldown', 'too_many_requests', 'phone_rate_limited', 'ip_rate_limited', 'global_rate_limited'];
 
 function describeError(code, payload) {
   if (payload?.retryAfter && RATE_LIMIT_ERRORS.includes(code)) {
@@ -145,6 +146,10 @@ export default function LoginScreen({ onVerified }) {
       });
       if (verifyError) {
         backToPhoneStep('session_setup_failed');
+        return;
+      }
+      if (res.profileSync === 'failed') {
+        onVerified(phone, { profileSyncFailed: true });
         return;
       }
       onVerified(phone);

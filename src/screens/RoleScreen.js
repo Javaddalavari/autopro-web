@@ -9,7 +9,7 @@ const ROLES = [
   ['parts', 'فروشندهٔ قطعات', 'نیازمند تأیید مدارک و اشتراک'],
 ];
 
-export default function RoleScreen({ onPick }) {
+export default function RoleScreen({ onPick, warning }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -29,6 +29,11 @@ export default function RoleScreen({ onPick }) {
   return (
     <View style={{ paddingTop: 30 }}>
       <AppText bold style={{ fontSize: 18, marginBottom: 14 }}>نوع حساب شما چیست؟</AppText>
+      {!!warning && (
+        <AppText style={{ color: '#f0c75e', marginTop: -6, marginBottom: 10, fontSize: 13 }}>
+          {warning}
+        </AppText>
+      )}
       {ROLES.map(([key, title, sub]) => (
         <Card key={key} onPress={() => pick(key)} style={busy ? { opacity: 0.5 } : null}>
           <AppText bold style={{ fontSize: 15 }}>{title}</AppText>
