@@ -63,3 +63,6 @@ jobs:
 
       - name: Onboarding/role logic tests (no Supabase, no secrets)
         run: node --experimental-strip-types supabase/tests/profile-state.test.mjs
+
+      - name: Profile/session state machine tests (no Supabase, no secrets)
+        run: node --experimental-strip-types supabase/tests/profile-session.test.mjs

@@ -1,10 +1,11 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useReducer, useState } from 'react';
 import { SafeAreaView, View, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from './theme';
 import { sampleNotifications } from './data';
 import TabBar from './TabBar';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { shouldShowRoleScreen } from './lib/profile-state';
+import { profileSessionReducer, initialProfileSessionState, innerScreensBlocked } from './lib/profile-session';
 
 import LoginScreen from './screens/LoginScreen';
 import RoleScreen from './screens/RoleScreen';
@@ -31,7 +32,7 @@ export default function Root() {
   // undefined = session still loading, null = signed out, object = signed in
   const [session, setSession] = useState(undefined);
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState(null);
+  const loginSyncWarningRef = React.useRef(null);
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
@@ -51,36 +52,44 @@ export default function Root() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  // Restore the persisted role only when onboarding is actually complete.
-  // Production profiles.account_type is NOT NULL with default 'driver', so
-  // account_type alone must never skip role selection for a new user.
-  const [profile, setProfile] = useState(null);
-  const [profileLoading, setProfileLoading] = useState(false);
-  const [roleWarning, setRoleWarning] = useState(null);
+  // Profile/role state machine: see src/lib/profile-session.ts. It is a
+  // pure reducer so tests exercise exactly this wiring. The render gate
+  // below (innerScreensBlocked / profileUserId check) is driven by the
+  // current session.user.id, so no inner screen can appear before that
+  // user's own profile has been fetched — even before this effect runs.
+  const [ps, dispatchProfile] = useReducer(profileSessionReducer, initialProfileSessionState);
 
   useEffect(() => {
-    if (!isSupabaseConfigured || !session?.user) {
-      setProfileLoading(false);
-      return;
-    }
-    setProfileLoading(true);
+    const userId = session?.user?.id ?? null;
+    dispatchProfile({ type: 'session_user_changed', userId });
+    if (!isSupabaseConfigured || !userId) return undefined;
+    let cancelled = false;
     supabase
       .from('profiles')
       .select('account_type, onboarding_completed')
-      .eq('id', session.user.id)
+      .eq('id', userId)
       .maybeSingle()
       .then(({ data, error }) => {
+        if (cancelled) return;
         if (error) {
-          setProfile(null);
-          setRoleWarning('خواندن پروفایل ناموفق بود. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.');
+          dispatchProfile({
+            type: 'profile_load_failed',
+            userId,
+            warning: 'خواندن پروفایل ناموفق بود. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.',
+          });
         } else {
-          setProfile(data ?? null);
-          if (data?.onboarding_completed === true && data?.account_type) {
-            setRole(data.account_type);
-          }
+          dispatchProfile({
+            type: 'profile_loaded',
+            userId,
+            profile: data ?? null,
+            warning: loginSyncWarningRef.current,
+          });
         }
-      })
-      .finally(() => setProfileLoading(false));
+        loginSyncWarningRef.current = null;
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [session?.user?.id]);
 
   const saveRole = async (r) => {
@@ -89,12 +98,8 @@ export default function Root() {
       if (error) {
         throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
       }
-      setRole(r);
-      setProfile((p) => ({ ...(p ?? {}), account_type: r, onboarding_completed: true }));
-      setRoleWarning(null);
-      return;
+      dispatchProfile({ type: 'role_saved', role: r });
     }
-    setRole(r);
   };
 
   const [tab, setTab] = useState('home');
@@ -116,7 +121,6 @@ export default function Root() {
 
   const logout = () => {
     if (isSupabaseConfigured) supabase.auth.signOut();
-    setRole(null);
     setPhone('');
     setTab('home');
     setScreen('tabs');
@@ -183,15 +187,15 @@ export default function Root() {
       </View>
     );
   } else if (!session) {
-    body = <LoginScreen onVerified={(p, extra) => { setPhone(p); setRole(null); setRoleWarning(extra?.profileSyncFailed ? 'پروفایل شما همگام نشد. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.' : null); }} />;
-  } else if (profileLoading) {
+    body = <LoginScreen onVerified={(p, extra) => { setPhone(p); loginSyncWarningRef.current = extra?.profileSyncFailed ? 'پروفایل شما همگام نشد. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.' : null; }} />;
+  } else if (innerScreensBlocked(ps)) {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.gold} />
       </View>
     );
-  } else if (shouldShowRoleScreen(profileLoading, profile) || !role) {
-    body = <RoleScreen onPick={saveRole} warning={roleWarning} />;
+  } else if (shouldShowRoleScreen(false, ps.profile) || !ps.role) {
+    body = <RoleScreen onPick={saveRole} warning={ps.roleWarning} />;
   } else if (screen === 'detail') {
     body = (
       <DetailScreen
@@ -252,7 +256,7 @@ export default function Root() {
   } else if (tab === 'home') {
     body = (
       <HomeScreen
-        role={role}
+        role={ps.role}
         city={city}
         setCity={setCity}
         unreadCount={unreadCount}
@@ -283,7 +287,7 @@ export default function Root() {
   } else if (tab === 'business') {
     body = (
       <BusinessScreen
-        role={role}
+        role={ps.role}
         subscription={subscription}
         listings={listings}
         onAdd={(item) => setListings((p) => [...p, item])}
@@ -294,7 +298,7 @@ export default function Root() {
     body = (
       <ProfileScreen
         phone={phone}
-        role={role}
+        role={ps.role}
         lowData={lowData}
         setLowData={setLowData}
         subscription={subscription}
@@ -306,8 +310,8 @@ export default function Root() {
     );
   }
 
-  const showTabBar = !!session && !!role && screen === 'tabs';
-  const tabs = role === 'driver'
+  const showTabBar = !!session && !!ps.role && screen === 'tabs';
+  const tabs = ps.role === 'driver'
     ? ['home', 'requests', 'vehicles', 'profile']
     : ['home', 'business', 'requests', 'profile'];
 

@@ -6,6 +6,7 @@
 |---|---|---|
 | `otp-logic.test.mjs` | `node --experimental-strip-types supabase/tests/otp-logic.test.mjs` (Node ≥ 22.6) | فقط Node — منطق خالص `supabase/functions/_shared/otp.ts` |
 | `profile-state.test.mjs` | `node --experimental-strip-types supabase/tests/profile-state.test.mjs` (Node ≥ 22.6) | فقط Node — منطق خالص onboarding/نقش در `src/lib/profile-state.ts` |
+| `profile-session.test.mjs` | `node --experimental-strip-types supabase/tests/profile-session.test.mjs` (Node ≥ 22.6) | فقط Node — ماشین وضعیت پروفایل/نشست در `src/lib/profile-session.ts` (گیت بارگذاری، تعویض حساب، پاسخ دیرهنگام، logout) |
 
 این تست‌ها در GitHub Actions (`ci.yml` → job `edge-tests`) به‌صورت خودکار اجرا می‌شوند.
 

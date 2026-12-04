@@ -1,0 +1,109 @@
+import type { ProfileRow } from './profile-state';
+
+// Pure state machine for profile loading across auth session changes.
+// Root.js wires this with useReducer so the exact logic below is what runs
+// in the app and what the tests exercise.
+//
+// Guarantees:
+// - No inner app screen renders until a profile for the CURRENT
+//   session.user.id has been fetched (profileUserId === currentUserId).
+// - Role/profile/warning from a previous user are cleared on logout or
+//   user-id change.
+// - A late profile response for a previous user can never overwrite the
+//   state of the current user (request identity guard via pendingUserId).
+export type ProfileSessionState = {
+  currentUserId: string | null;
+  pendingUserId: string | null;
+  profileUserId: string | null;
+  profile: ProfileRow;
+  role: string | null;
+  roleWarning: string | null;
+};
+
+export const initialProfileSessionState: ProfileSessionState = {
+  currentUserId: null,
+  pendingUserId: null,
+  profileUserId: null,
+  profile: null,
+  role: null,
+  roleWarning: null,
+};
+
+export type ProfileSessionAction =
+  | { type: 'session_user_changed'; userId: string | null }
+  | { type: 'profile_loaded'; userId: string; profile: ProfileRow; warning?: string | null }
+  | { type: 'profile_load_failed'; userId: string; warning: string }
+  | { type: 'role_saved'; role: string };
+
+export function profileSessionReducer(
+  state: ProfileSessionState,
+  action: ProfileSessionAction,
+): ProfileSessionState {
+  switch (action.type) {
+    case 'session_user_changed': {
+      if ((state.currentUserId ?? null) === (action.userId ?? null)) return state;
+      return {
+        currentUserId: action.userId ?? null,
+        pendingUserId: action.userId ?? null,
+        profileUserId: null,
+        profile: null,
+        role: null,
+        roleWarning: null,
+      };
+    }
+    case 'profile_loaded': {
+      // Request identity guard: only accept the response that belongs to
+      // the current user AND to the in-flight request.
+      if (
+        state.currentUserId !== action.userId ||
+        state.pendingUserId !== action.userId
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        pendingUserId: null,
+        profileUserId: action.userId,
+        profile: action.profile,
+        roleWarning: action.warning ?? null,
+        role:
+          action.profile?.onboarding_completed === true && action.profile?.account_type
+            ? action.profile.account_type
+            : null,
+      };
+    }
+    case 'profile_load_failed': {
+      if (
+        state.currentUserId !== action.userId ||
+        state.pendingUserId !== action.userId
+      ) {
+        return state;
+      }
+      return {
+        ...state,
+        pendingUserId: null,
+        profileUserId: action.userId,
+        profile: null,
+        roleWarning: action.warning,
+      };
+    }
+    case 'role_saved': {
+      if (!state.currentUserId) return state;
+      return {
+        ...state,
+        role: action.role,
+        profile: { ...(state.profile ?? {}), account_type: action.role, onboarding_completed: true },
+        roleWarning: null,
+      };
+    }
+    default:
+      return state;
+  }
+}
+
+// Inner (post-login) screens are blocked until the current user's own
+// profile has been fetched. Also true while a stale/previous user's state
+// lingers, which prevents flashing the previous user's role.
+export function innerScreensBlocked(state: ProfileSessionState): boolean {
+  return !!state.currentUserId && state.profileUserId !== state.currentUserId;
+}
