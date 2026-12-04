@@ -4,7 +4,7 @@
 // (Node >= 22.6 required for type stripping.)
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1; } else console.log('PASS:', msg); };
 const m = await import('../../src/lib/profile-session.ts');
-const { profileSessionReducer: r, initialProfileSessionState: init, innerScreensBlocked } = m;
+const { profileSessionReducer: r, initialProfileSessionState: init, innerScreensBlocked, authSessionReducer: ar, initialAuthSessionState: ainit } = m;
 
 const USER_A = 'aaaaaaaa-1111-2222-3333-444444444444';
 const USER_B = 'bbbbbbbb-1111-2222-3333-444444444444';
@@ -132,5 +132,63 @@ const staleSameUser = r(s, { type: 'role_saved', userId: USER_A, epoch: previous
 assert(staleSameUser === s && staleSameUser.role === 'driver', 'stale RPC response of A from previous session is rejected after logout + re-login');
 s = r(s, { type: 'role_saved', userId: USER_A, epoch: s.epoch, role: 'mobile' });
 assert(s.role === 'mobile' && s.profile?.onboarding_completed === true, 'valid same-session RPC response is accepted');
+
+// =====================================================================
+// Auth event ORDERING tests (Root.js connection wiring, coordinator level)
+
+// --- 20. Normal startup: getSession resolves BEFORE any auth event.
+let c = ar(ainit, { type: 'auth_get_session_resolved', userId: USER_A });
+assert(c.currentUserId === USER_A && c.epoch === 1 && c.authEventSeen === false, 'getSession-first startup applies session and epoch');
+c = ar(c, { type: 'auth_state_changed', userId: USER_A });
+assert(c.authEventSeen === true && c.epoch === 1 && c.currentUserId === USER_A, 'auth event after getSession with same user is a no-op (no unjustified epoch bump)');
+
+// --- 21. Repeated auth events for the same user (e.g. TOKEN_REFRESHED)
+// never bump the epoch.
+const repeated = ar(c, { type: 'auth_state_changed', userId: USER_A });
+assert(repeated.epoch === 1 && repeated.currentUserId === USER_A, 'repeated auth events for the same user do not bump epoch');
+
+// --- 22. Late getSession after an auth event must be suppressed entirely
+// and must not overwrite the newer session or epoch.
+c = ar(ainit, { type: 'auth_state_changed', userId: USER_B });
+c = ar(c, { type: 'auth_get_session_resolved', userId: USER_A });
+assert(c.currentUserId === USER_B && c.epoch === 1 && c.authEventSeen === true, 'late getSession result is suppressed after an auth event');
+
+// --- 23. Late getSession after SIGNED_OUT must not resurrect a session.
+c = ar(ainit, { type: 'auth_state_changed', userId: USER_A });
+c = ar(c, { type: 'auth_state_changed', userId: null });
+assert(c.currentUserId === null && c.epoch === 2, 'logout via auth event clears session');
+c = ar(c, { type: 'auth_get_session_resolved', userId: USER_A });
+assert(c.currentUserId === null && c.epoch === 2, 'late getSession after logout does not resurrect the session');
+
+// --- 24. Stale RPC in the window between auth event (A->B) and the useEffect
+// run: the coordinator already holds B/epoch2 synchronously, so A's response
+// is rejected even before the profile effect runs.
+c = ar(ainit, { type: 'auth_state_changed', userId: USER_A });
+c = ar(c, { type: 'profile_loaded', userId: USER_A, profile: DONE('shop') });
+const coordA = c;
+assert(coordA.epoch === 1 && coordA.profileUserId === USER_A, 'precondition: A loaded at epoch 1');
+c = ar(coordA, { type: 'auth_state_changed', userId: USER_B });
+assert(c.epoch === 2 && c.currentUserId === USER_B && c.profileUserId === null, 'auth event registered synchronously at first reliable point');
+const staleInWindow = ar(c, { type: 'role_saved', userId: USER_A, epoch: 1, role: 'mobile' });
+assert(staleInWindow === c && staleInWindow.role === null, 'stale RPC of A rejected in the pre-effect window after A->B switch');
+
+// --- 25. Stale RPC of A after logout + re-login of A (coordinator level):
+// epoch distinguishes same-user sessions.
+c = ar(coordA, { type: 'auth_state_changed', userId: null });
+c = ar(c, { type: 'auth_state_changed', userId: USER_A });
+assert(c.epoch === 3 && c.currentUserId === USER_A && c.profileUserId === null, 'logout + re-login of same user bumps epoch twice');
+const staleAfterRelogin = ar(c, { type: 'role_saved', userId: USER_A, epoch: 1, role: 'mobile' });
+assert(staleAfterRelogin === c && staleAfterRelogin.role === null, 'RPC response of A from previous session rejected after re-login');
+
+// --- 26. Valid RPC in the new session is accepted at coordinator level.
+c = ar(c, { type: 'profile_loaded', userId: USER_A, profile: DONE('driver') });
+c = ar(c, { type: 'role_saved', userId: USER_A, epoch: 3, role: 'parts' });
+assert(c.role === 'parts' && c.profile?.onboarding_completed === true, 'valid same-session RPC accepted at coordinator level');
+
+// --- 27. RPC after logout at coordinator level applies nothing.
+c = ar(c, { type: 'auth_state_changed', userId: null });
+const coordLoggedOut = c;
+const rpcOut = ar(coordLoggedOut, { type: 'role_saved', userId: USER_A, epoch: 4, role: 'shop' });
+assert(rpcOut === coordLoggedOut && rpcOut.role === null, 'RPC response after logout applies nothing at coordinator level');
 
 console.log(process.exitCode ? '\nSOME TESTS FAILED' : '\nALL TESTS PASSED');

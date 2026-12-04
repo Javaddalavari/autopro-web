@@ -121,6 +121,56 @@ export function profileSessionReducer(
   }
 }
 
+// -------------------------------------------------------------------
+// Auth session coordinator: wires the auth event stream (getSession result
+// + onAuthStateChange) into the profile state machine at the FIRST reliable
+// point. Root.js dispatches these actions synchronously inside the auth
+// callbacks so the epoch/currentUserId update never waits for a useEffect,
+// closing the window in which a stale role_saved could still be accepted.
+export type AuthSessionState = ProfileSessionState & {
+  // True once any onAuthStateChange event has been observed. A getSession
+  // promise that resolves afterwards is potentially stale (it may have read
+  // storage before a newer event) and must never overwrite the session.
+  authEventSeen: boolean;
+};
+
+export const initialAuthSessionState: AuthSessionState = {
+  ...initialProfileSessionState,
+  authEventSeen: false,
+};
+
+export type AuthSessionAction =
+  | { type: 'auth_get_session_resolved'; userId: string | null }
+  | { type: 'auth_state_changed'; userId: string | null }
+  | ProfileSessionAction;
+
+function delegate(
+  state: AuthSessionState,
+  action: ProfileSessionAction,
+): AuthSessionState {
+  const next = profileSessionReducer(state, action);
+  return next === state ? state : { ...next, authEventSeen: state.authEventSeen };
+}
+
+export function authSessionReducer(
+  state: AuthSessionState,
+  action: AuthSessionAction,
+): AuthSessionState {
+  switch (action.type) {
+    case 'auth_get_session_resolved': {
+      // Late/stale getSession: an auth event already reflected newer state.
+      if (state.authEventSeen) return state;
+      return delegate(state, { type: 'session_user_changed', userId: action.userId });
+    }
+    case 'auth_state_changed': {
+      const next = delegate(state, { type: 'session_user_changed', userId: action.userId });
+      return next === state && state.authEventSeen ? state : { ...next, authEventSeen: true };
+    }
+    default:
+      return delegate(state, action as ProfileSessionAction);
+  }
+}
+
 // Inner (post-login) screens are blocked until the CURRENT auth session's
 // user id matches BOTH the user the reducer is tracking AND the user whose
 // profile has been fetched. The session id is passed in directly from render

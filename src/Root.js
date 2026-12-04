@@ -5,7 +5,7 @@ import { sampleNotifications } from './data';
 import TabBar from './TabBar';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { shouldShowRoleScreen } from './lib/profile-state';
-import { profileSessionReducer, initialProfileSessionState, innerScreensBlocked } from './lib/profile-session';
+import { authSessionReducer, initialAuthSessionState, innerScreensBlocked } from './lib/profile-session';
 
 import LoginScreen from './screens/LoginScreen';
 import RoleScreen from './screens/RoleScreen';
@@ -34,18 +34,34 @@ export default function Root() {
   const [phone, setPhone] = useState('');
   const loginSyncWarningRef = React.useRef(null);
 
+  // First reliable point for session identity: refs are updated
+  // synchronously inside the auth callbacks so neither the render gate nor
+  // saveRole can ever observe a stale session user.
+  const authEventSeenRef = React.useRef(false);
+  const sessionUserIdRef = React.useRef(null);
+
   useEffect(() => {
     if (!isSupabaseConfigured) {
       setSession(null);
       return;
     }
     supabase.auth.getSession().then(({ data }) => {
+      // A late getSession (slow storage) may have read state older than an
+      // already-observed auth event; it must never overwrite the session.
+      if (authEventSeenRef.current) return;
+      const userId = data.session?.user?.id ?? null;
+      sessionUserIdRef.current = userId;
+      dispatchProfile({ type: 'auth_get_session_resolved', userId });
       setSession(data.session);
       if (data.session) {
         setPhone(String(data.session.user.email || '').split('@')[0]);
       }
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      authEventSeenRef.current = true;
+      const userId = s?.user?.id ?? null;
+      sessionUserIdRef.current = userId;
+      dispatchProfile({ type: 'auth_state_changed', userId });
       setSession(s);
       if (s) setPhone(String(s.user.email || '').split('@')[0]);
     });
@@ -57,7 +73,7 @@ export default function Root() {
   // below (innerScreensBlocked / profileUserId check) is driven by the
   // current session.user.id, so no inner screen can appear before that
   // user's own profile has been fetched — even before this effect runs.
-  const [ps, dispatchProfile] = useReducer(profileSessionReducer, initialProfileSessionState);
+  const [ps, dispatchProfile] = useReducer(authSessionReducer, initialAuthSessionState);
 
   useEffect(() => {
     const userId = session?.user?.id ?? null;
@@ -100,6 +116,7 @@ export default function Root() {
       if (error) {
         throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
       }
+      if (sessionUserIdRef.current !== initiatorId) return;
       dispatchProfile({ type: 'role_saved', userId: initiatorId, epoch: initiatorEpoch, role: r });
     }
   };
