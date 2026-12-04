@@ -5,6 +5,12 @@ module.exports = ({ config }) => ({
   ...config,
   name: 'همراه مکانیک',
   slug: 'hamrah-mechanic',
+  owner: 'javaddalavari',
+  extra: {
+    eas: {
+      projectId: '037cd547-2d56-4e8f-a0b2-fa6332f2913e',
+    },
+  },
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
