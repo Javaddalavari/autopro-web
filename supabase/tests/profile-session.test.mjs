@@ -4,7 +4,18 @@
 // (Node >= 22.6 required for type stripping.)
 const assert = (cond, msg) => { if (!cond) { console.error('FAIL:', msg); process.exitCode = 1; } else console.log('PASS:', msg); };
 const m = await import('../../src/lib/profile-session.ts');
-const { profileSessionReducer: r, initialProfileSessionState: init, innerScreensBlocked, authSessionReducer: ar, initialAuthSessionState: ainit } = m;
+const {
+  profileSessionReducer: r,
+  initialProfileSessionState: init,
+  innerScreensBlocked,
+  authSessionReducer: ar,
+  initialAuthSessionState: ainit,
+  initialAuthWiring: aw,
+  sessionIdentityFromSession,
+  applyGetSessionResult,
+  applyAuthEvent,
+  shouldCommitRoleSave,
+} = m;
 
 const USER_A = 'aaaaaaaa-1111-2222-3333-444444444444';
 const USER_B = 'bbbbbbbb-1111-2222-3333-444444444444';
@@ -190,5 +201,43 @@ c = ar(c, { type: 'auth_state_changed', userId: null });
 const coordLoggedOut = c;
 const rpcOut = ar(coordLoggedOut, { type: 'role_saved', userId: USER_A, epoch: 4, role: 'shop' });
 assert(rpcOut === coordLoggedOut && rpcOut.role === null, 'RPC response after logout applies nothing at coordinator level');
+
+// =====================================================================
+// Auth WIRING helpers (the exact ref logic used by Root.js auth callbacks)
+
+// --- 28. Session identity extraction mirrors Root's usage.
+assert(sessionIdentityFromSession({ user: { id: USER_A } }) === USER_A, 'sessionIdentityFromSession extracts user id');
+assert(sessionIdentityFromSession({ user: null }) === null && sessionIdentityFromSession(null) === null && sessionIdentityFromSession(undefined) === null, 'sessionIdentityFromSession is null-safe');
+
+// --- 29. getSession resolving BEFORE any auth event is applied.
+let w = aw();
+const applied = applyGetSessionResult(w, USER_A);
+assert(applied !== null && applied.sessionUserId === USER_A && applied.authEventSeen === false, 'getSession before any auth event is applied');
+
+// --- 30. Late getSession AFTER an auth event is discarded entirely: the
+// null return is the exact gate that prevents setSession/setPhone from ever
+// running, so neither session nor phone can be overwritten.
+w = applyAuthEvent(aw(), USER_B);
+assert(applyGetSessionResult(w, USER_A) === null, 'late getSession after an auth event is discarded (cannot overwrite session or phone)');
+assert(w.authEventSeen === true && w.sessionUserId === USER_B, 'auth event wins the wiring state');
+
+// --- 31. shouldCommitRoleSave at wiring level: allowed for the active user,
+// rejected after logout and after switching to another user.
+assert(shouldCommitRoleSave(applied, USER_A) === true, 'wiring allows role save for the active session user');
+assert(shouldCommitRoleSave({ authEventSeen: true, sessionUserId: null }, USER_A) === false, 'wiring rejects role save after logout (no session user)');
+assert(shouldCommitRoleSave(applyAuthEvent(aw(), USER_B), USER_A) === false, 'wiring rejects role save after switching to another user');
+
+// --- 32. Layered defense for stale RPC after logout + re-login of the SAME
+// user: the wiring passes (same userId again) but the reducer epoch rejects.
+w = applyAuthEvent(aw(), USER_A);
+assert(shouldCommitRoleSave(w, USER_A) === true, 're-login of same user passes the wiring layer');
+let s2 = r(init, { type: 'session_user_changed', userId: USER_A });
+s2 = r(s2, { type: 'session_user_changed', userId: null });
+s2 = r(s2, { type: 'session_user_changed', userId: USER_A });
+s2 = r(s2, { type: 'profile_loaded', userId: USER_A, profile: DONE('driver') });
+const staleThroughLayers = r(s2, { type: 'role_saved', userId: USER_A, epoch: 1, role: 'mobile' });
+assert(staleThroughLayers === s2 && staleThroughLayers.role === 'driver', 'stale RPC of previous session of same user rejected by epoch layer');
+const freshThroughLayers = r(s2, { type: 'role_saved', userId: USER_A, epoch: s2.epoch, role: 'mobile' });
+assert(freshThroughLayers.role === 'mobile', 'fresh RPC of the re-login session accepted through both layers');
 
 console.log(process.exitCode ? '\nSOME TESTS FAILED' : '\nALL TESTS PASSED');

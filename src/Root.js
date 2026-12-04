@@ -5,7 +5,16 @@ import { sampleNotifications } from './data';
 import TabBar from './TabBar';
 import { supabase, isSupabaseConfigured } from './lib/supabase';
 import { shouldShowRoleScreen } from './lib/profile-state';
-import { authSessionReducer, initialAuthSessionState, innerScreensBlocked } from './lib/profile-session';
+import {
+  authSessionReducer,
+  initialAuthSessionState,
+  innerScreensBlocked,
+  initialAuthWiring,
+  sessionIdentityFromSession,
+  applyGetSessionResult,
+  applyAuthEvent,
+  shouldCommitRoleSave,
+} from './lib/profile-session';
 
 import LoginScreen from './screens/LoginScreen';
 import RoleScreen from './screens/RoleScreen';
@@ -34,38 +43,49 @@ export default function Root() {
   const [phone, setPhone] = useState('');
   const loginSyncWarningRef = React.useRef(null);
 
-  // First reliable point for session identity: refs are updated
-  // synchronously inside the auth callbacks so neither the render gate nor
-  // saveRole can ever observe a stale session user.
-  const authEventSeenRef = React.useRef(false);
-  const sessionUserIdRef = React.useRef(null);
+  // First reliable point for session identity: the wiring ref is updated
+  // synchronously inside the auth callbacks (decisions in pure helpers from
+  // profile-session.ts) so neither the render gate nor saveRole can ever
+  // observe a stale session user.
+  const wiringRef = React.useRef(initialAuthWiring());
 
   useEffect(() => {
     if (!isSupabaseConfigured) {
       setSession(null);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
-      // A late getSession (slow storage) may have read state older than an
-      // already-observed auth event; it must never overwrite the session.
-      if (authEventSeenRef.current) return;
-      const userId = data.session?.user?.id ?? null;
-      sessionUserIdRef.current = userId;
-      dispatchProfile({ type: 'auth_get_session_resolved', userId });
-      setSession(data.session);
-      if (data.session) {
-        setPhone(String(data.session.user.email || '').split('@')[0]);
-      }
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
-      authEventSeenRef.current = true;
-      const userId = s?.user?.id ?? null;
-      sessionUserIdRef.current = userId;
-      dispatchProfile({ type: 'auth_state_changed', userId });
+    let disposed = false;
+    const commitSession = (s) => {
+      if (disposed) return;
       setSession(s);
       if (s) setPhone(String(s.user.email || '').split('@')[0]);
+    };
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (disposed) return;
+        const userId = sessionIdentityFromSession(data.session);
+        const nextWiring = applyGetSessionResult(wiringRef.current, userId);
+        if (!nextWiring) return;
+        wiringRef.current = nextWiring;
+        dispatchProfile({ type: 'auth_get_session_resolved', userId });
+        commitSession(data.session);
+      })
+      .catch((e) => {
+        if (disposed) return;
+        console.error('getSession failed', e);
+        setSession(null);
+      });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (disposed) return;
+      const userId = sessionIdentityFromSession(s);
+      wiringRef.current = applyAuthEvent(wiringRef.current, userId);
+      dispatchProfile({ type: 'auth_state_changed', userId });
+      commitSession(s);
     });
-    return () => sub.subscription.unsubscribe();
+    return () => {
+      disposed = true;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   // Profile/role state machine: see src/lib/profile-session.ts. It is a
@@ -116,7 +136,7 @@ export default function Root() {
       if (error) {
         throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
       }
-      if (sessionUserIdRef.current !== initiatorId) return;
+      if (!shouldCommitRoleSave(wiringRef.current, initiatorId)) return;
       dispatchProfile({ type: 'role_saved', userId: initiatorId, epoch: initiatorEpoch, role: r });
     }
   };

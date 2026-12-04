@@ -122,6 +122,55 @@ export function profileSessionReducer(
 }
 
 // -------------------------------------------------------------------
+// Auth wiring decisions (pure): Root.js stores this tiny value object in a
+// ref updated synchronously inside the auth callbacks. Keeping the decisions
+// here makes the exact ref logic unit-testable without a React renderer.
+export type AuthWiring = {
+  authEventSeen: boolean;
+  sessionUserId: string | null;
+};
+
+export function initialAuthWiring(): AuthWiring {
+  return { authEventSeen: false, sessionUserId: null };
+}
+
+export function sessionIdentityFromSession(
+  s: { user?: { id?: string | null } | null } | null | undefined,
+): string | null {
+  return s?.user?.id ?? null;
+}
+
+// Returns the updated wiring when the getSession result may be applied, or
+// null when it must be discarded entirely (a late result that read storage
+// before a newer auth event — it can never overwrite session or phone).
+export function applyGetSessionResult(
+  wiring: AuthWiring,
+  userId: string | null,
+): AuthWiring | null {
+  if (wiring.authEventSeen) return null;
+  return { ...wiring, sessionUserId: userId };
+}
+
+// Auth events always win: they mark the stream as seen and take over the
+// session identity. Repeated same-user events keep the same values (the
+// reducer turns them into no-ops without an epoch bump).
+export function applyAuthEvent(
+  wiring: AuthWiring,
+  userId: string | null,
+): AuthWiring {
+  return { authEventSeen: true, sessionUserId: userId };
+}
+
+// First-layer guard for role saving (wiring level); the reducer applies the
+// second layer (userId + epoch) on dispatch.
+export function shouldCommitRoleSave(
+  wiring: AuthWiring,
+  initiatorId: string,
+): boolean {
+  return wiring.sessionUserId === initiatorId;
+}
+
+// -------------------------------------------------------------------
 // Auth session coordinator: wires the auth event stream (getSession result
 // + onAuthStateChange) into the profile state machine at the FIRST reliable
 // point. Root.js dispatches these actions synchronously inside the auth
