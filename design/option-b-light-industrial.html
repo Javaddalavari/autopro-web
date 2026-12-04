@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>همراه مکانیک — طرح B: روشن صنعتی</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f6f4; --surface:#ffffff; --line:#e3e1dc; --ink:#1c2329; --steel:#4c5a66;
+    --muted:#7c8790; --orange:#e8641b; --orange-d:#cf5410; --ok:#2e8b57;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Vazirmatn',sans-serif;line-height:1.8}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  header{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+  .logo .mark{width:36px;height:36px;border-radius:9px;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .nav-links{display:flex;gap:26px;font-size:14px;color:var(--steel)}
+  .nav-links a:hover{color:var(--orange-d)}
+  .btn{display:inline-block;padding:11px 22px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid transparent}
+  .btn-o{background:var(--orange);color:#fff}
+  .btn-o:hover{background:var(--orange-d)}
+  .btn-ghost{border-color:var(--line);color:var(--ink);background:var(--surface)}
+
+  .hero{padding:84px 0 60px;background:
+    linear-gradient(0deg, rgba(232,100,27,.05), rgba(232,100,27,.05)),
+    repeating-linear-gradient(45deg, transparent 0 22px, rgba(28,35,41,.03) 22px 44px), var(--bg)}
+  .badge{display:inline-block;background:#fdf0e8;color:var(--orange-d);font-size:12px;font-weight:700;padding:5px 14px;border-radius:99px;border:1px solid #f5d6c3}
+  .hero h1{font-size:42px;font-weight:800;line-height:1.45;margin:16px 0 12px}
+  .hero h1 em{font-style:normal;color:var(--orange)}
+  .hero p{color:var(--steel);max-width:580px;margin-bottom:30px;font-size:17px}
+  .search{display:flex;gap:8px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;max-width:780px;box-shadow:0 8px 28px rgba(28,35,41,.07)}
+  .search select,.search input{background:#fafaf8;border:1px solid var(--line);color:var(--ink);border-radius:7px;padding:11px 14px;font-family:inherit;font-size:14px;flex:1}
+  .chips{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}
+  .chip{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 16px;font-size:13px;color:var(--steel)}
+  .chip.active{background:var(--ink);border-color:var(--ink);color:#fff;font-weight:700}
+
+  .stats{display:flex;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-top:44px;flex-wrap:wrap}
+  .stat{flex:1;min-width:160px;padding:22px;border-inline-start:1px solid var(--line);text-align:center}
+  .stat:first-child{border-inline-start:none}
+  .stat b{font-size:24px;color:var(--orange);display:block}
+  .stat span{color:var(--muted);font-size:13px}
+
+  section{padding:64px 0}
+  .sec-head{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:26px}
+  h2{font-size:25px;font-weight:800}
+  h2 em{font-style:normal;color:var(--orange)}
+  .more{color:var(--orange-d);font-size:13px;font-weight:700}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;transition:.2s;position:relative;overflow:hidden}
+  .card::before{content:'';position:absolute;inset-inline-start:0;top:0;bottom:0;width:4px;background:var(--orange);opacity:0;transition:.2s}
+  .card:hover{box-shadow:0 10px 30px rgba(28,35,41,.09)}
+  .card:hover::before{opacity:1}
+  .card .type{background:#eef2f4;color:var(--steel);font-size:11px;padding:3px 9px;border-radius:5px;font-weight:700}
+  .card h3{font-size:17px;margin:12px 0 4px}
+  .card .spec{color:var(--muted);font-size:13px}
+  .card .meta{display:flex;justify-content:space-between;margin-top:14px;font-size:13px;color:var(--muted);border-top:1px dashed var(--line);padding-top:12px}
+  .card .price b{color:var(--ink)}
+  .star{color:var(--orange)}
+
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+  .step{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:22px}
+  .step .n{width:38px;height:38px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800}
+  .step h3{font-size:15px;margin:12px 0 6px}
+  .step p{color:var(--muted);font-size:13px}
+
+  .cta{background:var(--ink);color:#fff;border-radius:14px;padding:44px;display:flex;justify-content:space-between;align-items:center;gap:24px;flex-wrap:wrap}
+  .cta h2{color:#fff;margin-bottom:8px}
+  .cta p{color:#b9c2c9;max-width:520px}
+  .cta .btn{background:var(--orange)}
+
+  footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-size:13px;background:var(--surface)}
+  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+  .foot a:hover{color:var(--orange-d)}
+
+  .ribbon{position:fixed;bottom:14px;left:14px;background:var(--orange);color:#fff;font-size:12px;font-weight:700;padding:6px 14px;border-radius:99px;z-index:20}
+</style>
+</head>
+<body>
+<div class="ribbon">طرح B — روشن صنعتی</div>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo"><div class="mark">🔧</div>همراه مکانیک</div>
+    <nav class="nav-links">
+      <a href="#">جست‌وجوی کسب‌وکار</a>
+      <a href="#">تعمیرکار سیار</a>
+      <a href="#">قطعات</a>
+      <a href="#">ثبت‌نام کسب‌وکار</a>
+    </nav>
+    <div style="display:flex;gap:10px">
+      <a class="btn btn-ghost" href="#">ورود</a>
+      <a class="btn btn-o" href="#">ثبت‌نام</a>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="badge">پلتفرم خدمات خودرو — تأیید مدارک کسب‌وکارها</span>
+    <h1>خدمات خودرو با <em>قیمت شفاف</em><br>و نوبت قطعی، بدون معطلی</h1>
+    <p>درخواست بدهید، پیشنهاد قیمت چند تعمیرگاه و تعمیرکار سیار را مقایسه کنید و بهترین را انتخاب کنید. فاکتور دیجیتال و سوابق سرویس خودرو همیشه در دسترس است.</p>
+    <div class="search">
+      <select><option>تهران</option><option>مشهد</option><option>اصفهان</option><option>شیراز</option><option>تبریز</option></select>
+      <input placeholder="نام یا تخصص (مثلاً برق و انژکتور...)">
+      <button class="btn btn-o">جست‌وجو</button>
+    </div>
+    <div class="chips">
+      <span class="chip active">همه</span>
+      <span class="chip">تعمیرگاه</span>
+      <span class="chip">تعمیرکار سیار</span>
+      <span class="chip">قطعه</span>
+      <span class="chip">سبک</span>
+      <span class="chip">سنگین</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>+۱٬۲۰۰</b><span>کسب‌وکار تأیید‌شده</span></div>
+      <div class="stat"><b>+۸٬۵۰۰</b><span>درخواست موفق</span></div>
+      <div class="stat"><b>۵ شهر</b><span>در حال خدمات</span></div>
+      <div class="stat"><b>۲۴ ساعته</b><span>خدمات سیار</span></div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <div class="sec-head"><h2>تعمیرگاه‌های <em>برتر تهران</em></h2><a class="more" href="#">مشاهده همه ←</a></div>
+    <div class="cards">
+      <div class="card">
+        <span class="type">تعمیرگاه</span>
+        <h3>تعمیرگاه مرکزی نوین</h3>
+        <div class="spec">موتور و گیربکس — خیابان آزادی</div>
+        <div class="meta"><span class="price">از <b>۴۵۰٬۰۰۰</b> تومان</span><span><span class="star">★</span> ۴٫۷</span></div>
+      </div>
+      <div class="card">
+        <span class="type">سیار</span>
+        <h3>امداد خودرو آرمان</h3>
+        <div class="spec">ییدک‌کش، باتری، پنچرگیری — سراسر تهران</div>
+        <div class="meta"><span class="price">از <b>۳۰۰٬۰۰۰</b> تومان</span><span><span class="star">★</span> ۴٫۵</span></div>
+      </div>
+      <div class="card">
+        <span class="type">قطعه</span>
+        <h3>لوازم یدکی پارس‌قطعه</h3>
+        <div class="spec">قطعات پژو و سمند — جمهوری</div>
+        <div class="meta"><span class="price">از <b>۱۸۵٬۰۰۰</b> تومان</span><span><span class="star">★</span> ۴٫۳</span></div>
+      </div>
+      <div class="card">
+        <span class="type">تعمیرگاه</span>
+        <h3>تعمیرگاه سنگین راه‌آهن</h3>
+        <div class="spec">کامیون و اتوبوس — جاده‌ی ساوه</div>
+        <div class="meta"><span class="price">از <b>۱٬۲۰۰٬۰۰۰</b> تومان</span><span><span class="star">★</span> ۴٫۶</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="sec-head"><h2>چطور کار <em>می‌کند؟</em></h2></div>
+    <div class="steps">
+      <div class="step"><div class="n">۱</div><h3>درخواست ثبت کنید</h3><p>مشکل خودرو و عکس آن را همراه زمان ترجیحی نوبت بفرستید.</p></div>
+      <div class="step"><div class="n">۲</div><h3>پیشنهاد قیمت بگیرید</h3><p>چند تعمیرکار و فروشنده پیشنهاد قیمت خود را ثبت می‌کنند.</p></div>
+      <div class="step"><div class="n">۳</div><h3>بهترین را انتخاب کنید</h3><p>با مقایسه‌ی قیمت و امتیاز، یکی را تأیید و نوبت رزرو کنید.</p></div>
+      <div class="step"><div class="n">۴</div><h3>فاکتور دیجیتال بگیرید</h3><p>پس از اتمام کار، امتیاز دهید و سوابق در پروفایل خودرو ثبت می‌شود.</p></div>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:0">
+  <div class="wrap">
+    <div class="cta">
+      <div>
+        <h2>تعمیرگاه یا فروشگاه دارید؟</h2>
+        <p>با ثبت‌نام در همراه مکانیک، درخواست‌های رانندگان شهر خود را دریافت کنید و مشتریان بیشتری جذب کنید.</p>
+      </div>
+      <a class="btn" href="#">ثبت‌نام کسب‌وکار</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div>© همراه مکانیک — نسخه‌ی وب (پیش‌نمایش طراحی)</div>
+    <div><a href="#">قوانین</a> · <a href="#">پشتیبانی</a> · <a href="#">درباره ما</a></div>
+  </div>
+</footer>
+</body>
+</html>
