@@ -1,8 +1,21 @@
-import React, { useState } from 'react';
-import { SafeAreaView, View, StyleSheet } from 'react-native';
+import React, { useEffect, useReducer, useState } from 'react';
+import { SafeAreaView, View, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from './theme';
 import { sampleNotifications } from './data';
 import TabBar from './TabBar';
+import { supabase, isSupabaseConfigured } from './lib/supabase';
+import { shouldShowRoleScreen } from './lib/profile-state';
+import {
+  authSessionReducer,
+  initialAuthSessionState,
+  innerScreensBlocked,
+  initialAuthWiring,
+  sessionIdentityFromSession,
+  applyGetSessionResult,
+  applyGetSessionError,
+  applyAuthEvent,
+  shouldCommitRoleSave,
+} from './lib/profile-session';
 
 import LoginScreen from './screens/LoginScreen';
 import RoleScreen from './screens/RoleScreen';
@@ -26,9 +39,114 @@ import AdminScreen from './screens/AdminScreen';
 // 'tabs' | 'detail' | 'requestForm' | 'notifications' | 'chat' | 'vehicleDetail'
 // | 'invoice' | 'subscription' | 'support' | 'admin'
 export default function Root() {
-  const [stage, setStage] = useState('login'); // login | role | app
+  // undefined = session still loading, null = signed out, object = signed in
+  const [session, setSession] = useState(undefined);
   const [phone, setPhone] = useState('');
-  const [role, setRole] = useState(null);
+  const loginSyncWarningRef = React.useRef(null);
+
+  // First reliable point for session identity: the wiring ref is updated
+  // synchronously inside the auth callbacks (decisions in pure helpers from
+  // profile-session.ts) so neither the render gate nor saveRole can ever
+  // observe a stale session user.
+  const wiringRef = React.useRef(initialAuthWiring());
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      setSession(null);
+      return;
+    }
+    let disposed = false;
+    const commitSession = (s) => {
+      if (disposed) return;
+      setSession(s);
+      if (s) setPhone(String(s.user.email || '').split('@')[0]);
+    };
+    supabase.auth.getSession()
+      .then(({ data }) => {
+        if (disposed) return;
+        const userId = sessionIdentityFromSession(data.session);
+        const nextWiring = applyGetSessionResult(wiringRef.current, userId);
+        if (!nextWiring) return;
+        wiringRef.current = nextWiring;
+        dispatchProfile({ type: 'auth_get_session_resolved', userId });
+        commitSession(data.session);
+      })
+      .catch((e) => {
+        if (disposed) return;
+        const decision = applyGetSessionError(wiringRef.current, disposed);
+        if (decision === 'signed_out') {
+          setSession(null);
+        }
+        console.error(
+          'getSession failed',
+          e && e.message ? e.message : String(e),
+        );
+      });
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+      if (disposed) return;
+      const userId = sessionIdentityFromSession(s);
+      wiringRef.current = applyAuthEvent(wiringRef.current, userId);
+      dispatchProfile({ type: 'auth_state_changed', userId });
+      commitSession(s);
+    });
+    return () => {
+      disposed = true;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  // Profile/role state machine: see src/lib/profile-session.ts. It is a
+  // pure reducer so tests exercise exactly this wiring. The render gate
+  // below (innerScreensBlocked / profileUserId check) is driven by the
+  // current session.user.id, so no inner screen can appear before that
+  // user's own profile has been fetched — even before this effect runs.
+  const [ps, dispatchProfile] = useReducer(authSessionReducer, initialAuthSessionState);
+
+  useEffect(() => {
+    const userId = session?.user?.id ?? null;
+    dispatchProfile({ type: 'session_user_changed', userId });
+    if (!isSupabaseConfigured || !userId) return undefined;
+    let cancelled = false;
+    supabase
+      .from('profiles')
+      .select('account_type, onboarding_completed')
+      .eq('id', userId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
+        if (error) {
+          dispatchProfile({
+            type: 'profile_load_failed',
+            userId,
+            warning: 'خواندن پروفایل ناموفق بود. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.',
+          });
+        } else {
+          dispatchProfile({
+            type: 'profile_loaded',
+            userId,
+            profile: data ?? null,
+            warning: loginSyncWarningRef.current,
+          });
+        }
+        loginSyncWarningRef.current = null;
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [session?.user?.id]);
+
+  const saveRole = async (r) => {
+    if (isSupabaseConfigured && session?.user) {
+      const initiatorId = session.user.id;
+      const initiatorEpoch = ps.epoch;
+      const { error } = await supabase.rpc('set_my_account_type', { p_account_type: r });
+      if (error) {
+        throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
+      }
+      if (!shouldCommitRoleSave(wiringRef.current, initiatorId)) return;
+      dispatchProfile({ type: 'role_saved', userId: initiatorId, epoch: initiatorEpoch, role: r });
+    }
+  };
 
   const [tab, setTab] = useState('home');
   const [screen, setScreen] = useState('tabs');
@@ -47,9 +165,15 @@ export default function Root() {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  // Render-time identity gate: compares the CURRENT session.user.id directly
+  // with the reducer state, independent of useEffect execution. Between a
+  // session change and the effect run, this still blocks inner screens and
+  // the previous user's role.
+  const sessionUserId = session?.user?.id ?? null;
+  const innerGate = innerScreensBlocked(ps, sessionUserId);
+
   const logout = () => {
-    setStage('login');
-    setRole(null);
+    if (isSupabaseConfigured) supabase.auth.signOut();
     setPhone('');
     setTab('home');
     setScreen('tabs');
@@ -109,10 +233,22 @@ export default function Root() {
   };
 
   let body;
-  if (stage === 'login') {
-    body = <LoginScreen onVerified={(p) => { setPhone(p); setStage('role'); }} />;
-  } else if (stage === 'role') {
-    body = <RoleScreen onPick={(r) => { setRole(r); setStage('app'); }} />;
+  if (session === undefined) {
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.gold} />
+      </View>
+    );
+  } else if (!session) {
+    body = <LoginScreen onVerified={(p, extra) => { setPhone(p); loginSyncWarningRef.current = extra?.profileSyncFailed ? 'پروفایل شما همگام نشد. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.' : null; }} />;
+  } else if (innerGate) {
+    body = (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color={colors.gold} />
+      </View>
+    );
+  } else if (shouldShowRoleScreen(false, ps.profile) || !ps.role) {
+    body = <RoleScreen onPick={saveRole} warning={ps.roleWarning} />;
   } else if (screen === 'detail') {
     body = (
       <DetailScreen
@@ -173,7 +309,7 @@ export default function Root() {
   } else if (tab === 'home') {
     body = (
       <HomeScreen
-        role={role}
+        role={ps.role}
         city={city}
         setCity={setCity}
         unreadCount={unreadCount}
@@ -204,7 +340,7 @@ export default function Root() {
   } else if (tab === 'business') {
     body = (
       <BusinessScreen
-        role={role}
+        role={ps.role}
         subscription={subscription}
         listings={listings}
         onAdd={(item) => setListings((p) => [...p, item])}
@@ -215,7 +351,7 @@ export default function Root() {
     body = (
       <ProfileScreen
         phone={phone}
-        role={role}
+        role={ps.role}
         lowData={lowData}
         setLowData={setLowData}
         subscription={subscription}
@@ -227,8 +363,8 @@ export default function Root() {
     );
   }
 
-  const showTabBar = stage === 'app' && screen === 'tabs';
-  const tabs = role === 'driver'
+  const showTabBar = !!session && !!ps.role && screen === 'tabs';
+  const tabs = ps.role === 'driver'
     ? ['home', 'requests', 'vehicles', 'profile']
     : ['home', 'business', 'requests', 'profile'];
 
