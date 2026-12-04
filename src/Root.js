@@ -94,11 +94,12 @@ export default function Root() {
 
   const saveRole = async (r) => {
     if (isSupabaseConfigured && session?.user) {
+      const initiatorId = session.user.id;
       const { error } = await supabase.rpc('set_my_account_type', { p_account_type: r });
       if (error) {
         throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
       }
-      dispatchProfile({ type: 'role_saved', role: r });
+      dispatchProfile({ type: 'role_saved', userId: initiatorId, role: r });
     }
   };
 
@@ -118,6 +119,13 @@ export default function Root() {
   const [listings, setListings] = useState([]);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
+
+  // Render-time identity gate: compares the CURRENT session.user.id directly
+  // with the reducer state, independent of useEffect execution. Between a
+  // session change and the effect run, this still blocks inner screens and
+  // the previous user's role.
+  const sessionUserId = session?.user?.id ?? null;
+  const innerGate = innerScreensBlocked(ps, sessionUserId);
 
   const logout = () => {
     if (isSupabaseConfigured) supabase.auth.signOut();
@@ -188,7 +196,7 @@ export default function Root() {
     );
   } else if (!session) {
     body = <LoginScreen onVerified={(p, extra) => { setPhone(p); loginSyncWarningRef.current = extra?.profileSyncFailed ? 'پروفایل شما همگام نشد. اگر ثبت نقش خطا داد، خارج و دوباره وارد شوید تا پروفایل بازیابی شود.' : null; }} />;
-  } else if (innerScreensBlocked(ps)) {
+  } else if (innerGate) {
     body = (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
         <ActivityIndicator color={colors.gold} />

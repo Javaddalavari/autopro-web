@@ -16,7 +16,7 @@ const DONE = (t) => ({ account_type: t, onboarding_completed: true });
 // before the fetch effect even starts).
 let s = r(init, { type: 'session_user_changed', userId: USER_A });
 assert(s.currentUserId === USER_A && s.pendingUserId === USER_A && s.profileUserId === null, 'after login, profile is pending for the current user');
-assert(innerScreensBlocked(s) === true, 'inner app screens blocked while profile is loading');
+assert(innerScreensBlocked(s, USER_A) === true, 'inner app screens blocked while profile is loading');
 
 // --- 2. New user (default driver, onboarding incomplete): gate opens but
 // role selection is required; user never reaches the main app.
@@ -30,14 +30,14 @@ s = r(s, { type: 'profile_loaded', userId: USER_A, profile: DONE('shop') });
 assert(s.role === 'shop' && s.profileUserId === USER_A, 'completed onboarding restores saved role');
 
 // --- 4. role_saved updates role and onboarding flag locally.
-s = r(s, { type: 'role_saved', role: 'mobile' });
+s = r(s, { type: 'role_saved', userId: USER_A, role: 'mobile' });
 assert(s.role === 'mobile' && s.profile?.onboarding_completed === true, 'role_saved updates role and onboarding flag');
 
 // --- 5. Account switch clears previous user role/profile and re-blocks.
 s = r(s, { type: 'session_user_changed', userId: USER_B });
 assert(s.role === null && s.profile === null && s.roleWarning === null, 'user switch clears previous role, profile and warning');
 assert(s.currentUserId === USER_B && s.pendingUserId === USER_B && s.profileUserId === null, 'user switch starts a pending load for the new user');
-assert(innerScreensBlocked(s) === true, 'inner screens blocked after switch (no flash of previous user data)');
+assert(innerScreensBlocked(s, USER_B) === true, 'inner screens blocked after switch (no flash of previous user data)');
 
 // --- 6. Late response for the PREVIOUS user must be ignored entirely.
 const before = s;
@@ -57,7 +57,7 @@ assert(s === consumed, 'duplicate response after pending resolved is ignored');
 // --- 9. Logout clears everything.
 s = r(s, { type: 'session_user_changed', userId: null });
 assert(s.currentUserId === null && s.role === null && s.profile === null && s.profileUserId === null && s.pendingUserId === null, 'logout clears current user, role, profile and pending state');
-assert(innerScreensBlocked(s) === false, 'no inner-screen gate while signed out (LoginScreen renders)');
+assert(innerScreensBlocked(s, null) === false, 'no inner-screen gate while signed out (LoginScreen renders)');
 
 // --- 10. Profile load failure keeps the recovery path visible.
 s = r(init, { type: 'session_user_changed', userId: USER_B });
@@ -77,7 +77,41 @@ const same = r(s, { type: 'session_user_changed', userId: USER_A });
 assert(same === s, 'session_user_changed with same user id is a no-op');
 
 // --- 13. role_saved without a signed-in user is ignored.
-const anon = r(init, { type: 'role_saved', role: 'driver' });
+const anon = r(init, { type: 'role_saved', userId: USER_A, role: 'driver' });
 assert(anon.role === null, 'role_saved without current user is ignored');
+
+// --- 14. Render gate before the useEffect runs: session switched from A
+// (loaded, with role) to B; the reducer still holds A's state, but the gate
+// compares against the REAL session user id and stays closed.
+s = r(init, { type: 'session_user_changed', userId: USER_A });
+s = r(s, { type: 'profile_loaded', userId: USER_A, profile: DONE('shop') });
+const aState = s;
+assert(aState.currentUserId === USER_A && aState.profileUserId === USER_A && aState.role === 'shop', 'precondition: user A fully loaded with role');
+assert(innerScreensBlocked(aState, USER_B) === true, 'gate stays closed for session B before useEffect runs');
+assert(aState.role === 'shop' && innerScreensBlocked(aState, USER_B) === true, 'role of user A is never shown on first render of session B');
+
+// --- 15. Late successful RPC response from user A after user B is signed in:
+// B's role must not change.
+s = r(aState, { type: 'session_user_changed', userId: USER_B });
+s = r(s, { type: 'profile_loaded', userId: USER_B, profile: DONE('parts') });
+const bState = s;
+const staleRpc = r(bState, { type: 'role_saved', userId: USER_A, role: 'mobile' });
+assert(staleRpc === bState && staleRpc.role === 'parts', 'RPC response of user A after login of user B does not change B role');
+
+// --- 16. RPC response after logout must not create/apply any state.
+s = r(bState, { type: 'session_user_changed', userId: null });
+const loggedOut = s;
+const rpcAfterLogout = r(loggedOut, { type: 'role_saved', userId: USER_B, role: 'mobile' });
+assert(rpcAfterLogout === loggedOut && rpcAfterLogout.role === null && rpcAfterLogout.currentUserId === null, 'RPC response after logout applies nothing');
+
+// --- 17. Valid RPC response for the current user is accepted.
+s = r(bState, { type: 'role_saved', userId: USER_B, role: 'driver' });
+assert(s.role === 'driver' && s.profile?.account_type === 'driver' && s.profile?.onboarding_completed === true, 'valid RPC response for same user is applied');
+
+// --- 18. role_saved is also rejected while the current user's profile has
+// not finished loading (profileUserId not yet the current user).
+s = r(init, { type: 'session_user_changed', userId: USER_B });
+const pendingRpc = r(s, { type: 'role_saved', userId: USER_B, role: 'driver' });
+assert(pendingRpc === s && pendingRpc.role === null, 'role_saved before profile load completes is rejected');
 
 console.log(process.exitCode ? '\nSOME TESTS FAILED' : '\nALL TESTS PASSED');

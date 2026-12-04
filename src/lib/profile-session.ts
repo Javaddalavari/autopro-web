@@ -33,7 +33,7 @@ export type ProfileSessionAction =
   | { type: 'session_user_changed'; userId: string | null }
   | { type: 'profile_loaded'; userId: string; profile: ProfileRow; warning?: string | null }
   | { type: 'profile_load_failed'; userId: string; warning: string }
-  | { type: 'role_saved'; role: string };
+  | { type: 'role_saved'; userId: string; role: string };
 
 export function profileSessionReducer(
   state: ProfileSessionState,
@@ -88,7 +88,18 @@ export function profileSessionReducer(
       };
     }
     case 'role_saved': {
-      if (!state.currentUserId) return state;
+      // RPC response identity guard: the role may only be recorded when
+      // (1) the RPC was initiated by the CURRENT user, (2) the loaded
+      // profile belongs to that same user, and (3) that user's profile
+      // fetch has actually completed. A late role_saved from a previous
+      // user (or after logout) can never write into the new user's state.
+      if (
+        state.currentUserId === null ||
+        action.userId !== state.currentUserId ||
+        state.profileUserId !== state.currentUserId
+      ) {
+        return state;
+      }
       return {
         ...state,
         role: action.role,
@@ -101,9 +112,16 @@ export function profileSessionReducer(
   }
 }
 
-// Inner (post-login) screens are blocked until the current user's own
-// profile has been fetched. Also true while a stale/previous user's state
-// lingers, which prevents flashing the previous user's role.
-export function innerScreensBlocked(state: ProfileSessionState): boolean {
-  return !!state.currentUserId && state.profileUserId !== state.currentUserId;
+// Inner (post-login) screens are blocked until the CURRENT auth session's
+// user id matches BOTH the user the reducer is tracking AND the user whose
+// profile has been fetched. The session id is passed in directly from render
+// so the gate does not depend on a useEffect having run yet: between a
+// session change and the effect, a render with the previous user's reducer
+// state still cannot leak inner screens or the previous role.
+export function innerScreensBlocked(
+  state: ProfileSessionState,
+  sessionUserId: string | null,
+): boolean {
+  if (!sessionUserId) return false;
+  return state.currentUserId !== sessionUserId || state.profileUserId !== sessionUserId;
 }
