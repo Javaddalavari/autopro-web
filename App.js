@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { I18nManager, View, ActivityIndicator } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { useFonts, Vazirmatn_400Regular, Vazirmatn_700Bold, Vazirmatn_800ExtraBold } from '@expo-google-fonts/vazirmatn';
-import Root from './src/Root';
+import Root from './Root';
 
 // راست‌چین کردن کل اپ. در اندروید معمولاً نیاز به بارگذاری مجدد اپ دارد؛
 // در Expo Go ممکن است لازم باشد یک‌بار اپ را به‌صورت دستی ببندید و دوباره باز کنید.
@@ -20,15 +20,15 @@ export default function App() {
 
   if (!fontsLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0c0c0c', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color="#d4a73a" />
+      <View style={{ flex: 1, backgroundColor: '#f6f6f4', alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color="#e8641b" />
       </View>
     );
   }
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Root />
     </>
   );

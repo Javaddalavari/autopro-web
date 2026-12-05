@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { cities, typeLabel } from '../../../data.js';
+import { getBusinesses } from '../lib/api.js';
+import BusinessCard from '../components/BusinessCard.jsx';
+
+const typeFilters = [
+  { key: 'all', label: 'همه' },
+  { key: 'shop', label: 'تعمیرگاه' },
+  { key: 'mobile', label: 'تعمیرکار سیار' },
+  { key: 'parts', label: 'قطعه' },
+];
+
+export default function Home() {
+  const [city, setCity] = useState(cities[0]);
+  const [query, setQuery] = useState('');
+  const [type, setType] = useState('all');
+  const [allBusinesses, setAllBusinesses] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    getBusinesses().then((list) => {
+      if (!cancelled) setAllBusinesses(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (allBusinesses === null) {
+    return (
+      <div className="wrap" style={{ padding: '80px 0', textAlign: 'center', color: 'var(--muted)' }}>
+        در حال بارگذاری کسب‌وکارها…
+      </div>
+    );
+  }
+
+  const list = allBusinesses.filter(
+    (b) =>
+      (type === 'all' || b.type === type) &&
+      (b.name.includes(query) || (b.spec || '').includes(query))
+  );
+
+  return (
+    <>
+      <div className="hero">
+        <div className="wrap">
+          <span className="badge">پلتفرم خدمات خودرو — تأیید مدارک کسب‌وکارها</span>
+          <h1>
+            خدمات خودرو با <em>قیمت شفاف</em>
+            <br />و نوبت قطعی، بدون معطلی
+          </h1>
+          <p>
+            درخواست بدهید، پیشنهاد قیمت چند تعمیرگاه و تعمیرکار سیار را مقایسه کنید و بهترین را انتخاب کنید.
+            فاکتور دیجیتال و سوابق سرویس خودرو همیشه در دسترس است.
+          </p>
+          <div className="search">
+            <select value={city} onChange={(e) => setCity(e.target.value)}>
+              {cities.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+            <input
+              placeholder="نام یا تخصص (مثلاً برق و انژکتور...)"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+            <a className="btn btn-o" href="#/request">ثبت درخواست</a>
+          </div>
+          <div className="chips">
+            {typeFilters.map((t) => (
+              <button
+                key={t.key}
+                className={'chip' + (type === t.key ? ' active' : '')}
+                onClick={() => setType(t.key)}
+                type="button"
+              >
+                {t.label}
+              </button>
+            ))}
+          </div>
+          <div className="stats">
+            <div className="stat"><b>+۱٬۲۰۰</b><span>کسب‌وکار تأییدشده</span></div>
+            <div className="stat"><b>+۸٬۵۰۰</b><span>درخواست موفق</span></div>
+            <div className="stat"><b>۵ شهر</b><span>در حال خدمات</span></div>
+            <div className="stat"><b>۲۴ ساعته</b><span>خدمات سیار</span></div>
+          </div>
+        </div>
+      </div>
+
+      <section>
+        <div className="wrap">
+          <div className="sec-head">
+            <h2>کسب‌وکارهای <em>{city}</em></h2>
+            <span className="muted-note">{list.length.toLocaleString('fa-IR')} نتیجه</span>
+          </div>
+          <div className="cards">
+            {list.map((b) => (
+              <BusinessCard key={b.id} business={b} typeLabel={typeLabel} />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section style={{ paddingTop: 0 }}>
+        <div className="wrap">
+          <div className="sec-head"><h2>چطور کار <em>می‌کند؟</em></h2></div>
+          <div className="steps">
+            <div className="step"><div className="n">۱</div><h3>درخواست ثبت کنید</h3><p>مشکل خودرو و عکس آن را همراه زمان ترجیحی نوبت بفرستید.</p></div>
+            <div className="step"><div className="n">۲</div><h3>پیشنهاد قیمت بگیرید</h3><p>چند تعمیرکار و فروشنده پیشنهاد قیمت خود را ثبت می‌کنند.</p></div>
+            <div className="step"><div className="n">۳</div><h3>بهترین را انتخاب کنید</h3><p>با مقایسه‌ی قیمت و امتیاز، یکی را تأیید و نوبت رزرو کنید.</p></div>
+            <div className="step"><div className="n">۴</div><h3>فاکتور دیجیتال بگیرید</h3><p>پس از اتمام کار، امتیاز دهید و سوابق در پروفایل خودرو ثبت می‌شود.</p></div>
+          </div>
+        </div>
+      </section>
+
+      <section style={{ paddingTop: 0 }}>
+        <div className="wrap">
+          <div className="cta">
+            <div>
+              <h2>تعمیرگاه یا فروشگاه دارید؟</h2>
+              <p>با ثبت‌نام در همراه مکانیک، درخواست‌های رانندگان شهر خود را دریافت کنید و مشتریان بیشتری جذب کنید.</p>
+            </div>
+            <a className="btn" href="#/signup">ثبت‌نام کسب‌وکار</a>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

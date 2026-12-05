@@ -1,0 +1,128 @@
+import { useState } from 'react';
+import { cities, subscriptionPlans, typeLabel } from '../../../data.js';
+import { submitBusinessSignup } from '../lib/api.js';
+import { toman } from '../format.js';
+
+const planSteps = ['۱ اطلاعات کسب‌وکار', '۲ بارگذاری مدارک', '۳ بررسی و تأیید'];
+const planOrder = { basic: 0, pro: 1 };
+
+export default function Signup() {
+  const [selectedPlan, setSelectedPlan] = useState('pro');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(null);
+  const plans = [...subscriptionPlans].sort((a, b) => planOrder[a.id] - planOrder[b.id]);
+
+  return (
+    <>
+      <div className="hero">
+        <div className="wrap" style={{ textAlign: 'center' }}>
+          <span className="badge">برای تعمیرگاه، تعمیرکار سیار و فروشنده‌ی قطعات</span>
+          <h1 style={{ fontSize: 34 }}>کسب‌وکار خود را به <em>همراه مکانیک</em> بیاورید</h1>
+          <p style={{ maxWidth: 560, margin: '0 auto' }}>
+            درخواست‌های واقعی رانندگان شهر خود را دریافت کنید، پیشنهاد قیمت ثبت کنید و مشتریان بیشتری جذب کنید.
+          </p>
+          <div className="perks">
+            <div className="perk"><b>📥 درخواست نامحدود</b><span>درخواست‌های سرویس رانندگان شهر شما، بدون محدودیت.</span></div>
+            <div className="perk"><b>🏅 نشان تأیید مدارک</b><span>پس از تأیید مدارک، نشان اعتماد کنار نام شما نمایش داده می‌شود.</span></div>
+            <div className="perk"><b>📊 آمار بازدید</b><span>مشاهده‌ی بازدید و نرخ تبدیل پروفایل کسب‌وکار.</span></div>
+            <div className="perk"><b>🧾 فاکتور دیجیتال</b><span>صدور فاکتور و ثبت سوابق سرویس خودروی مشتری.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <section>
+        <div className="wrap">
+          <h2 className="center-title">پلن‌های <em>اشتراک</em></h2>
+          <p className="page-sub">ماهانه، بدون قرارداد؛ در هر زمان می‌توانید تغییر دهید.</p>
+          <div className="plans">
+            {plans.map((p) => (
+              <div className={'plan' + (selectedPlan === p.id ? ' best' : '')} key={p.id}>
+                {selectedPlan === p.id && <span className="flag">انتخاب شما</span>}
+                <h3>{p.name}</h3>
+                <div className="price">{toman(p.price)} <small>تومان / ماه</small></div>
+                <ul>
+                  {p.perks.map((perk) => <li key={perk}>{perk}</li>)}
+                </ul>
+                <button
+                  className={selectedPlan === p.id ? 'btn btn-o' : 'btn btn-ghost'}
+                  type="button"
+                  onClick={() => setSelectedPlan(p.id)}
+                >
+                  انتخاب این پلن
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section id="form" style={{ paddingBottom: 30 }}>
+        <div className="wrap">
+          <h2 className="center-title">فرم <em>ثبت‌نام</em></h2>
+          <p className="page-sub">اطلاعات کسب‌وکار را وارد کنید؛ تیم ما مدارک را حداکثر ۲ روز کاری بررسی می‌کند.</p>
+          <div className="form-card">
+            <div className="steps">
+              {planSteps.map((s, i) => (
+                <span key={s} className={i === 0 ? 'active' : ''}>{s}</span>
+              ))}
+            </div>
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              setSubmitting(true);
+              const el = e.target.elements;
+              const res = await submitBusinessSignup({
+                name: el.name.value,
+                type: el.type.value,
+                city: el.city.value,
+                spec: el.spec.value,
+                addr: el.addr.value,
+                hours: el.hours.value,
+              });
+              setSubmitted(res.ok);
+              setSubmitting(false);
+            }}>
+              <label>نوع کسب‌وکار</label>
+              <select name="type">
+                {Object.values(typeLabel).map((t) => <option key={t}>{t}</option>)}
+              </select>
+              <div className="two">
+                <div>
+                  <label>نام کسب‌وکار</label>
+                  <input name="name" placeholder="مثلاً: تعمیرگاه مرکزی نوین" required />
+                </div>
+                <div>
+                  <label>شهر</label>
+                  <select name="city">{cities.map((c) => <option key={c}>{c}</option>)}</select>
+                </div>
+              </div>
+              <div className="two">
+                <div>
+                  <label>تخصص اصلی</label>
+                  <input name="spec" placeholder="مثلاً: برق و انژکتور" />
+                </div>
+                <div>
+                  <label>ساعت کاری</label>
+                  <input name="hours" placeholder="مثلاً: ۸ تا ۱۹" />
+                </div>
+              </div>
+              <label>آدرس</label>
+              <input name="addr" placeholder="خیابان، پلاک" />
+              <label>بارگذاری مدارک (جواز کسب و شناسه ملی)</label>
+              <div className="docs">📄 عکس مدارک را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
+              <button className="submit" type="submit" disabled={submitting}>
+                {submitting
+                  ? 'در حال ارسال…'
+                  : submitted === null
+                    ? `ارسال برای بررسی (${plans.find((p) => p.id === selectedPlan).name})`
+                    : submitted
+                      ? 'ارسال شد — نتیجه‌ی بررسی پیامک می‌شود ✓'
+                      : 'ارسال ناموفق بود — دوباره تلاش کنید'}
+              </button>
+              <div className="note">پس از تأیید مدارک، پلن اشتراک فعال می‌شود.</div>
+            </form>
+          </div>
+        </div>
+      </section>
+    </>
+  );
+}

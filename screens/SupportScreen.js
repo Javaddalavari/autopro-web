@@ -1,0 +1,65 @@
+import React, { useState } from 'react';
+import { View, TextInput, Alert, StyleSheet } from 'react-native';
+import { AppText, Button, Chip } from '../ui';
+import { colors, font } from '../theme';
+import { supportCategories } from '../data';
+
+export default function SupportScreen({ onBack, onSubmit }) {
+  const [cat, setCat] = useState(supportCategories[0]);
+  const [msg, setMsg] = useState('');
+
+  return (
+    <View>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>پشتیبانی و گزارش تخلف</AppText>
+
+      <AppText style={{ color: colors.muted, fontSize: 13, marginBottom: 8 }}>موضوع</AppText>
+      <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', marginBottom: 10 }}>
+        {supportCategories.map((c) => (
+          <Chip key={c} title={c} active={cat === c} onPress={() => setCat(c)} />
+        ))}
+      </View>
+
+      <AppText style={{ color: colors.muted, fontSize: 13 }}>توضیح</AppText>
+      <TextInput
+        value={msg}
+        onChangeText={setMsg}
+        multiline
+        numberOfLines={5}
+        placeholder="موضوع را با جزئیات بنویسید…"
+        placeholderTextColor={colors.muted}
+        style={s.input}
+      />
+
+      <Button
+        title="ثبت درخواست پشتیبانی (آزمایشی)"
+        onPress={() => {
+          if (!msg.trim()) {
+            Alert.alert('خطا', 'توضیح را وارد کنید.');
+            return;
+          }
+          onSubmit({ cat, msg: msg.trim() });
+          setMsg('');
+          Alert.alert('ثبت آزمایشی', 'درخواست فقط در همین نشست ثبت شد و هنوز به سرور یا تیم پشتیبانی ارسال نمی‌شود.');
+        }}
+      />
+    </View>
+  );
+}
+
+const s = StyleSheet.create({
+  input: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 10,
+    padding: 12,
+    marginTop: 6,
+    marginBottom: 14,
+    height: 120,
+    textAlignVertical: 'top',
+    color: colors.text,
+    fontFamily: font.regular,
+    textAlign: 'right',
+  },
+});

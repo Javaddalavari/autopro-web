@@ -17,7 +17,7 @@ export default function TabBar({ active, onChange, tabs }) {
       {tabs.map((key) => (
         <TouchableOpacity key={key} style={s.tab} onPress={() => onChange(key)}>
           <AppText
-            style={{ color: active === key ? colors.gold2 : colors.muted, fontSize: 12, textAlign: 'center' }}
+            style={{ color: active === key ? colors.accentDark : colors.muted, fontSize: 12, textAlign: 'center' }}
             bold={active === key}
           >
             {LABELS[key]}

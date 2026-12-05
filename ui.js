@@ -22,12 +22,14 @@ export function Button({ title, onPress, variant = 'solid', style, disabled }) {
       disabled={disabled}
       style={[
         s.btn,
-        solid ? { backgroundColor: colors.gold } : { backgroundColor: 'transparent', borderWidth: 1, borderColor: colors.gold },
+        solid
+          ? { backgroundColor: colors.accent }
+          : { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line },
         disabled && { opacity: 0.5 },
         style,
       ]}
     >
-      <AppText bold style={{ color: solid ? colors.onGold : colors.gold2, textAlign: 'center', fontSize: 15 }}>
+      <AppText bold style={{ color: solid ? colors.onAccent : colors.text, textAlign: 'center', fontSize: 15 }}>
         {title}
       </AppText>
     </TouchableOpacity>
@@ -38,9 +40,9 @@ export function Chip({ title, active, onPress }) {
   return (
     <TouchableOpacity
       onPress={onPress}
-      style={[s.chip, active && { backgroundColor: colors.gold, borderColor: colors.gold }]}
+      style={[s.chip, active && { backgroundColor: colors.text, borderColor: colors.text }]}
     >
-      <AppText bold={active} style={{ color: active ? colors.onGold : colors.text, fontSize: 13 }}>
+      <AppText bold={active} style={{ color: active ? '#ffffff' : colors.steel, fontSize: 13 }}>
         {title}
       </AppText>
     </TouchableOpacity>
@@ -59,7 +61,7 @@ export function Card({ children, style, onPress }) {
 export function Tag({ children }) {
   return (
     <View style={s.tag}>
-      <AppText style={{ color: colors.gold2, fontSize: 11 }}>{children}</AppText>
+      <AppText style={{ color: colors.accentDark, fontSize: 11 }}>{children}</AppText>
     </View>
   );
 }
@@ -71,8 +73,8 @@ const s = StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.line,
     paddingVertical: 7,
-    paddingHorizontal: 13,
-    borderRadius: 99,
+    paddingHorizontal: 15,
+    borderRadius: 6,
     marginStart: 6,
   },
   card: {
@@ -82,6 +84,19 @@ const s = StyleSheet.create({
     borderRadius: 12,
     padding: 14,
     marginBottom: 10,
+    shadowColor: colors.text,
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 4 },
+    elevation: 1,
   },
-  tag: { backgroundColor: colors.surface2, paddingVertical: 3, paddingHorizontal: 8, borderRadius: 6, alignSelf: 'flex-start' },
+  tag: {
+    backgroundColor: colors.badgeBg,
+    borderWidth: 1,
+    borderColor: colors.badgeLine,
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 99,
+    alignSelf: 'flex-start',
+  },
 });
