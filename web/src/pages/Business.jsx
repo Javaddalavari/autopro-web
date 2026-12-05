@@ -1,4 +1,6 @@
-import { businesses, typeLabel } from '../../../data.js';
+import { useEffect, useState } from 'react';
+import { typeLabel } from '../../../data.js';
+import { getBusinesses } from '../lib/api.js';
 import { toman } from '../format.js';
 
 const servicesOf = {
@@ -25,9 +27,27 @@ const reviews = [
 ];
 
 export default function Business({ id }) {
-  const business = businesses.find((b) => b.id === id);
+  const [business, setBusiness] = useState(undefined);
 
-  if (!business) {
+  useEffect(() => {
+    let cancelled = false;
+    getBusinesses().then((list) => {
+      if (!cancelled) setBusiness(list.find((b) => b.id === id) || null);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  if (business === undefined) {
+    return (
+      <div className="wrap" style={{ padding: '80px 0', textAlign: 'center', color: 'var(--muted)' }}>
+        در حال بارگذاری…
+      </div>
+    );
+  }
+
+  if (business === null) {
     return (
       <div className="wrap" style={{ padding: '60px 0' }}>
         <div className="empty-panel">
@@ -48,7 +68,7 @@ export default function Business({ id }) {
         <div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <span className="type">{typeLabel[business.type]}</span>
-            <span className="verified">✓ مدارک تأیید شده</span>
+            {business.verified !== false && <span className="verified">✓ مدارک تأیید شده</span>}
           </div>
           <h1>{business.name}</h1>
           <div className="spec">{business.spec} — {business.addr}</div>

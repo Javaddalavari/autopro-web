@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { cities, subscriptionPlans, typeLabel } from '../../../data.js';
+import { submitBusinessSignup } from '../lib/api.js';
 import { toman } from '../format.js';
 
 const planSteps = ['۱ اطلاعات کسب‌وکار', '۲ بارگذاری مدارک', '۳ بررسی و تأیید'];
@@ -7,7 +8,8 @@ const planOrder = { basic: 0, pro: 1 };
 
 export default function Signup() {
   const [selectedPlan, setSelectedPlan] = useState('pro');
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(null);
   const plans = [...subscriptionPlans].sort((a, b) => planOrder[a.id] - planOrder[b.id]);
 
   return (
@@ -64,37 +66,57 @@ export default function Signup() {
                 <span key={s} className={i === 0 ? 'active' : ''}>{s}</span>
               ))}
             </div>
-            <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}>
+            <form onSubmit={async (e) => {
+              e.preventDefault();
+              setSubmitting(true);
+              const el = e.target.elements;
+              const res = await submitBusinessSignup({
+                name: el.name.value,
+                type: el.type.value,
+                city: el.city.value,
+                spec: el.spec.value,
+                addr: el.addr.value,
+                hours: el.hours.value,
+              });
+              setSubmitted(res.ok);
+              setSubmitting(false);
+            }}>
               <label>نوع کسب‌وکار</label>
-              <select>
+              <select name="type">
                 {Object.values(typeLabel).map((t) => <option key={t}>{t}</option>)}
               </select>
               <div className="two">
                 <div>
                   <label>نام کسب‌وکار</label>
-                  <input placeholder="مثلاً: تعمیرگاه مرکزی نوین" required />
+                  <input name="name" placeholder="مثلاً: تعمیرگاه مرکزی نوین" required />
                 </div>
                 <div>
                   <label>شهر</label>
-                  <select>{cities.map((c) => <option key={c}>{c}</option>)}</select>
+                  <select name="city">{cities.map((c) => <option key={c}>{c}</option>)}</select>
                 </div>
               </div>
               <div className="two">
                 <div>
                   <label>تخصص اصلی</label>
-                  <input placeholder="مثلاً: برق و انژکتور" />
+                  <input name="spec" placeholder="مثلاً: برق و انژکتور" />
                 </div>
                 <div>
                   <label>ساعت کاری</label>
-                  <input placeholder="مثلاً: ۸ تا ۱۹" />
+                  <input name="hours" placeholder="مثلاً: ۸ تا ۱۹" />
                 </div>
               </div>
               <label>آدرس</label>
-              <input placeholder="خیابان، پلاک" />
+              <input name="addr" placeholder="خیابان، پلاک" />
               <label>بارگذاری مدارک (جواز کسب و شناسه ملی)</label>
               <div className="docs">📄 عکس مدارک را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
-              <button className="submit" type="submit">
-                {submitted ? 'ارسال شد — نتیجه‌ی بررسی پیامک می‌شود ✓' : `ارسال برای بررسی (${plans.find((p) => p.id === selectedPlan).name})`}
+              <button className="submit" type="submit" disabled={submitting}>
+                {submitting
+                  ? 'در حال ارسال…'
+                  : submitted === null
+                    ? `ارسال برای بررسی (${plans.find((p) => p.id === selectedPlan).name})`
+                    : submitted
+                      ? 'ارسال شد — نتیجه‌ی بررسی پیامک می‌شود ✓'
+                      : 'ارسال ناموفق بود — دوباره تلاش کنید'}
               </button>
               <div className="note">پس از تأیید مدارک، پلن اشتراک فعال می‌شود.</div>
             </form>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { businesses, cities, timeSlots, typeLabel } from '../../../data.js';
+import { cities, timeSlots, typeLabel } from '../../../data.js';
+import { createRequest } from '../lib/api.js';
 import { toman } from '../format.js';
 
 const vehicleOptions = ['پژو ۲۰۶', 'سمند', 'پراید', 'تیبا', 'کمپرسور / سنگین'];
@@ -9,17 +10,25 @@ const steps = ['۱ ثبت درخواست', '۲ دریافت پیشنهاد', '۳
 
 export default function RequestPage() {
   const [city, setCity] = useState(cities[0]);
-  const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState(null);
 
-  const cityBusinesses = businesses.filter((b) => b.city === city);
-
-  const offers = submitted
-    ? cityBusinesses.slice(0, 3).map((b, i) => ({
-        business: b,
-        price: b.price + (i === 0 ? 0 : 120000 * i),
-        when: timeSlots[(i + 1) % timeSlots.length],
-      }))
-    : [];
+  const submit = async (e) => {
+    e.preventDefault();
+    setSubmitting(true);
+    const el = e.target.elements;
+    const payload = {
+      city,
+      vehicle: el.vehicle.value,
+      vehicle_year: el.year.value,
+      service: el.service.value,
+      time_pref: el.time.value,
+      description: el.description.value,
+    };
+    const res = await createRequest(payload);
+    setResult(res);
+    setSubmitting(false);
+  };
 
   return (
     <div className="wrap">
@@ -28,54 +37,62 @@ export default function RequestPage() {
 
       <div className="status">
         {steps.map((s, i) => (
-          <div key={s} className={i === 0 ? 'done' : i === 1 && submitted ? 'now' : ''}>{s}</div>
+          <div key={s} className={i === 0 ? 'done' : i === 1 && result ? 'now' : ''}>{s}</div>
         ))}
       </div>
 
       <div className="grid">
         <div className="panel">
           <h2>مشخصات <em>درخواست</em></h2>
-          <form onSubmit={(e) => { e.preventDefault(); setSubmitted(true); }}>
+          <form onSubmit={submit}>
             <label>شهر</label>
-            <select value={city} onChange={(e) => { setCity(e.target.value); setSubmitted(false); }}>
+            <select name="city" value={city} onChange={(e) => { setCity(e.target.value); setResult(null); }}>
               {cities.map((c) => <option key={c}>{c}</option>)}
             </select>
             <div className="two">
               <div>
                 <label>نوع خودرو</label>
-                <select>{vehicleOptions.map((v) => <option key={v}>{v}</option>)}</select>
+                <select name="vehicle">{vehicleOptions.map((v) => <option key={v}>{v}</option>)}</select>
               </div>
               <div>
                 <label>سال ساخت</label>
-                <input defaultValue="۱۴۰۲" />
+                <input name="year" defaultValue="۱۴۰۲" />
               </div>
             </div>
             <div className="two">
               <div>
                 <label>نوع سرویس</label>
-                <select>{serviceOptions.map((s) => <option key={s}>{s}</option>)}</select>
+                <select name="service">{serviceOptions.map((s) => <option key={s}>{s}</option>)}</select>
               </div>
               <div>
                 <label>زمان ترجیحی</label>
-                <select>{timeSlots.map((t) => <option key={t}>{t}</option>)}</select>
+                <select name="time">{timeSlots.map((t) => <option key={t}>{t}</option>)}</select>
               </div>
             </div>
             <label>توضیح مشکل</label>
-            <textarea placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
+            <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
             <label>عکس مشکل (اختیاری)</label>
             <div className="upload">📸 عکس را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
-            <button className="submit" type="submit">
-              {submitted ? 'درخواست شما ثبت شد ✓' : 'ثبت درخواست و دریافت پیشنهاد'}
+            <button className="submit" type="submit" disabled={submitting}>
+              {submitting ? 'در حال ارسال…' : result ? 'درخواست شما ثبت شد ✓' : 'ثبت درخواست و دریافت پیشنهاد'}
             </button>
             <div className="note">ثبت درخواست رایگان است؛ فقط کاری که انتخاب می‌کنید هزینه دارد.</div>
           </form>
         </div>
 
         <div>
-          {submitted ? (
+          {result === null ? (
+            <div className="empty">
+              پس از ثبت درخواست، پیشنهادهای قیمت کسب‌وکارهای {city} اینجا نمایش داده می‌شود.
+            </div>
+          ) : result.offers.length === 0 ? (
+            <div className="empty">
+              درخواست شما ثبت شد؛ پیشنهادهای قیمت کسب‌وکارها پس از ثبتشان اینجا نمایش داده می‌شود.
+            </div>
+          ) : (
             <div className="panel">
-              <h2>پیشنهادهای <em>قیمت</em> ({offers.length.toLocaleString('fa-IR')})</h2>
-              {offers.map(({ business, price, when }, i) => (
+              <h2>پیشنهادهای <em>قیمت</em> ({result.offers.length.toLocaleString('fa-IR')})</h2>
+              {result.offers.map(({ business, price, eta, status }, i) => (
                 <div className="quote" key={business.id}>
                   <div className="top">
                     <div>
@@ -85,15 +102,11 @@ export default function RequestPage() {
                     <div className="price">{toman(price)} تومان</div>
                   </div>
                   <div className="row2">
-                    <span className={i === 0 ? 'tag' : 'tag wait'}>{when}</span>
+                    <span className={status === 'accepted' || i === 0 ? 'tag' : 'tag wait'}>{eta}</span>
                     <button className="pick" type="button">انتخاب و رزرو نوبت</button>
                   </div>
                 </div>
               ))}
-            </div>
-          ) : (
-            <div className="empty">
-              پس از ثبت درخواست، پیشنهادهای قیمت کسب‌وکارهای {city} اینجا نمایش داده می‌شود.
             </div>
           )}
         </div>

@@ -1,5 +1,6 @@
-import { useState } from 'react';
-import { businesses, cities, typeLabel } from '../../../data.js';
+import { useEffect, useState } from 'react';
+import { cities, typeLabel } from '../../../data.js';
+import { getBusinesses } from '../lib/api.js';
 import BusinessCard from '../components/BusinessCard.jsx';
 
 const typeFilters = [
@@ -13,11 +14,30 @@ export default function Home() {
   const [city, setCity] = useState(cities[0]);
   const [query, setQuery] = useState('');
   const [type, setType] = useState('all');
+  const [allBusinesses, setAllBusinesses] = useState(null);
 
-  const list = businesses.filter(
+  useEffect(() => {
+    let cancelled = false;
+    getBusinesses().then((list) => {
+      if (!cancelled) setAllBusinesses(list);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (allBusinesses === null) {
+    return (
+      <div className="wrap" style={{ padding: '80px 0', textAlign: 'center', color: 'var(--muted)' }}>
+        در حال بارگذاری کسب‌وکارها…
+      </div>
+    );
+  }
+
+  const list = allBusinesses.filter(
     (b) =>
       (type === 'all' || b.type === type) &&
-      (b.name.includes(query) || b.spec.includes(query))
+      (b.name.includes(query) || (b.spec || '').includes(query))
   );
 
   return (
