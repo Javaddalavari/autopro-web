@@ -35,22 +35,22 @@ export default function HomeScreen({ role, city, setCity, onOpenBusiness, onOpen
     <View style={{ flex: 1 }}>
       {role !== 'driver' && (
         <View style={s.banner}>
-          <AppText style={{ color: colors.gold2, fontSize: 13 }}>
+          <AppText style={{ color: colors.accentDark, fontSize: 13 }}>
             حساب شما در انتظار تأیید مدارک است. پس از تأیید، اشتراک ماهانه فعال می‌شود. فعلاً نمای راننده را می‌بینید.
           </AppText>
         </View>
       )}
       <View style={s.topRow}>
-        <AppText bold style={{ fontSize: 22, color: colors.gold }}>کاراه</AppText>
+        <AppText bold style={{ fontSize: 22, color: colors.accent }}>کاراه</AppText>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center' }}>
           <TouchableOpacity onPress={onOpenNotifications} style={s.bell}>
-            <AppText style={{ color: colors.gold2 }}>{unreadCount > 0 ? `🔔 ${fa(unreadCount)}` : '🔔'}</AppText>
+            <AppText style={{ color: colors.accentDark }}>{unreadCount > 0 ? `🔔 ${fa(unreadCount)}` : '🔔'}</AppText>
           </TouchableOpacity>
           <View style={s.citySelect}>
           <Picker
             selectedValue={city}
             onValueChange={setCity}
-            dropdownIconColor={colors.gold2}
+            dropdownIconColor={colors.accentDark}
             style={{ color: colors.text, fontFamily: font.regular }}
           >
             {cities.map((c) => (
@@ -134,7 +134,7 @@ export default function HomeScreen({ role, city, setCity, onOpenBusiness, onOpen
             <AppText style={{ color: colors.muted, marginVertical: 4 }}>{b.spec} — {b.city}</AppText>
             <View style={s.rowSp}>
               <AppText style={{ color: colors.muted }}>{'★ ' + fa(b.rating.toFixed(1))}</AppText>
-              <AppText bold style={{ color: colors.gold2 }}>از {fa(b.price)} تومان</AppText>
+              <AppText bold style={{ color: colors.accentDark }}>از {fa(b.price)} تومان</AppText>
             </View>
           </Card>
         )}
@@ -146,9 +146,9 @@ export default function HomeScreen({ role, city, setCity, onOpenBusiness, onOpen
 
 const s = StyleSheet.create({
   banner: {
-    backgroundColor: '#2a2210',
+    backgroundColor: colors.badgeBg,
     borderWidth: 1,
-    borderColor: colors.gold,
+    borderColor: colors.badgeLine,
     padding: 10,
     borderRadius: 10,
     marginBottom: 12,

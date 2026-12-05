@@ -7,7 +7,7 @@ import { typeLabel } from '../data';
 export default function DetailScreen({ business: b, onBack, onRequest }) {
   return (
     <ScrollView>
-      <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
       <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' }}>
         <AppText bold style={{ fontSize: 18 }}>{b.name}</AppText>
         <Tag>{typeLabel[b.type]}</Tag>
@@ -17,7 +17,7 @@ export default function DetailScreen({ business: b, onBack, onRequest }) {
         <Field label="نشانی" value={`${b.addr}، ${b.city}`} />
         <Field label="ساعات کاری" value={b.hours} />
         <Field label="امتیاز" value={`★ ${fa(b.rating.toFixed(1))} (از ${fa(40 + b.id * 7)} نظر)`} />
-        <Field label="قیمت شروع" value={`${fa(b.price)} تومان`} valueColor={colors.gold2} last />
+        <Field label="قیمت شروع" value={`${fa(b.price)} تومان`} valueColor={colors.accentDark} last />
         {b.type === 'parts' && <Field label="ضمانت و اصالت" value="اصالت ثبت‌شده توسط فروشنده" last />}
       </Card>
       <View style={{ flexDirection: 'row-reverse', gap: 10 }}>

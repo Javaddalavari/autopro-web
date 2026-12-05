@@ -18,11 +18,11 @@ export default function BusinessScreen({ role, subscription, listings, onAdd, on
     <View style={{ flex: 1 }}>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>کسب‌وکار من</AppText>
 
-      <Card style={!subscription && { borderColor: colors.gold }}>
+      <Card style={!subscription && { borderColor: colors.accent }}>
         <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' }}>
           <View>
             <AppText style={{ color: colors.muted, fontSize: 13 }}>اشتراک ماهانه</AppText>
-            <AppText bold style={{ color: subscription ? colors.ok : colors.gold2, marginTop: 4 }}>
+            <AppText bold style={{ color: subscription ? colors.ok : colors.accentDark, marginTop: 4 }}>
               {subscription ? `«${subscription.name}» فعال` : 'فعال نیست'}
             </AppText>
           </View>
@@ -52,7 +52,7 @@ export default function BusinessScreen({ role, subscription, listings, onAdd, on
               <AppText style={{ color: colors.muted, marginTop: 4, fontSize: 13 }}>سازگار با: {it.compat}</AppText>
             ) : null}
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', marginTop: 6 }}>
-              <AppText style={{ color: colors.gold2 }}>{fa(it.price)} تومان</AppText>
+              <AppText style={{ color: colors.accentDark }}>{fa(it.price)} تومان</AppText>
               {isParts(role) && <AppText style={{ color: colors.muted }}>موجودی: {fa(it.stock)}</AppText>}
             </View>
           </Card>
@@ -97,7 +97,7 @@ export default function BusinessScreen({ role, subscription, listings, onAdd, on
             {isParts(role) && (
               <View style={{ flexDirection: 'row-reverse', alignItems: 'center', marginBottom: 12 }}>
                 <AppText style={{ marginLeft: 8 }}>اصالت کالا تضمین می‌شود</AppText>
-                <Switch value={genuine} onValueChange={setGenuine} trackColor={{ true: colors.gold }} />
+                <Switch value={genuine} onValueChange={setGenuine} trackColor={{ true: colors.accent }} />
               </View>
             )}
             <Button

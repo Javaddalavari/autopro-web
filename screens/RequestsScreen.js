@@ -11,7 +11,7 @@ function Stars({ value, onChange }) {
         <AppText
           key={n}
           onPress={() => onChange(n)}
-          style={{ fontSize: 22, color: n <= value ? colors.gold2 : colors.muted, marginStart: 4 }}
+          style={{ fontSize: 22, color: n <= value ? colors.accentDark : colors.muted, marginStart: 4 }}
         >
           ★
         </AppText>
@@ -25,7 +25,7 @@ function OfferRow({ o, isMin, status, onAccept }) {
     <Card style={isMin && { borderColor: colors.ok }}>
       <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
         <AppText>{o.name}</AppText>
-        <AppText bold style={{ color: isMin ? colors.ok : colors.gold2 }}>{fa(o.price)} تومان</AppText>
+        <AppText bold style={{ color: isMin ? colors.ok : colors.accentDark }}>{fa(o.price)} تومان</AppText>
       </View>
       <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', marginTop: 4 }}>
         <AppText style={{ color: colors.muted, fontSize: 12 }}>{isMin ? 'کمترین قیمت' : ''}</AppText>

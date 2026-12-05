@@ -9,7 +9,7 @@ export default function InvoiceScreen({ request, onBack }) {
 
   return (
     <ScrollView>
-      <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>فاکتور دیجیتال</AppText>
       <Card>
         <Row label="ارائه‌دهنده" value={offer?.name} />
@@ -32,7 +32,7 @@ function Row({ label, value, big }) {
   return (
     <View style={{ marginBottom: 8 }}>
       <AppText style={{ color: colors.muted, fontSize: 12 }}>{label}</AppText>
-      <AppText bold={big} style={{ fontSize: big ? 18 : 14, color: big ? colors.gold2 : colors.text }}>{value}</AppText>
+      <AppText bold={big} style={{ fontSize: big ? 18 : 14, color: big ? colors.accentDark : colors.text }}>{value}</AppText>
     </View>
   );
 }

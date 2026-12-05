@@ -8,16 +8,16 @@ module.exports = ({ config }) => ({
   version: '0.1.0',
   orientation: 'portrait',
   icon: './assets/icon.png',
-  userInterfaceStyle: 'dark',
+  userInterfaceStyle: 'light',
   splash: {
-    backgroundColor: '#0c0c0c',
+    backgroundColor: '#f6f6f4',
   },
   android: {
     package: 'ir.karah.app',
     versionCode: 1,
     adaptiveIcon: {
       foregroundImage: './assets/icon.png',
-      backgroundColor: '#0c0c0c',
+      backgroundColor: '#f6f6f4',
     },
     ...(mapsApiKey
       ? { config: { googleMaps: { apiKey: mapsApiKey } } }

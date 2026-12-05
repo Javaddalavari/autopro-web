@@ -11,7 +11,7 @@ export default function LoginScreen({ onVerified }) {
   if (step === 0) {
     return (
       <View style={{ paddingTop: 60 }}>
-        <AppText bold style={{ fontSize: 28, color: colors.gold }}>کاراه</AppText>
+        <AppText bold style={{ fontSize: 28, color: colors.accent }}>کاراه</AppText>
         <AppText style={{ color: colors.muted, marginTop: 6, marginBottom: 30 }}>
           تعمیرکار، امداد و قطعهٔ خودرو، نزدیک شما
         </AppText>

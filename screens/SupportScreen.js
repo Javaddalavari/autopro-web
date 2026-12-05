@@ -10,7 +10,7 @@ export default function SupportScreen({ onBack, onSubmit }) {
 
   return (
     <View>
-      <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>پشتیبانی و گزارش تخلف</AppText>
 
       <AppText style={{ color: colors.muted, fontSize: 13, marginBottom: 8 }}>موضوع</AppText>

@@ -31,7 +31,7 @@ export default function AdminScreen({ requestsCount, onBack }) {
 
   return (
     <View style={{ flex: 1 }}>
-      <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>پنل مدیریت (آزمایشی)</AppText>
 
       <View style={{ flexDirection: 'row-reverse', flexWrap: 'wrap', marginBottom: 10 }}>

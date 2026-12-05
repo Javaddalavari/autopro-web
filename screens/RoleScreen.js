@@ -1,6 +1,7 @@
 import React from 'react';
 import { View } from 'react-native';
 import { AppText, Card } from '../ui';
+import { colors } from '../theme';
 
 const ROLES = [
   ['driver', 'راننده', 'برای پیدا کردن تعمیرکار و قطعه'],
@@ -16,7 +17,7 @@ export default function RoleScreen({ onPick }) {
       {ROLES.map(([key, title, sub]) => (
         <Card key={key} onPress={() => onPick(key)}>
           <AppText bold style={{ fontSize: 15 }}>{title}</AppText>
-          <AppText style={{ color: '#a29c8a', marginTop: 4 }}>{sub}</AppText>
+          <AppText style={{ color: colors.muted, marginTop: 4 }}>{sub}</AppText>
         </Card>
       ))}
     </View>

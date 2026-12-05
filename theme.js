@@ -1,14 +1,17 @@
 export const colors = {
-  bg: '#0c0c0c',
-  surface: '#171717',
-  surface2: '#222222',
-  line: '#2e2e2e',
-  text: '#f3efe4',
-  muted: '#a29c8a',
-  gold: '#d4a73a',
-  gold2: '#f0c75e',
-  ok: '#5fbf7f',
-  onGold: '#111111',
+  bg: '#f6f6f4',
+  surface: '#ffffff',
+  surface2: '#fafaf8',
+  line: '#e3e1dc',
+  text: '#1c2329',
+  steel: '#4c5a66',
+  muted: '#7c8790',
+  accent: '#e8641b',
+  accentDark: '#cf5410',
+  badgeBg: '#fdf0e8',
+  badgeLine: '#f5d6c3',
+  ok: '#2e8b57',
+  onAccent: '#ffffff',
 };
 
 export const font = {

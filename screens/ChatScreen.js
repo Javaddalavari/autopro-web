@@ -9,7 +9,7 @@ export default function ChatScreen({ request, onBack, onSend }) {
 
   return (
     <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
       <AppText bold style={{ fontSize: 16, marginBottom: 10 }}>گفت‌وگو دربارهٔ درخواست {request.vehicle}</AppText>
 
       <FlatList
@@ -23,7 +23,7 @@ export default function ChatScreen({ request, onBack, onSend }) {
         }
         renderItem={({ item: m }) => (
           <View style={[s.bubble, m.from === 'me' ? s.me : s.them]}>
-            <AppText style={{ color: m.from === 'me' ? colors.onGold : colors.text, fontSize: 13 }}>{m.text}</AppText>
+            <AppText style={{ color: m.from === 'me' ? colors.onAccent : colors.text, fontSize: 13 }}>{m.text}</AppText>
           </View>
         )}
       />
@@ -52,7 +52,7 @@ export default function ChatScreen({ request, onBack, onSend }) {
 
 const s = StyleSheet.create({
   bubble: { maxWidth: '80%', padding: 10, borderRadius: 10, marginBottom: 8 },
-  me: { backgroundColor: colors.gold, alignSelf: 'flex-start' },
+  me: { backgroundColor: colors.accent, alignSelf: 'flex-start' },
   them: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line, alignSelf: 'flex-end' },
   input: {
     flex: 1,

@@ -6,7 +6,7 @@ import { colors, fa } from '../theme';
 export default function VehicleDetailScreen({ vehicle, history, onBack, onOpenInvoice }) {
   return (
     <View style={{ flex: 1 }}>
-      <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
       <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <AppText bold style={{ fontSize: 18 }}>{vehicle.name}</AppText>
         <Tag>{vehicle.cls === 'light' ? 'سبک' : 'سنگین'}</Tag>
@@ -31,7 +31,7 @@ export default function VehicleDetailScreen({ vehicle, history, onBack, onOpenIn
             <Card>
               <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
                 <AppText bold>{offer?.name}</AppText>
-                <AppText style={{ color: colors.gold2 }}>{fa(offer?.price || 0)} تومان</AppText>
+                <AppText style={{ color: colors.accentDark }}>{fa(offer?.price || 0)} تومان</AppText>
               </View>
               <AppText style={{ color: colors.muted, marginVertical: 4 }}>{r.desc || 'بدون توضیح'}</AppText>
               <Button title="مشاهدهٔ فاکتور دیجیتال" variant="ghost" onPress={() => onOpenInvoice(r)} />

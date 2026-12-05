@@ -23,7 +23,7 @@ export default function RequestFormScreen({ business, vehicles, onBack, onSubmit
 
   return (
     <View>
-      <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <AppText onPress={onBack} style={{ color: colors.accentDark, marginBottom: 10 }}>بازگشت</AppText>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>درخواست از {business.name}</AppText>
 
       <AppText style={{ color: colors.muted, fontSize: 13 }}>خودرو</AppText>
