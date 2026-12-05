@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>همراه مکانیک — طرح B: ثبت‌نام کسب‌وکار</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f6f4; --surface:#ffffff; --line:#e3e1dc; --ink:#1c2329; --steel:#4c5a66;
+    --muted:#7c8790; --orange:#e8641b; --orange-d:#cf5410; --ok:#2e8b57;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Vazirmatn',sans-serif;line-height:1.8}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  header{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+  .logo .mark{width:36px;height:36px;border-radius:9px;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .nav-links{display:flex;gap:26px;font-size:14px;color:var(--steel)}
+  .nav-links a:hover{color:var(--orange-d)}
+  .btn{display:inline-block;padding:11px 22px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid transparent}
+  .btn-o{background:var(--orange);color:#fff}
+  .btn-o:hover{background:var(--orange-d)}
+  .btn-ghost{border-color:var(--line);color:var(--ink);background:var(--surface)}
+
+  .hero{padding:60px 0 30px;text-align:center;background:
+    linear-gradient(0deg, rgba(232,100,27,.05), rgba(232,100,27,.05)),
+    repeating-linear-gradient(45deg, transparent 0 22px, rgba(28,35,41,.03) 22px 44px), var(--bg)}
+  .badge{display:inline-block;background:#fdf0e8;color:var(--orange-d);font-size:12px;font-weight:700;padding:5px 14px;border-radius:99px;border:1px solid #f5d6c3}
+  .hero h1{font-size:36px;font-weight:800;margin:16px 0 10px}
+  .hero h1 em{font-style:normal;color:var(--orange)}
+  .hero p{color:var(--steel);max-width:560px;margin:0 auto;font-size:16px}
+
+  .perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;max-width:920px;margin:34px auto 0;text-align:start}
+  .perk{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .perk b{display:block;font-size:14px;margin-bottom:4px}
+  .perk span{color:var(--muted);font-size:13px}
+
+  section{padding:44px 0 0}
+  h2{font-size:24px;font-weight:800;text-align:center}
+  h2 em{font-style:normal;color:var(--orange)}
+  .sec-sub{text-align:center;color:var(--steel);font-size:14px;margin:6px 0 26px}
+
+  .plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px;max-width:920px;margin:0 auto}
+  .plan{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px;position:relative;transition:.2s}
+  .plan:hover{box-shadow:0 10px 30px rgba(28,35,41,.09)}
+  .plan.best{border:2px solid var(--orange)}
+  .plan .flag{position:absolute;top:-13px;inset-inline-start:24px;background:var(--orange);color:#fff;font-size:11px;font-weight:800;padding:3px 14px;border-radius:99px}
+  .plan h3{font-size:17px;font-weight:800}
+  .plan .price{font-size:28px;font-weight:800;margin:10px 0 2px}
+  .plan .price small{font-size:13px;color:var(--muted);font-weight:400}
+  .plan ul{list-style:none;margin:16px 0 22px}
+  .plan li{padding:7px 0;font-size:14px;color:var(--steel);border-bottom:1px dashed #efede9}
+  .plan li:last-child{border-bottom:none}
+  .plan li::before{content:'✓';color:var(--ok);font-weight:800;margin-inline-end:8px}
+  .plan .btn{width:100%;text-align:center}
+  .plan .btn-o{display:block;background:var(--orange);color:#fff}
+  .plan .btn-ghost{display:block}
+
+  .form-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:30px;max-width:640px;margin:0 auto}
+  label{display:block;font-size:13px;font-weight:700;color:var(--steel);margin:14px 0 6px}
+  label:first-child{margin-top:0}
+  select,input{width:100%;background:#fafaf8;border:1px solid var(--line);color:var(--ink);border-radius:8px;padding:11px 14px;font-family:inherit;font-size:14px}
+  select:focus,input:focus{outline:2px solid rgba(232,100,27,.25);border-color:var(--orange)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .docs{border:1px dashed #cbc7c0;border-radius:10px;padding:20px;text-align:center;color:var(--muted);font-size:13px;margin-top:6px;background:#fafaf8}
+  .submit{width:100%;margin-top:22px;background:var(--orange);color:#fff;border:none;border-radius:8px;padding:13px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
+  .submit:hover{background:var(--orange-d)}
+  .note{color:var(--muted);font-size:12px;margin-top:10px;text-align:center}
+  .steps{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-bottom:22px}
+  .steps span{background:#eef2f4;color:var(--steel);font-size:12px;font-weight:700;padding:6px 16px;border-radius:99px}
+  .steps span.active{background:var(--ink);color:#fff}
+
+  footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--muted);font-size:13px;background:var(--surface);margin-top:48px}
+  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+
+  .ribbon{position:fixed;bottom:14px;left:14px;background:var(--orange);color:#fff;font-size:12px;font-weight:700;padding:6px 14px;border-radius:99px;z-index:20}
+</style>
+</head>
+<body>
+<div class="ribbon">طرح B — انتخاب‌شده</div>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo"><div class="mark">🔧</div>همراه مکانیک</div>
+    <nav class="nav-links">
+      <a href="b-business.html">جست‌وجوی کسب‌وکار</a>
+      <a href="b-request.html">ثبت درخواست</a>
+      <a href="#">قطعات</a>
+      <a href="b-signup.html">ثبت‌نام کسب‌وکار</a>
+    </nav>
+    <div style="display:flex;gap:10px">
+      <a class="btn btn-ghost" href="#">ورود</a>
+      <a class="btn btn-o" href="#">ثبت‌نام</a>
+    </div>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="wrap">
+    <span class="badge">برای تعمیرگاه، تعمیرکار سیار و فروشنده‌ی قطعات</span>
+    <h1>کسب‌وکار خود را به <em>همراه مکانیک</em> بیاورید</h1>
+    <p>درخواست‌های واقعی رانندگان شهر خود را دریافت کنید، پیشنهاد قیمت ثبت کنید و مشتریان بیشتری جذب کنید.</p>
+    <div class="perks">
+      <div class="perk"><b>📥 درخواست نامحدود</b><span>درخواست‌های سرویس رانندگان شهر شما، بدون محدودیت.</span></div>
+      <div class="perk"><b>🏅 نشان تأیید مدارک</b><span>پس از تأیید مدارک، نشان اعتماد کنار نام شما نمایش داده می‌شود.</span></div>
+      <div class="perk"><b>📊 آمار بازدید</b><span>مشاهده‌ی بازدید و نرخ تبدیل پروفایل کسب‌وکار.</span></div>
+      <div class="perk"><b>🧾 فاکتور دیجیتال</b><span>صدور فاکتور و ثبت سوابق سرویس خودروی مشتری.</span></div>
+    </div>
+  </div>
+</div>
+
+<section>
+  <div class="wrap">
+    <h2>پلن‌های <em>اشتراک</em></h2>
+    <p class="sec-sub">ماهانه، بدون قرارداد؛ در هر زمان می‌توانید تغییر دهید.</p>
+    <div class="plans">
+      <div class="plan">
+        <h3>پایه‌ی ماهانه</h3>
+        <div class="price">۴۹۰٬۰۰۰ <small>تومان / ماه</small></div>
+        <ul>
+          <li>نمایش در نتایج جست‌وجو</li>
+          <li>دریافت درخواست نامحدود</li>
+        </ul>
+        <a class="btn btn-ghost" href="#form">شروع با پلن پایه</a>
+      </div>
+      <div class="plan best">
+        <span class="flag">پرطرفدارترین</span>
+        <h3>حرفه‌ای ماهانه</h3>
+        <div class="price">۸۹۰٬۰۰۰ <small>تومان / ماه</small></div>
+        <ul>
+          <li>اولویت نمایش در نتایج</li>
+          <li>نشان تأیید ویژه</li>
+          <li>آمار بازدید کسب‌وکار</li>
+        </ul>
+        <a class="btn btn-o" href="#form">شروع با پلن حرفه‌ای</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="form" style="padding-bottom:30px">
+  <div class="wrap">
+    <h2>فرم <em>ثبت‌نام</em></h2>
+    <p class="sec-sub">اطلاعات کسب‌وکار را وارد کنید؛ تیم ما مدارک را حداکثر ۲ روز کاری بررسی می‌کند.</p>
+    <div class="form-card">
+      <div class="steps">
+        <span class="active">۱ اطلاعات کسب‌وکار</span>
+        <span>۲ بارگذاری مدارک</span>
+        <span>۳ بررسی و تأیید</span>
+      </div>
+      <form>
+        <label>نام کسب‌وکار</label>
+        <input placeholder="مثلاً: تعمیرگاه مرکزی نوین">
+        <div class="two">
+          <div>
+            <label>نوع کسب‌وکار</label>
+            <select><option>تعمیرگاه</option><option>تعمیرکار سیار</option><option>فروشنده‌ی قطعات</option></select>
+          </div>
+          <div>
+            <label>شهر</label>
+            <select><option>تهران</option><option>مشهد</option><option>اصفهان</option><option>شیراز</option><option>تبریز</option></select>
+          </div>
+        </div>
+        <div class="two">
+          <div>
+            <label>تخصص اصلی</label>
+            <input placeholder="مثلاً: برق و انژکتور">
+          </div>
+          <div>
+            <label>ساعت کاری</label>
+            <input placeholder="مثلاً: ۸ تا ۱۹">
+          </div>
+        </div>
+        <label>آدرس</label>
+        <input placeholder="خیابان، پلاک">
+        <label>بارگذاری مدارک (جواز کسب و شناسه ملی)</label>
+        <div class="docs">📄 عکس مدارک را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
+        <button class="submit" type="button">ارسال برای بررسی</button>
+        <div class="note">پس از تأیید مدارک، پلن اشتراک را فعال می‌کنید.</div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap foot">
+    <div>© همراه مکانیک — نسخه‌ی وب (پیش‌نمایش طراحی)</div>
+    <div><a href="#">قوانین</a> · <a href="#">پشتیبانی</a> · <a href="#">درباره ما</a></div>
+  </div>
+</footer>
+</body>
+</html>

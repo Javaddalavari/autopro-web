@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>همراه مکانیک — طرح B: صفحه کسب‌وکار</title>
+<link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f6f4; --surface:#ffffff; --line:#e3e1dc; --ink:#1c2329; --steel:#4c5a66;
+    --muted:#7c8790; --orange:#e8641b; --orange-d:#cf5410; --ok:#2e8b57;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:'Vazirmatn',sans-serif;line-height:1.8}
+  a{color:inherit;text-decoration:none}
+  .wrap{max-width:1120px;margin:0 auto;padding:0 20px}
+
+  header{position:sticky;top:0;background:var(--surface);border-bottom:1px solid var(--line);z-index:10}
+  .nav{display:flex;align-items:center;justify-content:space-between;height:70px}
+  .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px}
+  .logo .mark{width:36px;height:36px;border-radius:9px;background:var(--orange);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .nav-links{display:flex;gap:26px;font-size:14px;color:var(--steel)}
+  .nav-links a:hover{color:var(--orange-d)}
+  .btn{display:inline-block;padding:11px 22px;border-radius:8px;font-weight:700;font-size:14px;cursor:pointer;border:1px solid transparent}
+  .btn-o{background:var(--orange);color:#fff}
+  .btn-o:hover{background:var(--orange-d)}
+  .btn-ghost{border-color:var(--line);color:var(--ink);background:var(--surface)}
+
+  .crumbs{padding:18px 0 0;color:var(--muted);font-size:13px}
+  .crumbs a:hover{color:var(--orange-d)}
+
+  .head{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:28px;margin-top:16px}
+  .head .type{background:#eef2f4;color:var(--steel);font-size:12px;padding:4px 11px;border-radius:5px;font-weight:700}
+  .head .verified{background:#e9f5ee;color:var(--ok);font-size:12px;padding:4px 11px;border-radius:5px;font-weight:700}
+  .head h1{font-size:28px;font-weight:800;margin:10px 0 4px}
+  .head .spec{color:var(--muted);font-size:14px}
+  .head .facts{display:flex;gap:26px;margin-top:18px;flex-wrap:wrap;font-size:14px;color:var(--steel)}
+  .head .facts b{color:var(--ink)}
+  .star{color:var(--orange)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap}
+
+  .grid{display:grid;grid-template-columns:2fr 1fr;gap:24px;margin-top:24px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+
+  section{padding:26px 0 0}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:24px}
+  .panel + .panel{margin-top:18px}
+  h2{font-size:19px;font-weight:800;margin-bottom:16px}
+  h2 em{font-style:normal;color:var(--orange)}
+
+  table{width:100%;border-collapse:collapse;font-size:14px}
+  th{text-align:start;color:var(--muted);font-weight:700;font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line)}
+  td{padding:12px 10px;border-bottom:1px solid #efede9}
+  tr:last-child td{border-bottom:none}
+  td b{color:var(--ink)}
+
+  .review{border-bottom:1px dashed var(--line);padding:16px 0}
+  .review:last-child{border-bottom:none}
+  .review .top{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+  .review .top b{color:var(--ink);font-size:14px}
+  .review p{font-size:14px;color:var(--steel);margin-top:6px}
+
+  .side .row{display:flex;justify-content:space-between;font-size:14px;padding:9px 0;border-bottom:1px dashed #efede9}
+  .side .row:last-child{border-bottom:none}
+  .side .row span{color:var(--muted)}
+  .map{height:170px;border-radius:10px;border:1px solid var(--line);margin-top:18px;display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;
+    background:linear-gradient(0deg, rgba(232,100,27,.04), rgba(232,100,27,.04)),
+    repeating-linear-gradient(0deg, transparent 0 34px, rgba(28,35,41,.05) 34px 35px),
+    repeating-linear-gradient(90deg, transparent 0 34px, rgba(28,35,41,.05) 34px 35px), #fafaf8}
+
+  .cta{background:var(--ink);color:#fff;border-radius:14px;padding:28px;margin-top:24px}
+  .cta h2{color:#fff;margin-bottom:6px}
+  .cta p{color:#b9c2c9;font-size:14px;margin-bottom:16px}
+  .cta .btn{background:var(--orange)}
+
+  footer{border-top:1px solid var(--line);padding:36px 0 60px;color:var(--muted);font-size:13px;background:var(--surface);margin-top:40px}
+  .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
+
+  .ribbon{position:fixed;bottom:14px;left:14px;background:var(--orange);color:#fff;font-size:12px;font-weight:700;padding:6px 14px;border-radius:99px;z-index:20}
+</style>
+</head>
+<body>
+<div class="ribbon">طرح B — انتخاب‌شده</div>
+
+<header>
+  <div class="wrap nav">
+    <div class="logo"><div class="mark">🔧</div>همراه مکانیک</div>
+    <nav class="nav-links">
+      <a href="b-business.html">جست‌وجوی کسب‌وکار</a>
+      <a href="b-request.html">ثبت درخواست</a>
+      <a href="#">قطعات</a>
+      <a href="b-signup.html">ثبت‌نام کسب‌وکار</a>
+    </nav>
+    <div style="display:flex;gap:10px">
+      <a class="btn btn-ghost" href="#">ورود</a>
+      <a class="btn btn-o" href="#">ثبت‌نام</a>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="crumbs"><a href="b-business.html">جست‌وجوی کسب‌وکار</a> / تهران / تعمیرگاه مرکزی نوین</div>
+
+  <div class="head">
+    <div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <span class="type">تعمیرگاه</span><span class="verified">✓ مدارک تأیید شده</span>
+      </div>
+      <h1>تعمیرگاه مرکزی نوین</h1>
+      <div class="spec">موتور و گیربکس — خیابان آزادی، نرسیده به میدان آزادی</div>
+      <div class="facts">
+        <span><span class="star">★</span> <b>۴٫۷</b> (۱۲۸ نظر)</span>
+        <span>ساعت کاری: <b>۸ تا ۱۹</b></span>
+        <span>سبک: <b>خودروهای سبک</b></span>
+        <span>تلفن: <b>۰۲۱–۱۲۳۴۵۶۷۸</b></span>
+      </div>
+    </div>
+    <div class="actions">
+      <a class="btn btn-ghost" href="tel:02112345678">تماس</a>
+      <a class="btn btn-o" href="b-request.html">ثبت درخواست سرویس</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <section>
+        <div class="panel">
+          <h2>خدمات و <em>قیمت‌ها</em></h2>
+          <table>
+            <tr><th>خدمت</th><th>حدود زمان</th><th>قیمت پایه</th></tr>
+            <tr><td><b>تعویض روغن موتور و فیلتر</b></td><td>۴۵ دقیقه</td><td><b>۴۵۰٬۰۰۰</b> تومان</td></tr>
+            <tr><td><b>تنظیم موتور</b></td><td>۲ ساعت</td><td><b>۹۸۰٬۰۰۰</b> تومان</td></tr>
+            <tr><td><b>تعمیر گیربکس اتوماتیک</b></td><td>۱ روز کاری</td><td><b>۴٬۲۰۰٬۰۰۰</b> تومان</td></tr>
+            <tr><td><b>تعویض لنت ترمز جلو</b></td><td>۱ ساعت</td><td><b>۷۲۰٬۰۰۰</b> تومان</td></tr>
+          </table>
+          <p style="color:var(--muted);font-size:12px;margin-top:12px">* قیمت پایه است و قیمت نهایی پس از بررسی تکنسین و تأیید شما ثبت می‌شود.</p>
+        </div>
+      </section>
+
+      <section>
+        <div class="panel">
+          <h2>نظرات <em>کاربران</em></h2>
+          <div class="review">
+            <div class="top"><b>علی ر.</b><span><span class="star">★★★★★</span> · ۲ روز پیش</span></div>
+            <p>گیربکس پراید را با قیمت توافقی تعمیر کرد. کار تمیز بود و فاکتور دیجیتال هم گرفتیم.</p>
+          </div>
+          <div class="review">
+            <div class="top"><b>سمیرا ک.</b><span><span class="star">★★★★☆</span> · ۱ هفته پیش</span></div>
+            <p>نوبت‌دهی دقیق بود و منتظر نمی‌مانی. کمی پارکینگ در ساعات شلوغ سخت است.</p>
+          </div>
+          <div class="review">
+            <div class="top"><b>مهدی ط.</b><span><span class="star">★★★★★</span> · ۳ هفته پیش</span></div>
+            <p>سوابق سرویس خودرو در پروفایل ثبت شد؛ دفترچه نگه‌داری لازم نیست.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="side">
+      <section>
+        <div class="panel">
+          <h2>اطلاعات <em>کسب‌وکار</em></h2>
+          <div class="row"><span>نوع</span><b>تعمیرگاه</b></div>
+          <div class="row"><span>تخصص</span><b>موتور و گیربکس</b></div>
+          <div class="row"><span>شهر</span><b>تهران</b></div>
+          <div class="row"><span>آدرس</span><b>خیابان آزادی، نرسیده به میدان آزادی</b></div>
+          <div class="row"><span>ساعت کاری</span><b>۸ تا ۱۹</b></div>
+          <div class="row"><span>خدمات سیار</span><b>ندارد</b></div>
+          <div class="map">📍 محل تقریبی روی نقشه (پیش‌نمایش)</div>
+        </div>
+      </section>
+
+      <section>
+        <div class="cta">
+          <h2>سرویس نیاز دارید؟</h2>
+          <p>مشکل خودرو را ثبت کنید و پیشنهاد قیمت همین کسب‌وکار و چند گزینه دیگر را مقایسه کنید.</p>
+          <a class="btn" href="b-request.html">ثبت درخواست</a>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <div class="wrap foot">
+    <div>© همراه مکانیک — نسخه‌ی وب (پیش‌نمایش طراحی)</div>
+    <div><a href="#">قوانین</a> · <a href="#">پشتیبانی</a> · <a href="#">درباره ما</a></div>
+  </div>
+</footer>
+</body>
+</html>

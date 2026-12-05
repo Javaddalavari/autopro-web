@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>همراه مکانیک — طرح B: روشن صنعتی</title>
+<title>همراه مکانیک — طرح B: روشن صنعتی (انتخاب‌شده)</title>
 <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;700;800&display=swap" rel="stylesheet">
 <style>
   :root{
@@ -82,20 +82,20 @@
 </style>
 </head>
 <body>
-<div class="ribbon">طرح B — روشن صنعتی</div>
+<div class="ribbon">طرح B — انتخاب‌شده</div>
 
 <header>
   <div class="wrap nav">
     <div class="logo"><div class="mark">🔧</div>همراه مکانیک</div>
     <nav class="nav-links">
-      <a href="#">جست‌وجوی کسب‌وکار</a>
-      <a href="#">تعمیرکار سیار</a>
+      <a href="b-business.html">جست‌وجوی کسب‌وکار</a>
+      <a href="b-request.html">ثبت درخواست</a>
       <a href="#">قطعات</a>
-      <a href="#">ثبت‌نام کسب‌وکار</a>
+      <a href="b-signup.html">ثبت‌نام کسب‌وکار</a>
     </nav>
     <div style="display:flex;gap:10px">
       <a class="btn btn-ghost" href="#">ورود</a>
-      <a class="btn btn-o" href="#">ثبت‌نام</a>
+      <a class="btn btn-o" href="b-signup.html">ثبت‌نام</a>
     </div>
   </div>
 </header>
@@ -108,7 +108,7 @@
     <div class="search">
       <select><option>تهران</option><option>مشهد</option><option>اصفهان</option><option>شیراز</option><option>تبریز</option></select>
       <input placeholder="نام یا تخصص (مثلاً برق و انژکتور...)">
-      <button class="btn btn-o">جست‌وجو</button>
+      <button class="btn btn-o" onclick="location.href='b-request.html'">ثبت درخواست</button>
     </div>
     <div class="chips">
       <span class="chip active">همه</span>
@@ -129,14 +129,14 @@
 
 <section>
   <div class="wrap">
-    <div class="sec-head"><h2>تعمیرگاه‌های <em>برتر تهران</em></h2><a class="more" href="#">مشاهده همه ←</a></div>
+    <div class="sec-head"><h2>تعمیرگاه‌های <em>برتر تهران</em></h2><a class="more" href="b-business.html">مشاهده همه ←</a></div>
     <div class="cards">
-      <div class="card">
+      <a class="card" href="b-business.html">
         <span class="type">تعمیرگاه</span>
         <h3>تعمیرگاه مرکزی نوین</h3>
         <div class="spec">موتور و گیربکس — خیابان آزادی</div>
         <div class="meta"><span class="price">از <b>۴۵۰٬۰۰۰</b> تومان</span><span><span class="star">★</span> ۴٫۷</span></div>
-      </div>
+      </a>
       <div class="card">
         <span class="type">سیار</span>
         <h3>امداد خودرو آرمان</h3>
@@ -178,7 +178,7 @@
         <h2>تعمیرگاه یا فروشگاه دارید؟</h2>
         <p>با ثبت‌نام در همراه مکانیک، درخواست‌های رانندگان شهر خود را دریافت کنید و مشتریان بیشتری جذب کنید.</p>
       </div>
-      <a class="btn" href="#">ثبت‌نام کسب‌وکار</a>
+      <a class="btn" href="b-signup.html">ثبت‌نام کسب‌وکار</a>
     </div>
   </div>
 </section>
