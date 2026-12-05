@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { cities, timeSlots, typeLabel } from '../../../data.js';
 import { createRequest } from '../lib/api.js';
+import { isSupabaseConfigured } from '../lib/supabase.js';
+import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
 
 const vehicleOptions = ['پژو ۲۰۶', 'سمند', 'پراید', 'تیبا', 'کمپرسور / سنگین'];
@@ -12,9 +14,16 @@ export default function RequestPage() {
   const [city, setCity] = useState(cities[0]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const { authenticated } = useSession();
+
+  const needsLogin = isSupabaseConfigured && !authenticated;
 
   const submit = async (e) => {
     e.preventDefault();
+    if (needsLogin) {
+      window.location.hash = '#/login';
+      return;
+    }
     setSubmitting(true);
     const el = e.target.elements;
     const payload = {
@@ -74,7 +83,13 @@ export default function RequestPage() {
             <label>عکس مشکل (اختیاری)</label>
             <div className="upload">📸 عکس را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
             <button className="submit" type="submit" disabled={submitting}>
-              {submitting ? 'در حال ارسال…' : result ? 'درخواست شما ثبت شد ✓' : 'ثبت درخواست و دریافت پیشنهاد'}
+              {submitting
+                ? 'در حال ارسال…'
+                : needsLogin
+                  ? 'برای ثبت درخواست وارد شوید'
+                  : result
+                    ? 'درخواست شما ثبت شد ✓'
+                    : 'ثبت درخواست و دریافت پیشنهاد'}
             </button>
             <div className="note">ثبت درخواست رایگان است؛ فقط کاری که انتخاب می‌کنید هزینه دارد.</div>
           </form>

@@ -1,3 +1,5 @@
+import { signOut } from '../lib/auth.js';
+import { useSession } from '../lib/useSession.js';
 import { useHashRoute } from '../router.js';
 
 const links = [
@@ -8,6 +10,11 @@ const links = [
 
 export default function Layout({ children }) {
   const path = useHashRoute();
+  const { phone, authenticated } = useSession();
+
+  const logout = async () => {
+    await signOut();
+  };
 
   return (
     <>
@@ -19,9 +26,18 @@ export default function Layout({ children }) {
               <a key={l.href} href={l.href} className={l.match(path) ? 'active' : ''}>{l.label}</a>
             ))}
           </nav>
-          <div style={{ display: 'flex', gap: 10 }}>
-            <a className="btn btn-ghost" href="#/request">ورود</a>
-            <a className="btn btn-o" href="#/signup">ثبت‌نام</a>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            {authenticated ? (
+              <>
+                <span className="user-phone" dir="ltr">{phone}</span>
+                <button className="btn btn-ghost" type="button" onClick={logout}>خروج</button>
+              </>
+            ) : (
+              <>
+                <a className="btn btn-ghost" href="#/login">ورود</a>
+                <a className="btn btn-o" href="#/signup">ثبت‌نام</a>
+              </>
+            )}
           </div>
         </div>
       </header>

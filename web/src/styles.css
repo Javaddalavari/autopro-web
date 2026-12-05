@@ -168,7 +168,24 @@ textarea{min-height:90px;resize:vertical}
 footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-size:13px;background:var(--surface);margin-top:48px}
 .foot{display:flex;justify-content:space-between;flex-wrap:wrap;gap:16px}
 
+.form-error{color:#c0392b;font-size:13px;margin-top:10px}
+.row-btns{display:flex;justify-content:space-between;margin-top:14px}
+.link-btn{background:none;border:none;color:var(--orange-d);font-size:13px;font-weight:700;cursor:pointer;padding:6px 0;font-family:inherit}
+.link-btn:disabled{color:var(--muted);cursor:not-allowed}
+.user-phone{font-size:13px;color:var(--steel);font-weight:700}
+
 @media(max-width:640px){
-  .hero h1{font-size:28px}
-  .nav-links{display:none}
+  .hero h1{font-size:26px}
+  .hero{padding:44px 0 36px}
+  .nav{height:auto;padding:10px 0}
+  .nav-links{order:3;width:100%;gap:16px;overflow-x:auto;padding-bottom:4px;font-size:13px}
+  .page-title{font-size:24px}
+  .status div{padding:10px 6px;font-size:12px;min-width:0}
+  .stats{margin-top:28px}
+  .stat{min-width:120px;padding:14px 8px}
+  .stat b{font-size:18px}
+  .cta{padding:26px}
+  .panel{padding:18px}
+  .head{padding:20px}
+  .head h1{font-size:21px}
 }
