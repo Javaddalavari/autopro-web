@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, TextInput, Alert, StyleSheet, ActivityIndicator } from 'react-native';
 import { AppText, Button } from '../ui';
 import { colors, font } from '../theme';
-import { supabase, isSupabaseConfigured } from '../supabase';
+import { supabase, isSupabaseConfigured, isDemoAuthEnabled } from '../supabase';
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 const AR_DIGITS = '٠١٢٣٤٥٦٧٨٩';
@@ -70,7 +70,7 @@ export default function LoginScreen({ onVerified }) {
     onVerified(phone);
   };
 
-  if (!isSupabaseConfigured) {
+  if (isDemoAuthEnabled) {
     return (
       <View style={{ paddingTop: 60 }}>
         <AppText bold style={{ fontSize: 28, color: colors.gold }}>کاراه</AppText>
@@ -79,7 +79,7 @@ export default function LoginScreen({ onVerified }) {
         </AppText>
         <View style={s.demoBanner}>
           <AppText style={{ color: colors.gold2, fontSize: 13 }}>
-            حالت نمایش — احراز هویت واقعی پیکربندی نشده است.
+            حالت توسعه — ورود نمایشی فقط با flag صریح فعال است.
           </AppText>
         </View>
         <AppText style={{ color: colors.muted, fontSize: 13, marginBottom: 6, marginTop: 14 }}>شمارهٔ موبایل</AppText>
@@ -102,6 +102,22 @@ export default function LoginScreen({ onVerified }) {
             onVerified(e164);
           }}
         />
+      </View>
+    );
+  }
+
+  if (!isSupabaseConfigured) {
+    return (
+      <View style={{ paddingTop: 60 }}>
+        <AppText bold style={{ fontSize: 28, color: colors.gold }}>کاراه</AppText>
+        <View style={s.demoBanner}>
+          <AppText style={{ color: colors.gold2, fontSize: 13 }}>
+            احراز هویت پیکربندی نشده است.
+          </AppText>
+          <AppText style={{ color: colors.muted, fontSize: 13, marginTop: 6 }}>
+            برای ورود واقعی، EXPO_PUBLIC_SUPABASE_URL و EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY را در تنظیمات build تنظیم کنید.
+          </AppText>
+        </View>
       </View>
     );
   }
