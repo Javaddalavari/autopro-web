@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { SafeAreaView, View, StyleSheet } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { SafeAreaView, View, StyleSheet, ActivityIndicator } from 'react-native';
 import { colors } from './theme';
 import { sampleNotifications } from './data';
+import { supabase, isSupabaseConfigured } from './supabase';
 import TabBar from './TabBar';
 
 import LoginScreen from './screens/LoginScreen';
@@ -26,7 +27,7 @@ import AdminScreen from './screens/AdminScreen';
 // 'tabs' | 'detail' | 'requestForm' | 'notifications' | 'chat' | 'vehicleDetail'
 // | 'invoice' | 'subscription' | 'support' | 'admin'
 export default function Root() {
-  const [stage, setStage] = useState('login'); // login | role | app
+  const [stage, setStage] = useState(isSupabaseConfigured ? 'loading' : 'login'); // loading | login | role | app
   const [phone, setPhone] = useState('');
   const [role, setRole] = useState(null);
 
@@ -44,15 +45,56 @@ export default function Root() {
   const [notifications, setNotifications] = useState(sampleNotifications());
   const [subscription, setSubscription] = useState(null);
   const [listings, setListings] = useState([]);
+  const [, setSupportRequests] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+
+    const restoreSession = async () => {
+      if (!isSupabaseConfigured) return;
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!active) return;
+        if (!error && data.session) {
+          setPhone(data.session.user.phone || '');
+          setStage('role');
+        } else {
+          setStage('login');
+        }
+      } catch {
+        if (active) setStage('login');
+      }
+    };
+
+    restoreSession();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
-  const logout = () => {
+  const logout = async () => {
+    if (isSupabaseConfigured) {
+      await supabase.auth.signOut().catch(() => undefined);
+    }
     setStage('login');
     setRole(null);
     setPhone('');
     setTab('home');
     setScreen('tabs');
+    setSelectedBusiness(null);
+    setSelectedVehicle(null);
+    setSelectedRequestIndex(null);
+    setSelectedInvoiceReq(null);
+    setCity('تهران');
+    setVehicles([{ name: 'پژو ۲۰۶', cls: 'light' }]);
+    setRequests([]);
+    setLowData(false);
+    setNotifications(sampleNotifications());
+    setSubscription(null);
+    setListings([]);
+    setSupportRequests([]);
   };
 
   const submitRequest = ({ vehicle, desc, photo, time }) => {
@@ -109,7 +151,13 @@ export default function Root() {
   };
 
   let body;
-  if (stage === 'login') {
+  if (stage === 'loading') {
+    body = (
+      <View style={s.loading}>
+        <ActivityIndicator color={colors.gold} />
+      </View>
+    );
+  } else if (stage === 'login') {
     body = <LoginScreen onVerified={(p) => { setPhone(p); setStage('role'); }} />;
   } else if (stage === 'role') {
     body = <RoleScreen onPick={(r) => { setRole(r); setStage('app'); }} />;
@@ -167,7 +215,7 @@ export default function Root() {
       />
     );
   } else if (screen === 'support') {
-    body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={() => {}} />;
+    body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={(item) => setSupportRequests((prev) => [...prev, item])} />;
   } else if (screen === 'admin') {
     body = <AdminScreen requestsCount={requests.length} onBack={() => setScreen('tabs')} />;
   } else if (tab === 'home') {
@@ -243,4 +291,5 @@ export default function Root() {
 const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.bg },
   content: { flex: 1, padding: 16 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 });

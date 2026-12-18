@@ -22,10 +22,10 @@ function normalizePhone(raw) {
 
   if (digits.startsWith('+')) digits = digits.slice(1);
   if (digits.startsWith('00')) digits = digits.slice(2);
-  if (digits.startsWith('098') && digits.length >= 12) digits = digits.slice(3);
-  if (digits.startsWith('98') && digits.length >= 11) digits = digits.slice(2);
-  if (digits.startsWith('0')) digits = '98' + digits.slice(1);
-  return '+' + digits;
+  if (digits.startsWith('098')) digits = `98${digits.slice(3)}`;
+  else if (!digits.startsWith('98') && digits.startsWith('0')) digits = `98${digits.slice(1)}`;
+  else if (digits.length === 10 && digits.startsWith('9')) digits = `98${digits}`;
+  return `+${digits}`;
 }
 
 export default function LoginScreen({ onVerified }) {
@@ -36,7 +36,7 @@ export default function LoginScreen({ onVerified }) {
 
   const sendOtp = async () => {
     const e164 = normalizePhone(phone);
-    if (e164.replace(/\D/g, '').length < 11) {
+    if (!/^\+989\d{9}$/.test(e164)) {
       Alert.alert('خطا', 'شمارهٔ موبایل را کامل وارد کنید.');
       return;
     }
@@ -94,11 +94,12 @@ export default function LoginScreen({ onVerified }) {
         <Button
           title="ورود نمایشی بدون احراز هویت واقعی"
           onPress={() => {
-            if (phone.trim().length < 10) {
+            const e164 = normalizePhone(phone);
+            if (!/^\+989\d{9}$/.test(e164)) {
               Alert.alert('خطا', 'شمارهٔ موبایل را کامل وارد کنید.');
               return;
             }
-            onVerified(phone.trim());
+            onVerified(e164);
           }}
         />
       </View>
