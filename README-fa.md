@@ -95,3 +95,6 @@ npm install
 npx expo install @react-native-async-storage/async-storage
 ```
 سپس در صورت نیاز lockfile با اجرای npm به‌روزرسانی می‌شود.
+
+## Migration Supabase
+فایل `supabase/migrations/20261218000000_secure_profiles_roles.sql` جدول پروفایل، enum مقادیر مجاز نقش‌ها، سیاست‌های RLS، trigger حفاظت از نقش و RPC محدودشده `set_my_account_type` را به‌صورت idempotent می‌سازد.
