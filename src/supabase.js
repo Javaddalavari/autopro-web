@@ -9,7 +9,13 @@ export const isSupabaseConfigured = Boolean(
   supabaseUrl && supabasePublishableKey
 );
 
-// The app can still open in demo mode until the public project settings are added.
+export const isDemoAuthEnabled =
+  !isSupabaseConfigured &&
+  typeof __DEV__ !== 'undefined' &&
+  __DEV__ &&
+  process.env.NODE_ENV !== 'production' &&
+  process.env.EXPO_PUBLIC_ENABLE_DEMO_AUTH === 'true';
+
 // Never put a Supabase secret/service_role key in this React Native client.
 export const supabase = isSupabaseConfigured
   ? createClient(supabaseUrl, supabasePublishableKey, {
