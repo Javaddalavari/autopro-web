@@ -22,6 +22,16 @@ import BusinessScreen from './screens/BusinessScreen';
 import SupportScreen from './screens/SupportScreen';
 import AdminScreen from './screens/AdminScreen';
 
+async function fetchProfile(userId) {
+  const { data, error } = await supabase
+    .from('profiles')
+    .select('account_type, onboarding_completed')
+    .eq('id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
 // مراحل: auth (ورود/انتخاب نقش) → app (اپ اصلی با تب‌بار)
 // درون app، screen می‌تواند یکی از این‌ها باشد:
 // 'tabs' | 'detail' | 'requestForm' | 'notifications' | 'chat' | 'vehicleDetail'
@@ -29,7 +39,9 @@ import AdminScreen from './screens/AdminScreen';
 export default function Root() {
   const [stage, setStage] = useState(isSupabaseConfigured ? 'loading' : 'login'); // loading | login | role | app
   const [phone, setPhone] = useState('');
+  const [userId, setUserId] = useState(null);
   const [role, setRole] = useState(null);
+  const [roleWarning, setRoleWarning] = useState('');
 
   const [tab, setTab] = useState('home');
   const [screen, setScreen] = useState('tabs');
@@ -52,17 +64,40 @@ export default function Root() {
 
     const restoreSession = async () => {
       if (!isSupabaseConfigured) return;
+      let session;
       try {
         const { data, error } = await supabase.auth.getSession();
-        if (!active) return;
-        if (!error && data.session) {
-          setPhone(data.session.user.phone || '');
-          setStage('role');
-        } else {
-          setStage('login');
-        }
+        if (error) throw error;
+        session = data.session;
       } catch {
         if (active) setStage('login');
+        return;
+      }
+      if (!active) return;
+      if (!session) {
+        setStage('login');
+        return;
+      }
+      const user = session.user;
+      setUserId(user.id);
+      setPhone(user.phone || '');
+      try {
+        const profile = await fetchProfile(user.id);
+        if (!active) return;
+        if (profile?.onboarding_completed === true && profile.account_type) {
+          setRole(profile.account_type);
+          setStage('app');
+        } else {
+          setRole(null);
+          setStage('role');
+        }
+        setRoleWarning('');
+      } catch {
+        if (active) {
+          setRole(null);
+          setRoleWarning('دریافت پروفایل ناموفق بود؛ دوباره تلاش کنید.');
+          setStage('role');
+        }
       }
     };
 
@@ -81,6 +116,8 @@ export default function Root() {
     setStage('login');
     setRole(null);
     setPhone('');
+    setUserId(null);
+    setRoleWarning('');
     setTab('home');
     setScreen('tabs');
     setSelectedBusiness(null);
@@ -95,6 +132,55 @@ export default function Root() {
     setSubscription(null);
     setListings([]);
     setSupportRequests([]);
+  };
+
+  const handleVerified = async (p) => {
+    setPhone(p);
+    if (!isSupabaseConfigured) {
+      setStage('role');
+      return;
+    }
+    setStage('loading');
+    try {
+      const { data, error } = await supabase.auth.getUser();
+      if (error || !data.user) throw new Error('نشست کاربری یافت نشد.');
+      const user = data.user;
+      setUserId(user.id);
+      setPhone(user.phone || p);
+      const profile = await fetchProfile(user.id);
+      if (profile?.onboarding_completed === true && profile.account_type) {
+        setRole(profile.account_type);
+        setStage('app');
+      } else {
+        setRole(null);
+        setStage('role');
+      }
+      setRoleWarning('');
+    } catch (e) {
+      setRole(null);
+      setRoleWarning(e?.message || 'دریافت پروفایل ناموفق بود.');
+      setStage('role');
+      throw e;
+    }
+  };
+
+  const saveRole = async (r) => {
+    if (!isSupabaseConfigured) {
+      setRole(r);
+      setStage('app');
+      return;
+    }
+    const { data, error: userError } = await supabase.auth.getUser();
+    if (userError || !data.user || data.user.id !== userId) {
+      throw new Error('نشست کاربری معتبر نیست. دوباره وارد شوید.');
+    }
+    const { error } = await supabase.rpc('set_my_account_type', { p_account_type: r });
+    if (error) {
+      throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
+    }
+    setRole(r);
+    setRoleWarning('');
+    setStage('app');
   };
 
   const submitRequest = ({ vehicle, desc, photo, time }) => {
@@ -158,9 +244,9 @@ export default function Root() {
       </View>
     );
   } else if (stage === 'login') {
-    body = <LoginScreen onVerified={(p) => { setPhone(p); setStage('role'); }} />;
+    body = <LoginScreen onVerified={handleVerified} />;
   } else if (stage === 'role') {
-    body = <RoleScreen onPick={(r) => { setRole(r); setStage('app'); }} />;
+    body = <RoleScreen onPick={saveRole} warning={roleWarning} />;
   } else if (screen === 'detail') {
     body = (
       <DetailScreen

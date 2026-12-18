@@ -62,12 +62,17 @@ export default function LoginScreen({ onVerified }) {
       token: code.trim(),
       type: 'sms',
     });
-    setLoading(false);
     if (error) {
+      setLoading(false);
       Alert.alert('کد نامعتبر', error.message);
       return;
     }
-    onVerified(phone);
+    try {
+      await onVerified(phone);
+    } catch (e) {
+      setLoading(false);
+      Alert.alert('خطا', e?.message || 'ورود ناموفق بود. دوباره تلاش کنید.');
+    }
   };
 
   if (isDemoAuthEnabled) {
