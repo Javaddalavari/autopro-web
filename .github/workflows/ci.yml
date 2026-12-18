@@ -13,8 +13,14 @@ jobs:
   expo:
     runs-on: ubuntu-latest
     steps:
-      - name: Setup repo
+      - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: TruffleHog OSS
+        uses: trufflesecurity/trufflehog@v3.100.2
+        with:
+          extra_args: --results=verified,unknown
       - name: Setup Node
         uses: actions/setup-node@v4
         with:

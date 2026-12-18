@@ -89,9 +89,12 @@ GOOGLE_MAPS_API_KEY=کلید_واقعی_شما npx eas build -p android --profil
 
 برای توسعه محلی، `.env.example` را به `.env` کپی کنید و مقادیر عمومی را از تنظیمات پروژه Supabase وارد کنید. فایل `.env` در Git نادیده گرفته می‌شود. کلیدهای `sb_secret_` یا `service_role` هرگز نباید در اپ موبایل یا GitHub قرار بگیرند.
 
-ورود OTP با Supabase پیاده‌سازی شده است؛ نقش کاربر و داده‌های اپ هنوز فقط در حافظهٔ محلی نگهداری می‌شوند و جدول‌ها، سیاست‌های RLS، Storage یا اتصال صفحات به دادهٔ واقعی اضافه نشده‌اند. برای نصب نسخه‌های سازگار با Expo 51، پس از دریافت بسته اجرا کنید:
+ورود OTP با Supabase پیاده‌سازی شده است و نقش کاربر با RPC رسمی `set_my_account_type` در `profiles.account_type` ذخیره و پس از ورود بازیابی می‌شود. داده‌های اپ هنوز فقط در حافظهٔ محلی نگهداری می‌شوند و جدول‌ها، سیاست‌های RLS، Storage یا اتصال صفحات به دادهٔ واقعی اضافه نشده‌اند. برای نصب نسخه‌های سازگار با Expo 51، پس از دریافت بسته اجرا کنید:
 ```
 npm install
 npx expo install @react-native-async-storage/async-storage
 ```
 سپس در صورت نیاز lockfile با اجرای npm به‌روزرسانی می‌شود.
+
+## Migration Supabase
+فایل `supabase/migrations/20261218000000_secure_profiles_roles.sql` جدول پروفایل، enum مقادیر مجاز نقش‌ها، سیاست‌های RLS، trigger حفاظت از نقش و RPC محدودشده `set_my_account_type` را به‌صورت idempotent می‌سازد.
