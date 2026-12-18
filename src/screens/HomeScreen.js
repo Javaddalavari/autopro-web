@@ -93,6 +93,7 @@ export default function HomeScreen({ role, city, setCity, onOpenBusiness, onOpen
       {view === 'map' ? (
         <View style={{ flex: 1 }}>
           <MapView
+            key={city}
             provider={Platform.OS === 'android' ? PROVIDER_GOOGLE : undefined}
             style={{ flex: 1, borderRadius: 12, borderWidth: 1, borderColor: colors.line }}
             initialRegion={{

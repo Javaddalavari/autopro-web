@@ -36,6 +36,7 @@ function OfferRow({ o, isMin, status, onAccept }) {
 }
 
 function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpenChat, onOpenInvoice }) {
+  const [stars, setStars] = useState(0);
   const [comment, setComment] = useState('');
   const min = Math.min(...r.offers.map((o) => o.price));
   const accepted = r.status !== 'در انتظار';
@@ -75,13 +76,19 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
       {r.status === 'انجام شد' && !r.rating && (
         <View style={{ marginTop: 8 }}>
           <AppText style={{ color: colors.muted, marginBottom: 6 }}>به این کار چند امتیاز می‌دهید؟</AppText>
-          <Stars value={0} onChange={(n) => onRate(index, n, comment)} />
+          <Stars value={stars} onChange={setStars} />
           <TextInput
             value={comment}
             onChangeText={setComment}
             placeholder="نظر شما (اختیاری)"
             placeholderTextColor={colors.muted}
             style={s.input}
+          />
+          <Button
+            title="ثبت امتیاز"
+            disabled={stars === 0}
+            style={{ marginTop: 8 }}
+            onPress={() => onRate(index, stars, comment.trim())}
           />
         </View>
       )}
