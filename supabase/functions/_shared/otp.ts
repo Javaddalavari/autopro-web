@@ -37,10 +37,20 @@ export function normalizeCode(raw: string): string | null {
   return /^\d{5}$/.test(c) ? c : null;
 }
 
+// Rejection sampling: keep only values below LIMIT (47,721 complete blocks of
+// 90,000) so every five-digit code has exactly uniform probability 1/90,000.
+// The do/while rejects ~1.08% of draws on average and never biases the output.
 export function generateCode(): string {
+  const RANGE = 90000;
+  const LIMIT = Math.floor(2 ** 32 / RANGE) * RANGE;
+
   const bytes = new Uint32Array(1);
-  crypto.getRandomValues(bytes);
-  return String((bytes[0] % 90000) + 10000);
+
+  do {
+    crypto.getRandomValues(bytes);
+  } while (bytes[0] >= LIMIT);
+
+  return String((bytes[0] % RANGE) + 10000);
 }
 
 export function randomSalt(): string {
