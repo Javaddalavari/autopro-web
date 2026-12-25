@@ -36,6 +36,7 @@ export default function Home() {
 
   const list = allBusinesses.filter(
     (b) =>
+      b.city === city &&
       (type === 'all' || b.type === type) &&
       (b.name.includes(query) || (b.spec || '').includes(query))
   );
