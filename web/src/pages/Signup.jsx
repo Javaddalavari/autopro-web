@@ -127,7 +127,7 @@ export default function Signup() {
                 {submitting
                   ? 'در حال ارسال…'
                   : submitted === null
-                    ? `ارسال برای بررسی (${plans.find((p) => p.id === selectedPlan).name})`
+                    ? (needsLogin ? 'برای ثبت کسب‌وکار وارد شوید' : `ارسال برای بررسی (${plans.find((p) => p.id === selectedPlan).name})`)
                     : submitted
                       ? 'ارسال شد — نتیجه‌ی بررسی پیامک می‌شود ✓'
                       : 'ارسال ناموفق بود — دوباره تلاش کنید'}
