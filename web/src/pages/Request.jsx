@@ -15,12 +15,13 @@ export default function RequestPage() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
-  const { authenticated } = useSession();
+  const { authenticated, loading } = useSession();
 
-  const needsLogin = isSupabaseConfigured && !authenticated;
+  const needsLogin = isSupabaseConfigured && !loading && !authenticated;
 
   const submit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (needsLogin) {
       window.location.hash = '#/login';
       return;
@@ -90,9 +91,9 @@ export default function RequestPage() {
             <label>عکس مشکل (اختیاری)</label>
             <div className="upload">📸 عکس را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
             {error && <p className="form-error" role="alert">{error}</p>}
-            <button className="submit" type="submit" disabled={submitting}>
+            <button className="submit" type="submit" disabled={submitting || loading}>
               {submitting
-                ? 'در حال ارسال…'
+                ? (loading ? 'در حال بررسی ورود…' : 'در حال ارسال…')
                 : needsLogin
                   ? 'برای ثبت درخواست وارد شوید'
                   : result
