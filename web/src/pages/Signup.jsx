@@ -13,8 +13,8 @@ export default function Signup() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null);
   const [error, setError] = useState('');
-  const { authenticated } = useSession();
-  const needsLogin = isSupabaseConfigured && !authenticated;
+  const { authenticated, loading } = useSession();
+  const needsLogin = isSupabaseConfigured && !loading && !authenticated;
   const plans = [...subscriptionPlans].sort((a, b) => planOrder[a.id] - planOrder[b.id]);
 
   return (
@@ -73,6 +73,7 @@ export default function Signup() {
             </div>
             <form onSubmit={async (e) => {
               e.preventDefault();
+              if (loading) return;
               if (needsLogin) { window.location.hash = '#/login'; return; }
               setSubmitting(true);
               setError('');
@@ -123,9 +124,9 @@ export default function Signup() {
               <label>بارگذاری مدارک (جواز کسب و شناسه ملی)</label>
               <div className="docs">📄 عکس مدارک را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
               {error && <p className="form-error" role="alert">{error}</p>}
-              <button className="submit" type="submit" disabled={submitting}>
+              <button className="submit" type="submit" disabled={submitting || loading}>
                 {submitting
-                  ? 'در حال ارسال…'
+                  ? (loading ? 'در حال بررسی ورود…' : 'در حال ارسال…')
                   : submitted === null
                     ? (needsLogin ? 'برای ثبت کسب‌وکار وارد شوید' : `ارسال برای بررسی (${plans.find((p) => p.id === selectedPlan).name})`)
                     : submitted
