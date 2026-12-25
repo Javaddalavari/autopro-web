@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { cities, subscriptionPlans, typeLabel } from '../../../data.js';
 import { submitBusinessSignup } from '../lib/api.js';
 import { toman } from '../format.js';
+import { useSession } from '../lib/useSession.js';
+import { isSupabaseConfigured } from '../lib/supabase.js';
 
 const planSteps = ['۱ اطلاعات کسب‌وکار', '۲ بارگذاری مدارک', '۳ بررسی و تأیید'];
 const planOrder = { basic: 0, pro: 1 };
@@ -10,6 +12,9 @@ export default function Signup() {
   const [selectedPlan, setSelectedPlan] = useState('pro');
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null);
+  const [error, setError] = useState('');
+  const { authenticated } = useSession();
+  const needsLogin = isSupabaseConfigured && !authenticated;
   const plans = [...subscriptionPlans].sort((a, b) => planOrder[a.id] - planOrder[b.id]);
 
   return (
@@ -68,22 +73,30 @@ export default function Signup() {
             </div>
             <form onSubmit={async (e) => {
               e.preventDefault();
+              if (needsLogin) { window.location.hash = '#/login'; return; }
               setSubmitting(true);
+              setError('');
               const el = e.target.elements;
-              const res = await submitBusinessSignup({
+              try {
+                const res = await submitBusinessSignup({
                 name: el.name.value,
                 type: el.type.value,
                 city: el.city.value,
                 spec: el.spec.value,
                 addr: el.addr.value,
                 hours: el.hours.value,
-              });
-              setSubmitted(res.ok);
-              setSubmitting(false);
+                });
+                setSubmitted(res.ok);
+              } catch (err) {
+                setSubmitted(false);
+                setError(err?.message || 'ثبت‌نام انجام نشد. دوباره تلاش کنید.');
+              } finally {
+                setSubmitting(false);
+              }
             }}>
               <label>نوع کسب‌وکار</label>
               <select name="type">
-                {Object.values(typeLabel).map((t) => <option key={t}>{t}</option>)}
+                {Object.entries(typeLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
               <div className="two">
                 <div>
@@ -109,6 +122,7 @@ export default function Signup() {
               <input name="addr" placeholder="خیابان، پلاک" />
               <label>بارگذاری مدارک (جواز کسب و شناسه ملی)</label>
               <div className="docs">📄 عکس مدارک را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
+              {error && <p className="form-error" role="alert">{error}</p>}
               <button className="submit" type="submit" disabled={submitting}>
                 {submitting
                   ? 'در حال ارسال…'
