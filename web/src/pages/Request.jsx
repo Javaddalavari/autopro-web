@@ -14,6 +14,7 @@ export default function RequestPage() {
   const [city, setCity] = useState(cities[0]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
   const { authenticated } = useSession();
 
   const needsLogin = isSupabaseConfigured && !authenticated;
@@ -25,6 +26,7 @@ export default function RequestPage() {
       return;
     }
     setSubmitting(true);
+    setError('');
     const el = e.target.elements;
     const payload = {
       city,
@@ -34,9 +36,14 @@ export default function RequestPage() {
       time_pref: el.time.value,
       description: el.description.value,
     };
-    const res = await createRequest(payload);
-    setResult(res);
-    setSubmitting(false);
+    try {
+      const res = await createRequest(payload);
+      setResult(res);
+    } catch (err) {
+      setError(err?.message || 'ثبت درخواست انجام نشد. دوباره تلاش کنید.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -82,6 +89,7 @@ export default function RequestPage() {
             <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
             <label>عکس مشکل (اختیاری)</label>
             <div className="upload">📸 عکس را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
+            {error && <p className="form-error" role="alert">{error}</p>}
             <button className="submit" type="submit" disabled={submitting}>
               {submitting
                 ? 'در حال ارسال…'
