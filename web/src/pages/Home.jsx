@@ -15,16 +15,28 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [type, setType] = useState('all');
   const [allBusinesses, setAllBusinesses] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     getBusinesses().then((list) => {
       if (!cancelled) setAllBusinesses(list);
+    }).catch((error) => {
+      if (!cancelled) setLoadError(error?.message || 'دریافت فهرست کسب‌وکارها ناموفق بود.');
     });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  if (loadError) {
+    return (
+      <div className="wrap" style={{ padding: '80px 0', textAlign: 'center' }}>
+        <p className="form-error" role="alert">{loadError}</p>
+        <p className="muted-note">اتصال پایگاه داده را بررسی کنید و صفحه را دوباره بارگذاری کنید.</p>
+      </div>
+    );
+  }
 
   if (allBusinesses === null) {
     return (
@@ -36,6 +48,7 @@ export default function Home() {
 
   const list = allBusinesses.filter(
     (b) =>
+      b.city === city &&
       (type === 'all' || b.type === type) &&
       (b.name.includes(query) || (b.spec || '').includes(query))
   );
@@ -98,6 +111,7 @@ export default function Home() {
               <BusinessCard key={b.id} business={b} typeLabel={typeLabel} />
             ))}
           </div>
+          {list.length === 0 && <div className="empty">در این شهر و دسته‌بندی، کسب‌وکار تأییدشده‌ای پیدا نشد.</div>}
         </div>
       </section>
 

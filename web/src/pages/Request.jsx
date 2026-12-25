@@ -14,17 +14,20 @@ export default function RequestPage() {
   const [city, setCity] = useState(cities[0]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
-  const { authenticated } = useSession();
+  const [error, setError] = useState('');
+  const { authenticated, loading } = useSession();
 
-  const needsLogin = isSupabaseConfigured && !authenticated;
+  const needsLogin = isSupabaseConfigured && !loading && !authenticated;
 
   const submit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (needsLogin) {
       window.location.hash = '#/login';
       return;
     }
     setSubmitting(true);
+    setError('');
     const el = e.target.elements;
     const payload = {
       city,
@@ -34,9 +37,14 @@ export default function RequestPage() {
       time_pref: el.time.value,
       description: el.description.value,
     };
-    const res = await createRequest(payload);
-    setResult(res);
-    setSubmitting(false);
+    try {
+      const res = await createRequest(payload);
+      setResult(res);
+    } catch (err) {
+      setError(err?.message || 'ثبت درخواست انجام نشد. دوباره تلاش کنید.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -82,9 +90,10 @@ export default function RequestPage() {
             <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
             <label>عکس مشکل (اختیاری)</label>
             <div className="upload">📸 عکس را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
-            <button className="submit" type="submit" disabled={submitting}>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <button className="submit" type="submit" disabled={submitting || loading}>
               {submitting
-                ? 'در حال ارسال…'
+                ? (loading ? 'در حال بررسی ورود…' : 'در حال ارسال…')
                 : needsLogin
                   ? 'برای ثبت درخواست وارد شوید'
                   : result
