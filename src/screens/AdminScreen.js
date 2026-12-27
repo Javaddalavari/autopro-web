@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { View, ScrollView, ActivityIndicator, Alert } from 'react-native';
+import { View, ScrollView, ActivityIndicator, Alert, TextInput } from 'react-native';
 import { AppText, Button, Card, Chip, Tag } from '../ui';
 import { colors, fa } from '../theme';
 
@@ -29,8 +29,9 @@ function runReview(title, message, action) {
   ]);
 }
 
-export default function AdminScreen({ workspace, loading, onRefresh, onReviewBusiness, onReviewDocument, onBack }) {
+export default function AdminScreen({ workspace, loading, onRefresh, onReviewBusiness, onReviewDocument, onReplyTicket, onBack }) {
   const [section, setSection] = useState('businesses');
+  const [replyDrafts, setReplyDrafts] = useState({});
   const data = workspace || {
     businesses: [], users: [], documents: [], subscriptions: [], listings: [], requests: [], tickets: [],
   };
@@ -119,6 +120,33 @@ export default function AdminScreen({ workspace, loading, onRefresh, onReviewBus
         <AppText bold>{item.category}</AppText>
         <AppText style={{ marginTop: 5 }}>{item.message}</AppText>
         <Tag>{statusLabels[item.status] || item.status}</Tag>
+        {item.admin_reply ? (
+          <View style={{ marginTop: 8, padding: 10, borderRadius: 8, backgroundColor: colors.surface }}>
+            <AppText bold style={{ color: colors.gold2, fontSize: 12 }}>پاسخ ثبت‌شده</AppText>
+            <AppText style={{ marginTop: 4 }}>{item.admin_reply}</AppText>
+          </View>
+        ) : null}
+        {item.status !== 'closed' ? (
+          <View style={{ marginTop: 10 }}>
+            <TextInput
+              value={replyDrafts[item.id] || ''}
+              onChangeText={(value) => setReplyDrafts((old) => ({ ...old, [item.id]: value }))}
+              multiline
+              maxLength={5000}
+              placeholder="پاسخ برای کاربر…"
+              placeholderTextColor={colors.muted}
+              style={{ minHeight: 82, borderWidth: 1, borderColor: colors.line, borderRadius: 8, padding: 10, color: colors.text, textAlign: 'right', textAlignVertical: 'top' }}
+            />
+            <Button title="ارسال پاسخ" disabled={!(replyDrafts[item.id] || '').trim()} onPress={async () => {
+              try {
+                await onReplyTicket(item.id, replyDrafts[item.id]);
+                setReplyDrafts((old) => ({ ...old, [item.id]: '' }));
+              } catch (error) {
+                Alert.alert('ارسال پاسخ ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+              }
+            }} />
+          </View>
+        ) : null}
       </Card>
     )) : <AppText style={{ color: colors.muted }}>درخواست پشتیبانی وجود ندارد.</AppText>;
   };
