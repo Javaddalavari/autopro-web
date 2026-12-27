@@ -36,6 +36,12 @@ export default function RoadsideScreen() {
   const [business, setBusiness] = useState(null);
   const [currentUserId, setCurrentUserId] = useState(null);
   const [canManageFleet, setCanManageFleet] = useState(false);
+  const [canManageTeam, setCanManageTeam] = useState(false);
+  const [isBusinessOwner, setIsBusinessOwner] = useState(false);
+  const [teamMembers, setTeamMembers] = useState([]);
+  const [invitePhone, setInvitePhone] = useState('');
+  const [inviteRole, setInviteRole] = useState('technician');
+  const [notice, setNotice] = useState('');
   const [fleet, setFleet] = useState([]);
   const [requests, setRequests] = useState([]);
   const [openRequests, setOpenRequests] = useState([]);
@@ -77,6 +83,9 @@ export default function RoadsideScreen() {
       if (!businessIds.length) {
         setBusiness(null);
         setCanManageFleet(false);
+        setCanManageTeam(false);
+        setIsBusinessOwner(false);
+        setTeamMembers([]);
         setFleet([]);
         setRequests([]);
         setOpenRequests([]);
@@ -94,19 +103,20 @@ export default function RoadsideScreen() {
       if (businessError) throw businessError;
       setBusiness(ownedBusiness ?? null);
       const memberRole = memberRows.find((item) => item.business_id === ownedBusiness?.id)?.member_role;
-      setCanManageFleet(
-        ownedBusiness?.owner_id === userId ||
-        ['manager', 'operator', 'dispatcher'].includes(memberRole)
-      );
+      const isOwner = ownedBusiness?.owner_id === userId;
+      setIsBusinessOwner(isOwner);
+      setCanManageFleet(isOwner || ['manager', 'operator', 'dispatcher'].includes(memberRole));
+      setCanManageTeam(isOwner || memberRole === 'manager');
 
       if (!ownedBusiness) {
+        setTeamMembers([]);
         setFleet([]);
         setRequests([]);
         setOpenRequests([]);
         return;
       }
 
-      const [fleetResult, requestResult, openResult] = await Promise.all([
+      const [fleetResult, requestResult, openResult, teamResult] = await Promise.all([
         supabase
           .from('roadside_fleet')
           .select('id,unit_code,vehicle_label,vehicle_class,plate_number,is_active')
@@ -126,10 +136,17 @@ export default function RoadsideScreen() {
           .is('assigned_business_id', null)
           .order('created_at', { ascending: false })
           .limit(50),
+        supabase
+          .from('business_members')
+          .select('id,user_id,member_role,status,created_at')
+          .eq('business_id', ownedBusiness.id)
+          .order('created_at', { ascending: false }),
       ]);
       if (fleetResult.error) throw fleetResult.error;
       if (requestResult.error) throw requestResult.error;
       if (openResult.error) throw openResult.error;
+      if (teamResult.error) throw teamResult.error;
+      setTeamMembers(teamResult.data ?? []);
 
       const assignedRows = requestResult.data ?? [];
       const assignedIds = assignedRows.map((item) => item.id);
@@ -236,6 +253,26 @@ export default function RoadsideScreen() {
     }
   };
 
+  const inviteMember = async () => {
+    if (!business?.id || !canManageTeam || !invitePhone.trim() || !supabase) return;
+    setSaving(true);
+    setError('');
+    setNotice('');
+    try {
+      const { error: inviteError } = await supabase.functions.invoke('create-business-invitation', {
+        body: { business_id: business.id, phone: invitePhone.trim(), member_role: inviteRole },
+      });
+      if (inviteError) throw inviteError;
+      setInvitePhone('');
+      setNotice('اگر حسابی با این شماره وجود داشته باشد، دعوت ارسال می‌شود.');
+      await load();
+    } catch (e) {
+      setError(e?.message || 'ارسال دعوت عضویت ناموفق بود.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const addFleetUnit = async () => {
     if (!isSupabaseConfigured || !supabase || !business?.id || !canManageFleet) return;
     if (!unitCode.trim() || !unitLabel.trim()) {
@@ -303,6 +340,44 @@ export default function RoadsideScreen() {
                 تا تأیید مدارک، کسب‌وکار در بازار عمومی فعال نمی‌شود.
               </AppText>
             )}
+          </Card>
+
+          <Card>
+            <View style={s.row}>
+              <AppText bold style={s.sectionTitle}>اعضای تیم</AppText>
+              <Tag>{fa(teamMembers.length)} عضو</Tag>
+            </View>
+            {teamMembers.map((member) => (
+              <View key={member.id} style={s.listItem}>
+                <View style={{ flex: 1 }}>
+                  <AppText bold>{member.user_id.slice(0, 8)}…{member.user_id.slice(-4)}</AppText>
+                  <AppText style={s.help}>{member.member_role}</AppText>
+                </View>
+                <Tag>{member.status === 'active' ? 'فعال' : member.status === 'invited' ? 'دعوت‌شده' : member.status}</Tag>
+              </View>
+            ))}
+            {!teamMembers.length && <AppText style={s.empty}>هنوز عضوی ثبت نشده است.</AppText>}
+            {canManageTeam ? (
+              <>
+                <TextInput value={invitePhone} onChangeText={setInvitePhone} placeholder="شماره موبایل عضو جدید" keyboardType="phone-pad" placeholderTextColor={colors.muted} style={s.input} />
+                <View style={s.wrap}>
+                  {[
+                    ['operator','اپراتور'],
+                    ['technician','تعمیرکار/امدادگر'],
+                    ['dispatcher','مسئول اعزام'],
+                    ['inventory_manager','مسئول انبار'],
+                    ['finance_viewer','مشاهده‌گر مالی'],
+                    ...(isBusinessOwner ? [['manager','مدیر']]:[]),
+                  ].map(([key,label]) => (
+                    <Chip key={key} title={label} active={inviteRole===key} onPress={()=>setInviteRole(key)} />
+                  ))}
+                </View>
+                <Button title={saving ? 'در حال ارسال...' : 'ارسال دعوت عضویت'} disabled={saving || !invitePhone.trim()} onPress={inviteMember} />
+              </>
+            ) : (
+              <AppText style={s.help}>مدیریت اعضا فقط برای مالک یا مدیر کسب‌وکار فعال است.</AppText>
+            )}
+            {!!notice && <AppText style={{ color: colors.gold2, fontSize: 12, marginTop: 8 }}>{notice}</AppText>}
           </Card>
 
           <Card>
