@@ -6,7 +6,9 @@
   "scripts": {
     "start": "expo start",
     "android": "expo run:android",
-    "build:android:cloud": "npx eas build -p android --profile preview"
+    "build:android:cloud": "npx eas build -p android --profile preview",
+    "web:dev": "npm --prefix web run dev",
+    "web:build": "npm --prefix web run build"
   },
   "dependencies": {
     "@expo-google-fonts/vazirmatn": "^0.2.3",

@@ -1,0 +1,84 @@
+-- Use the configured parts-marketplace commission rate for the order currency.
+CREATE OR REPLACE FUNCTION public.create_product_order_atomic(
+  p_buyer_id uuid, p_items jsonb, p_recipient_name text, p_recipient_phone text,
+  p_shipping_city text, p_shipping_address text, p_postal_code text DEFAULT NULL,
+  p_buyer_note text DEFAULT NULL
+)
+RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
+AS $$
+DECLARE
+  v_item_count integer; v_distinct_count integer; v_business_id uuid;
+  v_currency text; v_subtotal numeric(14,2); v_platform_fee numeric(14,2);
+  v_rate_bps integer; v_order_id uuid; v_expires_at timestamptz;
+BEGIN
+  IF p_buyer_id IS NULL THEN RAISE EXCEPTION 'buyer_required' USING errcode='22023'; END IF;
+  IF jsonb_typeof(p_items) <> 'array' THEN RAISE EXCEPTION 'items_must_be_array' USING errcode='22023'; END IF;
+  SELECT count(*), count(DISTINCT x.listing_id) INTO v_item_count, v_distinct_count
+  FROM jsonb_to_recordset(p_items) AS x(listing_id uuid, quantity integer);
+  IF v_item_count < 1 OR v_item_count > 20 OR v_item_count <> v_distinct_count THEN
+    RAISE EXCEPTION 'invalid_item_count_or_duplicate_listing' USING errcode='22023';
+  END IF;
+  IF EXISTS(SELECT 1 FROM jsonb_to_recordset(p_items) AS x(listing_id uuid, quantity integer)
+            WHERE x.listing_id IS NULL OR x.quantity IS NULL OR x.quantity < 1 OR x.quantity > 1000) THEN
+    RAISE EXCEPTION 'invalid_item_quantity' USING errcode='22023';
+  END IF;
+  IF coalesce(length(trim(p_recipient_name)),0)<2 OR coalesce(length(trim(p_recipient_phone)),0)<8
+     OR coalesce(length(trim(p_shipping_city)),0)<2 OR coalesce(length(trim(p_shipping_address)),0)<8 THEN
+    RAISE EXCEPTION 'invalid_shipping_details' USING errcode='22023';
+  END IF;
+  PERFORM l.id FROM public.listings l
+  JOIN jsonb_to_recordset(p_items) AS x(listing_id uuid, quantity integer) ON x.listing_id=l.id
+  ORDER BY l.id FOR UPDATE OF l;
+  IF (SELECT count(*) FROM public.listings l
+      JOIN jsonb_to_recordset(p_items) AS x(listing_id uuid, quantity integer) ON x.listing_id=l.id) <> v_item_count THEN
+    RAISE EXCEPTION 'listing_not_found' USING errcode='P0002';
+  END IF;
+  IF EXISTS(
+    SELECT 1 FROM public.listings l
+    JOIN jsonb_to_recordset(p_items) AS x(listing_id uuid, quantity integer) ON x.listing_id=l.id
+    JOIN public.businesses b ON b.id=l.business_id
+    WHERE l.listing_type::text<>'product' OR NOT l.is_active OR l.stock_quantity IS NULL
+      OR l.stock_quantity<x.quantity OR b.business_type::text<>'parts'
+      OR b.verification_status::text<>'verified' OR NOT b.is_active
+  ) THEN RAISE EXCEPTION 'listing_unavailable_or_insufficient_stock' USING errcode='P0001'; END IF;
+  SELECT (array_agg(l.business_id))[1], min(l.currency), sum(l.price*x.quantity)::numeric(14,2)
+  INTO v_business_id,v_currency,v_subtotal
+  FROM public.listings l
+  JOIN jsonb_to_recordset(p_items) AS x(listing_id uuid, quantity integer) ON x.listing_id=l.id;
+  IF EXISTS(SELECT 1 FROM public.listings l
+            JOIN jsonb_to_recordset(p_items) AS x(listing_id uuid, quantity integer) ON x.listing_id=l.id
+            WHERE l.business_id<>v_business_id OR l.currency<>v_currency) THEN
+    RAISE EXCEPTION 'one_seller_and_currency_per_order' USING errcode='22023';
+  END IF;
+  SELECT s.rate_bps INTO v_rate_bps
+  FROM public.platform_commission_settings s
+  WHERE s.service_type='parts_marketplace' AND s.currency=v_currency
+    AND s.is_active=true AND s.effective_from<=now()
+  ORDER BY s.effective_from DESC LIMIT 1 FOR SHARE;
+  IF v_rate_bps IS NULL THEN RAISE EXCEPTION 'parts_commission_not_configured' USING errcode='P0001'; END IF;
+  v_platform_fee:=round(v_subtotal*v_rate_bps/10000.0,2);
+  v_expires_at:=now()+interval '30 minutes';
+  INSERT INTO public.product_orders(
+    buyer_id,seller_business_id,status,subtotal,shipping_fee,platform_fee,total,currency,
+    recipient_name,recipient_phone,shipping_city,shipping_address,postal_code,buyer_note,reservation_expires_at
+  ) VALUES(
+    p_buyer_id,v_business_id,'pending_payment',v_subtotal,0,v_platform_fee,v_subtotal,v_currency,
+    trim(p_recipient_name),trim(p_recipient_phone),trim(p_shipping_city),trim(p_shipping_address),
+    nullif(trim(coalesce(p_postal_code,'')),''),nullif(trim(coalesce(p_buyer_note,'')),''),v_expires_at
+  ) RETURNING id INTO v_order_id;
+  INSERT INTO public.product_order_items(order_id,listing_id,listing_title,part_number,quantity,unit_price,line_total,currency)
+  SELECT v_order_id,l.id,l.title,l.part_number,x.quantity,l.price,l.price*x.quantity,l.currency
+  FROM public.listings l
+  JOIN jsonb_to_recordset(p_items) AS x(listing_id uuid,quantity integer) ON x.listing_id=l.id;
+  UPDATE public.listings l SET stock_quantity=l.stock_quantity-x.quantity,updated_at=now()
+  FROM jsonb_to_recordset(p_items) AS x(listing_id uuid,quantity integer) WHERE l.id=x.listing_id;
+  INSERT INTO public.product_order_events(order_id,actor_user_id,event_type,note,metadata)
+  VALUES(v_order_id,p_buyer_id,'created','Order created; inventory reserved for 30 minutes',
+         jsonb_build_object('commission_rate_bps',v_rate_bps,'inventory_reserved',true));
+  RETURN jsonb_build_object('order_id',v_order_id,'status','pending_payment','subtotal',v_subtotal,
+    'shipping_fee',0,'platform_fee',v_platform_fee,'total',v_subtotal,'currency',v_currency,
+    'commission_rate_bps',v_rate_bps,'reservation_expires_at',v_expires_at);
+END;
+$$;
+REVOKE ALL ON FUNCTION public.create_product_order_atomic(uuid,jsonb,text,text,text,text,text,text) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.create_product_order_atomic(uuid,jsonb,text,text,text,text,text,text) TO service_role;

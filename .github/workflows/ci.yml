@@ -2,7 +2,7 @@ name: Expo CI
 
 on:
   push:
-    branches: ["main"]
+    branches: ["main", "work/**", "integration/**"]
   pull_request:
     branches: ["main"]
 
@@ -32,3 +32,41 @@ jobs:
         run: npx expo-doctor
       - name: Bundle Android app
         run: npx expo export --platform android --output-dir dist
+
+  web:
+    name: Web app build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        run: npm ci
+      - name: Build web app
+        run: npm run build
+
+  supabase-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.9.10
+      - name: Type-check Supabase Edge Functions
+        run: |
+          deno check --node-modules-dir=auto supabase/functions/accept-business-invitation/index.ts
+          deno check --node-modules-dir=auto supabase/functions/create-business-invitation/index.ts
+          deno check --node-modules-dir=auto supabase/functions/assign-roadside-request/index.ts
+          deno check --node-modules-dir=auto supabase/functions/update-roadside-assignment/index.ts
+          deno check --node-modules-dir=auto supabase/functions/create-product-order/index.ts
+          deno check --node-modules-dir=auto supabase/functions/prepare-product-order-payment/index.ts
