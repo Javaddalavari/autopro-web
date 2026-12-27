@@ -344,7 +344,9 @@ export default function Root() {
       />
     );
   } else if (tab === 'business') {
-    body = (
+    body = role === 'driver' ? (
+      <RoadsideScreen allowRegistration={false} />
+    ) : (
       <BusinessScreen
         role={role}
         subscription={subscription}
@@ -371,7 +373,7 @@ export default function Root() {
 
   const showTabBar = stage === 'app' && screen === 'tabs';
   const tabs = role === 'driver'
-    ? ['home', 'roadside', 'requests', 'vehicles', 'profile']
+    ? ['home', 'roadside', 'requests', 'vehicles', 'business', 'profile']
     : role === 'roadside'
       ? ['roadside', 'profile']
       : ['home', 'business', 'requests', 'profile'];
