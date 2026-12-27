@@ -112,7 +112,8 @@ export async function getBusinessWorkspace() {
 
 export async function submitBusinessOffer({ businessId, requestId, price, eta }) {
   if (!isSupabaseConfigured) throw new Error('برای ثبت پیشنهاد باید اتصال پایگاه داده فعال باشد.');
-  const numericPrice = Number(price);
+  const latinPrice = String(price ?? '').replace(/[۰-۹]/g, (digit) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(digit))).replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const numericPrice = Number(latinPrice);
   if (!Number.isSafeInteger(numericPrice) || numericPrice <= 0) {
     throw new Error('مبلغ پیشنهادی باید عدد صحیح و بیشتر از صفر باشد.');
   }
