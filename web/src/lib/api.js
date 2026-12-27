@@ -158,7 +158,7 @@ export async function submitBusinessSignup(payload) {
   return { ok: true, source: 'supabase', businessId: data.id };
 }
 
-export async function const business = businesses.find((item) => item.id === selectedBusinessId) || businesses[0] || null; {
+export async function getBusinessWorkspace(selectedBusinessId = null) {
   if (!isSupabaseConfigured) {
     return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], source: 'demo' };
   }
@@ -195,7 +195,7 @@ export async function const business = businesses.find((item) => item.id === sel
     ...mapBusiness(b),
     memberRole: memberships?.find((m) => m.business_id === b.id)?.member_role || 'owner',
   }));
-  const business = businesses[0] || null;
+  const business = businesses.find((item) => item.id === selectedBusinessId) || businesses[0] || null;
   if (!business) {
     return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], source: 'supabase' };
   }
