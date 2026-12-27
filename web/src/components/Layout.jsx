@@ -32,6 +32,7 @@ export default function Layout({ children }) {
               <>
                 <a className="btn btn-ghost" href="#/driver-dashboard">پنل راننده</a>
                 <a className="btn btn-ghost" href="#/business-dashboard">پنل کسب‌وکار</a>
+                <a className="btn btn-ghost" href="#/admin-dashboard">مدیریت</a>
                 <span className="user-phone" dir="ltr">{phone}</span>
                 <button className="btn btn-ghost" type="button" onClick={logout}>خروج</button>
               </>
