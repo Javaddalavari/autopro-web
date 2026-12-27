@@ -21,6 +21,7 @@ import SubscriptionScreen from './screens/SubscriptionScreen';
 import BusinessScreen from './screens/BusinessScreen';
 import SupportScreen from './screens/SupportScreen';
 import AdminScreen from './screens/AdminScreen';
+import RoadsideScreen from './screens/RoadsideScreen';
 
 async function fetchProfile(userId) {
   const { data, error } = await supabase
@@ -86,6 +87,7 @@ export default function Root() {
         if (!active) return;
         if (profile?.onboarding_completed === true && profile.account_type) {
           setRole(profile.account_type);
+          setTab(profile.account_type === 'roadside' ? 'roadside' : 'home');
           setStage('app');
         } else {
           setRole(null);
@@ -150,6 +152,7 @@ export default function Root() {
       const profile = await fetchProfile(user.id);
       if (profile?.onboarding_completed === true && profile.account_type) {
         setRole(profile.account_type);
+        setTab(profile.account_type === 'roadside' ? 'roadside' : 'home');
         setStage('app');
       } else {
         setRole(null);
@@ -179,6 +182,7 @@ export default function Root() {
       throw new Error('ثبت نقش ناموفق بود. ' + (error.message || 'دوباره تلاش کنید.'));
     }
     setRole(r);
+    setTab(r === 'roadside' ? 'roadside' : 'home');
     setRoleWarning('');
     setStage('app');
   };
@@ -304,6 +308,8 @@ export default function Root() {
     body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={(item) => setSupportRequests((prev) => [...prev, item])} />;
   } else if (screen === 'admin') {
     body = <AdminScreen requestsCount={requests.length} onBack={() => setScreen('tabs')} />;
+  } else if (tab === 'roadside') {
+    body = <RoadsideScreen />;
   } else if (tab === 'home') {
     body = (
       <HomeScreen
@@ -364,7 +370,9 @@ export default function Root() {
   const showTabBar = stage === 'app' && screen === 'tabs';
   const tabs = role === 'driver'
     ? ['home', 'requests', 'vehicles', 'profile']
-    : ['home', 'business', 'requests', 'profile'];
+    : role === 'roadside'
+      ? ['roadside', 'profile']
+      : ['home', 'business', 'requests', 'profile'];
 
   return (
     <SafeAreaView style={s.safe}>
