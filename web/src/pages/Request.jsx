@@ -88,8 +88,7 @@ export default function RequestPage() {
             </div>
             <label>توضیح مشکل</label>
             <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
-            <label>عکس مشکل (اختیاری)</label>
-            <div className="upload">📸 عکس را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
+            <p className="tiny-note">بارگذاری عکس در این نسخه هنوز فعال نیست.</p>
             {error && <p className="form-error" role="alert">{error}</p>}
             <button className="submit" type="submit" disabled={submitting || loading}>
               {submitting
@@ -100,7 +99,7 @@ export default function RequestPage() {
                     ? 'درخواست شما ثبت شد ✓'
                     : 'ثبت درخواست و دریافت پیشنهاد'}
             </button>
-            <div className="note">ثبت درخواست رایگان است؛ فقط کاری که انتخاب می‌کنید هزینه دارد.</div>
+            <div className="note">پرداخت آنلاین و دریافت وجه در این نسخه فعال نیست.</div>
           </form>
         </div>
 
@@ -127,7 +126,7 @@ export default function RequestPage() {
                   </div>
                   <div className="row2">
                     <span className={status === 'accepted' || i === 0 ? 'tag' : 'tag wait'}>{eta}</span>
-                    <button className="pick" type="button">انتخاب و رزرو نوبت</button>
+                    <span className="tiny-note">انتخاب پیشنهاد و رزرو نوبت هنوز فعال نیست.</span>
                   </div>
                 </div>
               ))}
