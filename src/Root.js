@@ -65,6 +65,20 @@ async function fetchDriverRequests(userId) {
   return (data || []).map(mapServiceRequest);
 }
 
+async function fetchDriverVehicles(userId) {
+  const { data, error } = await supabase
+    .from('vehicles')
+    .select('id, make, model, vehicle_class, production_year')
+    .eq('owner_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map((vehicle) => ({
+    id: vehicle.id,
+    name: [vehicle.make, vehicle.model, vehicle.production_year].filter(Boolean).join(' '),
+    cls: vehicle.vehicle_class,
+  }));
+}
+
 async function fetchProfile(userId) {
   const { data, error } = await supabase
     .from('profiles')
@@ -157,10 +171,15 @@ export default function Root() {
   useEffect(() => {
     if (!isSupabaseConfigured || role !== 'driver' || !userId) return undefined;
     let active = true;
-    fetchDriverRequests(userId)
-      .then((rows) => { if (active) setRequests(rows); })
+    Promise.all([fetchDriverRequests(userId), fetchDriverVehicles(userId)])
+      .then(([requestRows, vehicleRows]) => {
+        if (active) {
+          setRequests(requestRows);
+          setVehicles(vehicleRows);
+        }
+      })
       .catch((error) => {
-        if (active) Alert.alert('دریافت درخواست‌ها ناموفق بود', error?.message || 'اتصال را بررسی کنید.');
+        if (active) Alert.alert('دریافت اطلاعات حساب ناموفق بود', error?.message || 'اتصال را بررسی کنید.');
       });
     return () => { active = false; };
   }, [role, userId]);
@@ -246,6 +265,24 @@ export default function Root() {
     if (!userId || !isSupabaseConfigured) return;
     const rows = await fetchDriverRequests(userId);
     setRequests(rows);
+  };
+
+  const addVehicle = async (vehicle) => {
+    if (!userId || !isSupabaseConfigured || role !== 'driver') {
+      Alert.alert('نیاز به ورود', 'برای ذخیره خودرو باید با حساب راننده وارد شوید.');
+      return;
+    }
+    try {
+      const { error } = await supabase.from('vehicles').insert({
+        owner_id: userId,
+        model: vehicle.name,
+        vehicle_class: vehicle.cls,
+      });
+      if (error) throw error;
+      setVehicles(await fetchDriverVehicles(userId));
+    } catch (error) {
+      Alert.alert('ذخیره خودرو ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+    }
   };
 
   const submitRequest = async ({ vehicle, desc, photo, time }) => {
@@ -430,7 +467,7 @@ export default function Root() {
     body = (
       <VehiclesScreen
         vehicles={vehicles}
-        onAdd={(v) => setVehicles((p) => [...p, v])}
+        onAdd={addVehicle}
         onOpenVehicle={(v) => { setSelectedVehicle(v); setScreen('vehicleDetail'); }}
       />
     );
