@@ -5,6 +5,77 @@ import { colors, fa, font } from '../theme';
 
 const isParts = (role) => role === 'parts';
 
+function ProductOrderCard({ order, onUpdate }) {
+  const [carrier, setCarrier] = useState('');
+  const [trackingCode, setTrackingCode] = useState('');
+  const [saving, setSaving] = useState(false);
+  const shipment = order.product_shipments?.[0];
+  let nextStatus = null;
+  let actionLabel = '';
+  if (order.status === 'paid') {
+    nextStatus = 'processing';
+    actionLabel = 'شروع آماده‌سازی';
+  } else if (order.status === 'processing' && shipment?.status === 'packed') {
+    nextStatus = 'shipped';
+    actionLabel = 'ثبت ارسال سفارش';
+  } else if (order.status === 'processing') {
+    nextStatus = 'packed';
+    actionLabel = 'ثبت بسته‌بندی';
+  } else if (order.status === 'shipped') {
+    nextStatus = 'delivered';
+    actionLabel = 'ثبت تحویل سفارش';
+  }
+
+  const update = async () => {
+    if (nextStatus === 'shipped' && (!carrier.trim() || !trackingCode.trim())) {
+      Alert.alert('اطلاعات ارسال ناقص', 'نام شرکت حمل و کد رهگیری را وارد کنید.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await onUpdate({
+        orderId: order.id,
+        status: nextStatus,
+        carrier,
+        trackingCode,
+      });
+      Alert.alert('وضعیت سفارش ثبت شد', 'تغییر وضعیت در پایگاه داده ذخیره شد.');
+    } catch (error) {
+      Alert.alert('تغییر وضعیت ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
+        <AppText bold>سفارش {String(order.id).slice(0, 8)}</AppText>
+        <Tag>{statusLabel(order.status)}</Tag>
+      </View>
+      <AppText style={{ color: colors.gold2, marginTop: 6 }}>{fa(order.total)} {order.currency}</AppText>
+      <AppText style={{ color: colors.muted, marginTop: 4 }}>{order.recipient_name} — {order.shipping_city}</AppText>
+      {(order.product_order_items || []).map((line, index) => (
+        <AppText key={index} style={{ color: colors.muted, marginTop: 4 }}>
+          {line.listing_title} × {fa(line.quantity)}
+        </AppText>
+      ))}
+      {shipment ? (
+        <AppText style={{ color: colors.muted, marginTop: 6 }}>
+          وضعیت ارسال: {statusLabel(shipment.status)} {shipment.tracking_code ? `— کد ${shipment.tracking_code}` : ''}
+        </AppText>
+      ) : null}
+      {nextStatus === 'shipped' ? (
+        <View style={{ marginTop: 8 }}>
+          <TextInput value={carrier} onChangeText={setCarrier} placeholder="شرکت حمل‌ونقل" placeholderTextColor={colors.muted} style={s.input} />
+          <TextInput value={trackingCode} onChangeText={setTrackingCode} placeholder="کد رهگیری مرسوله" placeholderTextColor={colors.muted} style={s.input} />
+        </View>
+      ) : null}
+      {nextStatus ? (
+        <Button title={saving ? 'در حال ثبت...' : actionLabel} disabled={saving} style={{ marginTop: 8 }} onPress={update} />
+      ) : null}
+    </Card>
+  );
+}
+
 function ServiceRequestCard({ request, onSubmit }) {
   const [amount, setAmount] = useState('');
   const [description, setDescription] = useState('');
@@ -53,7 +124,7 @@ const statusLabel = (status) => ({
 
 export default function BusinessScreen({
   role, subscription, listings, businesses = [], orders = [], serviceRequests = [], loading = false,
-  onAdd, onUpdate, onDelete, onCreateBusiness, onSubmitOffer, onOpenSubscription,
+  onAdd, onUpdate, onDelete, onCreateBusiness, onSubmitOffer, onUpdateOrder, onOpenSubscription,
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -212,24 +283,7 @@ export default function BusinessScreen({
           {orders.length === 0 ? (
             <Card><AppText style={{ color: colors.muted }}>هنوز سفارشی برای این کسب‌وکار ثبت نشده است.</AppText></Card>
           ) : orders.map((order) => (
-            <Card key={order.id}>
-              <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
-                <AppText bold>سفارش {String(order.id).slice(0, 8)}</AppText>
-                <Tag>{statusLabel(order.status)}</Tag>
-              </View>
-              <AppText style={{ color: colors.gold2, marginTop: 6 }}>{fa(order.total)} {order.currency}</AppText>
-              <AppText style={{ color: colors.muted, marginTop: 4 }}>{order.recipient_name} — {order.shipping_city}</AppText>
-              {(order.product_order_items || []).map((line, index) => (
-                <AppText key={index} style={{ color: colors.muted, marginTop: 4 }}>
-                  {line.listing_title} × {fa(line.quantity)}
-                </AppText>
-              ))}
-              {(order.product_shipments || []).map((shipment, index) => (
-                <AppText key={index} style={{ color: colors.muted, marginTop: 4 }}>
-                  ارسال: {statusLabel(shipment.status)} {shipment.tracking_code ? `— کد ${shipment.tracking_code}` : ''}
-                </AppText>
-              ))}
-            </Card>
+            <ProductOrderCard key={order.id} order={order} onUpdate={onUpdateOrder} />
           ))}
         </View>
       ) : null}
