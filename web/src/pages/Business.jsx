@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { typeLabel } from '../../../data.js';
 import { getBusinesses } from '../lib/api.js';
+import { isSupabaseConfigured } from '../lib/supabase.js';
 import { toman } from '../format.js';
 
 const servicesOf = { shop: [], mobile: [], parts: [] };
@@ -39,6 +40,7 @@ export default function Business({ id }) {
   }
 
   const services = servicesOf[business.type] || servicesOf.shop;
+  const phone = isSupabaseConfigured ? business.phone : null;
 
   return (
     <div className="wrap">
@@ -52,6 +54,7 @@ export default function Business({ id }) {
           </div>
           <h1>{business.name}</h1>
           <div className="spec">{business.spec} — {business.addr}</div>
+          {!isSupabaseConfigured && <p className="tiny-note">اطلاعات این پروفایل نمونه و صرفاً برای نمایش رابط کاربری است.</p>}
           <div className="facts">
             <span><span className="star">★</span> <b>{business.rating.toLocaleString('fa-IR')}</b></span>
             <span>ساعت کاری: <b>{business.hours}</b></span>
@@ -60,7 +63,7 @@ export default function Business({ id }) {
           </div>
         </div>
         <div className="actions">
-          {business.phone && <a className="btn btn-ghost" href={`tel:${business.phone}`}>تماس</a>}
+          {phone && <a className="btn btn-ghost" href={`tel:${phone}`}>تماس</a>}
           <a className="btn btn-o" href="#/request">ثبت درخواست سرویس</a>
         </div>
       </div>
