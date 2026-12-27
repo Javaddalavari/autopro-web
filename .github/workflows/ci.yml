@@ -41,7 +41,7 @@ jobs:
       - name: Setup Deno
         uses: denoland/setup-deno@v2
         with:
-          deno-version: v2.x
+          deno-version: v2.9.10
       - name: Type-check Supabase Edge Functions
         run: |
           deno check --node-modules-dir=auto supabase/functions/accept-business-invitation/index.ts
