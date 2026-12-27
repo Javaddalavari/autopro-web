@@ -57,7 +57,7 @@ Deno.serve(async (req: Request) => {
   });
   if(error){
     const clientErrors=["buyer_required","items_must_be_array","invalid_item_count_or_duplicate_listing","invalid_item_quantity",
-      "invalid_shipping_details","listing_not_found","listing_unavailable_or_insufficient_stock","one_seller_and_currency_per_order"];
+      "invalid_shipping_details","listing_not_found","listing_unavailable_or_insufficient_stock","one_seller_and_currency_per_order","parts_commission_not_configured"];
     const message=error.message??"order_creation_failed";
     const clientError=clientErrors.some((code)=>message.includes(code));
     return json(clientError?409:500,{error:clientError?message:"order_creation_failed"});
