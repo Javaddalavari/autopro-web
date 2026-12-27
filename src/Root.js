@@ -154,6 +154,17 @@ export default function Root() {
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || role !== 'driver' || !userId) return undefined;
+    let active = true;
+    fetchDriverRequests(userId)
+      .then((rows) => { if (active) setRequests(rows); })
+      .catch((error) => {
+        if (active) Alert.alert('دریافت درخواست‌ها ناموفق بود', error?.message || 'اتصال را بررسی کنید.');
+      });
+    return () => { active = false; };
+  }, [role, userId]);
+
   const logout = async () => {
     if (isSupabaseConfigured) {
       await supabase.auth.signOut().catch(() => undefined);
