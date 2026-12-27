@@ -267,3 +267,38 @@ function demoOffers({ city }) {
       status: 'pending',
     }));
 }
+
+export async function getDriverWorkspace() {
+  if (!isSupabaseConfigured) {
+    return { vehicles: [], serviceRequests: [], roadsideRequests: [], productOrders: [], source: 'demo' };
+  }
+  const user = await requireUser();
+  const [vehicles, serviceRequests, roadsideRequests, productOrders] = await Promise.all([
+    supabase.from('vehicles')
+      .select('id,make,model,production_year,trim,vehicle_class,plate_number')
+      .eq('owner_id', user.id)
+      .order('created_at', { ascending: false }),
+    supabase.from('service_requests')
+      .select('id,vehicle_label,city,description,preferred_time,status,created_at')
+      .eq('driver_id', user.id)
+      .order('created_at', { ascending: false }),
+    supabase.from('roadside_requests')
+      .select('id,vehicle_label,city,service_type,description,status,priority,created_at')
+      .eq('driver_id', user.id)
+      .order('created_at', { ascending: false }),
+    supabase.from('product_orders')
+      .select('id,status,total,currency,shipping_city,created_at')
+      .eq('buyer_id', user.id)
+      .order('created_at', { ascending: false }),
+  ]);
+  for (const result of [vehicles, serviceRequests, roadsideRequests, productOrders]) {
+    if (result.error) throw result.error;
+  }
+  return {
+    vehicles: vehicles.data ?? [],
+    serviceRequests: serviceRequests.data ?? [],
+    roadsideRequests: roadsideRequests.data ?? [],
+    productOrders: productOrders.data ?? [],
+    source: 'supabase',
+  };
+}
