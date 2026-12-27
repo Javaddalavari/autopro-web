@@ -32,3 +32,17 @@ jobs:
         run: npx expo-doctor
       - name: Bundle Android app
         run: npx expo export --platform android --output-dir dist
+
+  supabase-functions:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check business invitation functions
+        run: |
+          deno check supabase/functions/accept-business-invitation/index.ts
+          deno check supabase/functions/create-business-invitation/index.ts
