@@ -62,3 +62,25 @@ DROP POLICY IF EXISTS business_members_delete_owner_admin ON public.business_mem
 CREATE POLICY business_members_delete_owner_admin
   ON public.business_members FOR DELETE TO authenticated
   USING (public.owns_business(business_id) OR public.is_admin());
+
+-- Permit only matching roadside profiles to register roadside businesses.
+DROP POLICY IF EXISTS businesses_insert_owner ON public.businesses;
+CREATE POLICY businesses_insert_owner
+  ON public.businesses FOR INSERT TO authenticated
+  WITH CHECK (
+    owner_id = (SELECT auth.uid())
+    AND verification_status = 'pending'
+    AND is_active = false
+    AND verified_at IS NULL
+    AND rejection_reason IS NULL
+    AND EXISTS (
+      SELECT 1 FROM public.profiles p
+      WHERE p.id = (SELECT auth.uid())
+        AND (
+          (businesses.business_type = 'shop' AND p.account_type = 'shop')
+          OR (businesses.business_type = 'mobile' AND p.account_type = 'mobile')
+          OR (businesses.business_type = 'parts' AND p.account_type = 'parts')
+          OR (businesses.business_type = 'roadside' AND p.account_type = 'roadside')
+        )
+    )
+  );
