@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { SafeAreaView, View, StyleSheet, ActivityIndicator } from 'react-native';
+import { SafeAreaView, View, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { colors } from './theme';
 import { sampleNotifications } from './data';
 import { supabase, isSupabaseConfigured } from './supabase';
@@ -23,6 +23,47 @@ import SupportScreen from './screens/SupportScreen';
 import AdminScreen from './screens/AdminScreen';
 import RoadsideScreen from './screens/RoadsideScreen';
 import RoadsideDriverScreen from './screens/RoadsideDriverScreen';
+
+function mapServiceRequest(row) {
+  const offers = (row.offers || []).map((offer) => ({
+    id: offer.id,
+    name: offer.businesses?.name || 'ارائه‌دهنده خدمات',
+    price: Number(offer.currency === 'IRR' ? offer.amount / 10 : offer.amount),
+    description: offer.description || '',
+    status: offer.status,
+  }));
+  const acceptedIndex = offers.findIndex((offer) => offer.id === row.accepted_offer_id);
+  const statusLabels = {
+    open: 'در انتظار',
+    accepted: 'پذیرفته شد',
+    scheduled: 'زمان‌بندی شد',
+    in_progress: 'در حال انجام',
+    completed: 'انجام شد',
+    cancelled: 'لغو شد',
+  };
+  return {
+    id: row.id,
+    vehicle: row.vehicle_label,
+    desc: row.description,
+    time: row.preferred_time || '',
+    offers,
+    status: statusLabels[row.status] || row.status,
+    pick: acceptedIndex >= 0 ? acceptedIndex : null,
+    scheduledTime: row.preferred_time || '',
+    rating: null,
+    messages: [],
+  };
+}
+
+async function fetchDriverRequests(userId) {
+  const { data, error } = await supabase
+    .from('service_requests')
+    .select('id, vehicle_label, description, preferred_time, status, accepted_offer_id, created_at, offers(id, amount, currency, status, description, businesses(name))')
+    .eq('driver_id', userId)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return (data || []).map(mapServiceRequest);
+}
 
 async function fetchProfile(userId) {
   const { data, error } = await supabase
@@ -54,7 +95,7 @@ export default function Root() {
 
   const [city, setCity] = useState('تهران');
   const [vehicles, setVehicles] = useState([{ name: 'پژو ۲۰۶', cls: 'light' }]);
-  const [requests, setRequests] = useState([]);
+  const [requests, setRequests] = useState([]);\n  const [requestBusy, setRequestBusy] = useState(false);
   const [lowData, setLowData] = useState(false);
   const [notifications, setNotifications] = useState(sampleNotifications());
   const [subscription, setSubscription] = useState(null);
@@ -189,31 +230,69 @@ export default function Root() {
     setStage('app');
   };
 
-  const submitRequest = ({ vehicle, desc, photo, time }) => {
-    const base = selectedBusiness.price;
-    const offers = [
-      { name: selectedBusiness.name, price: base },
-      { name: 'پیشنهاد تعمیرگاه دوم', price: Math.round((base * 1.15) / 1000) * 1000 },
-      { name: 'پیشنهاد تعمیرگاه سوم', price: Math.round((base * 0.92) / 1000) * 1000 },
-    ];
-    setRequests((prev) => [
-      { vehicle, desc, photo: photo || null, time, offers, status: 'در انتظار', messages: [] },
-      ...prev,
-    ]);
-    setScreen('tabs');
-    setTab('requests');
+  const refreshDriverRequests = async () => {
+    if (!userId || !isSupabaseConfigured) return;
+    const rows = await fetchDriverRequests(userId);
+    setRequests(rows);
   };
 
-  const acceptOffer = (reqIndex, offerIndex) => {
-    setRequests((prev) =>
-      prev.map((r, i) => (i === reqIndex ? { ...r, status: 'پذیرفته شد', pick: offerIndex } : r))
-    );
+  const submitRequest = async ({ vehicle, desc, photo, time }) => {
+    if (!isSupabaseConfigured || !userId || role !== 'driver') {
+      Alert.alert('نیاز به ورود', 'برای ثبت درخواست باید با حساب راننده وارد شوید.');
+      return;
+    }
+    if (!desc?.trim()) {
+      Alert.alert('توضیح لازم است', 'شرح مشکل خودرو را وارد کنید.');
+      return;
+    }
+    setRequestBusy(true);
+    try {
+      const { error } = await supabase.from('service_requests').insert({
+        driver_id: userId,
+        vehicle_label: vehicle.trim(),
+        city,
+        description: desc.trim(),
+        preferred_time: time || null,
+        status: 'open',
+      });
+      if (error) throw error;
+      await refreshDriverRequests();
+      if (photo) Alert.alert('درخواست ثبت شد', 'درخواست در سرور ذخیره شد. بارگذاری عکس در نسخه بعدی فعال می‌شود.');
+      setScreen('tabs');
+      setTab('requests');
+    } catch (error) {
+      Alert.alert('ثبت درخواست ناموفق بود', error?.message || 'اتصال را بررسی و دوباره تلاش کنید.');
+    } finally {
+      setRequestBusy(false);
+    }
   };
 
-  const scheduleRequest = (reqIndex, slot) => {
-    setRequests((prev) =>
-      prev.map((r, i) => (i === reqIndex ? { ...r, status: 'زمان‌بندی شد', scheduledTime: slot } : r))
-    );
+  const acceptOffer = async (reqIndex, offerIndex) => {
+    const request = requests[reqIndex];
+    const offer = request?.offers?.[offerIndex];
+    if (!offer?.id) return;
+    try {
+      const { error } = await supabase.rpc('accept_service_offer', { p_offer_id: offer.id });
+      if (error) throw error;
+      await refreshDriverRequests();
+    } catch (error) {
+      Alert.alert('پذیرش پیشنهاد ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+    }
+  };
+
+  const scheduleRequest = async (reqIndex, slot) => {
+    const request = requests[reqIndex];
+    if (!request?.id) return;
+    try {
+      const { error } = await supabase.rpc('schedule_service_booking', {
+        p_request_id: request.id,
+        p_preferred_time: slot,
+      });
+      if (error) throw error;
+      await refreshDriverRequests();
+    } catch (error) {
+      Alert.alert('زمان‌بندی ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+    }
   };
 
   const completeRequest = (reqIndex) => {
