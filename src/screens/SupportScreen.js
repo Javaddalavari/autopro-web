@@ -55,8 +55,16 @@ export default function SupportScreen({ onBack, onSubmit, tickets = [] }) {
           <AppText bold style={{ marginBottom: 8 }}>درخواست‌های قبلی</AppText>
           {tickets.map((ticket) => (
             <View key={ticket.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
-              <AppText>{ticket.category}</AppText>
-              <AppText style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{ticket.status === 'open' ? 'ثبت‌شده و در انتظار بررسی' : ticket.status}</AppText>
+              <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' }}>
+                <AppText bold>{ticket.category}</AppText>
+                <AppText style={{ color: colors.muted, fontSize: 11 }}>
+                  {ticket.status === 'open' ? 'در انتظار بررسی' : ticket.status === 'closed' ? 'بسته‌شده' : ticket.status}
+                </AppText>
+              </View>
+              <AppText style={{ color: colors.text, marginTop: 5, lineHeight: 22 }}>{ticket.message}</AppText>
+              <AppText style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>
+                {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString('fa-IR') : ''}
+              </AppText>
             </View>
           ))}
         </View>
