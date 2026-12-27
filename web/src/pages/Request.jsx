@@ -50,7 +50,8 @@ export default function RequestPage() {
   return (
     <div className="wrap">
       <h1 className="page-title">ثبت درخواست <em>سرویس</em></h1>
-      <p className="page-sub">مشکل خودرو را توضیح دهید؛ چند کسب‌وکار تأیید‌شده پیشنهاد قیمت می‌دهند و شما بهترین را انتخاب می‌کنید.</p>
+      <p className="page-sub">اطلاعات خودرو و مشکل را ثبت کنید. ثبت پیشنهاد قیمت و رزرو نوبت توسط کسب‌وکارها هنوز در حال توسعه است.</p>
+      {!isSupabaseConfigured && <div className="empty" role="status">حالت نمایشی فعال است؛ درخواست و پیشنهادهای نمونه به پایگاه داده ارسال نمی‌شوند.</div>}
 
       <div className="status">
         {steps.map((s, i) => (
