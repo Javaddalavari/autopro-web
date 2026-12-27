@@ -47,4 +47,5 @@ jobs:
           deno check --node-modules-dir=auto supabase/functions/accept-business-invitation/index.ts
           deno check --node-modules-dir=auto supabase/functions/create-business-invitation/index.ts
           deno check --node-modules-dir=auto supabase/functions/assign-roadside-request/index.ts
-          deno check --node-modules-dir=auto supabase/functions/update-roadside-assignment/index.ts\n          deno check --node-modules-dir=auto supabase/functions/create-product-order/index.ts
+          deno check --node-modules-dir=auto supabase/functions/update-roadside-assignment/index.ts
+          deno check --node-modules-dir=auto supabase/functions/create-product-order/index.ts
