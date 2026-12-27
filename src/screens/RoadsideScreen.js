@@ -34,6 +34,7 @@ const SERVICE_LABELS = {
 
 export default function RoadsideScreen() {
   const [business, setBusiness] = useState(null);
+  const [canManageFleet, setCanManageFleet] = useState(false);
   const [fleet, setFleet] = useState([]);
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -53,21 +54,46 @@ export default function RoadsideScreen() {
       setLoading(false);
       return;
     }
+    setLoading(true);
     setError('');
     try {
       const { data: authData, error: authError } = await supabase.auth.getUser();
       if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست. دوباره وارد شوید.');
 
+      const userId = authData.user.id;
+      const [ownerResult, memberResult] = await Promise.all([
+        supabase.from('businesses').select('id').eq('owner_id', userId).eq('business_type', 'roadside'),
+        supabase.from('business_members').select('business_id,member_role').eq('user_id', userId).eq('status', 'active'),
+      ]);
+      if (ownerResult.error) throw ownerResult.error;
+      if (memberResult.error) throw memberResult.error;
+
+      const ownerIds = (ownerResult.data ?? []).map((item) => item.id);
+      const memberRows = memberResult.data ?? [];
+      const businessIds = [...new Set([...ownerIds, ...memberRows.map((item) => item.business_id)])];
+      if (!businessIds.length) {
+        setBusiness(null);
+        setCanManageFleet(false);
+        setFleet([]);
+        setRequests([]);
+        return;
+      }
+
       const { data: ownedBusiness, error: businessError } = await supabase
         .from('businesses')
-        .select('id,name,phone,city,address,verification_status,is_active')
-        .eq('owner_id', authData.user.id)
+        .select('id,owner_id,name,phone,city,address,verification_status,is_active,business_type')
+        .in('id', businessIds)
         .eq('business_type', 'roadside')
         .order('created_at', { ascending: false })
         .limit(1)
         .maybeSingle();
       if (businessError) throw businessError;
       setBusiness(ownedBusiness ?? null);
+      const memberRole = memberRows.find((item) => item.business_id === ownedBusiness?.id)?.member_role;
+      setCanManageFleet(
+        ownedBusiness?.owner_id === userId ||
+        ['manager', 'operator', 'dispatcher'].includes(memberRole)
+      );
 
       if (!ownedBusiness) {
         setFleet([]);
@@ -104,6 +130,7 @@ export default function RoadsideScreen() {
   }, [load]);
 
   const createBusiness = async () => {
+    if (!isSupabaseConfigured || !supabase) { setError('اتصال به پایگاه داده برقرار نیست.'); return; }
     if (!businessName.trim() || !city.trim()) {
       setError('نام کسب‌وکار و شهر را وارد کنید.');
       return;
@@ -134,7 +161,7 @@ export default function RoadsideScreen() {
   };
 
   const addFleetUnit = async () => {
-    if (!business?.id) return;
+    if (!isSupabaseConfigured || !supabase || !business?.id || !canManageFleet) return;
     if (!unitCode.trim() || !unitLabel.trim()) {
       setError('کد ناوگان و مشخصات خودرو را وارد کنید.');
       return;
@@ -215,13 +242,19 @@ export default function RoadsideScreen() {
               </View>
             ))}
             {!fleet.length && <AppText style={s.empty}>هنوز خودرویی به ناوگان اضافه نشده است.</AppText>}
-            <TextInput value={unitCode} onChangeText={setUnitCode} placeholder="کد ناوگان، مانند TOW-01" placeholderTextColor={colors.muted} style={s.input} />
-            <TextInput value={unitLabel} onChangeText={setUnitLabel} placeholder="نوع خودرو، مانند یدک‌کش سبک" placeholderTextColor={colors.muted} style={s.input} />
-            <View style={s.row}>
-              <Chip title="سبک" active={vehicleClass === 'light'} onPress={() => setVehicleClass('light')} />
-              <Chip title="سنگین" active={vehicleClass === 'heavy'} onPress={() => setVehicleClass('heavy')} />
-            </View>
-            <Button title={saving ? 'در حال ثبت...' : 'افزودن به ناوگان'} disabled={saving} onPress={addFleetUnit} />
+            {canManageFleet ? (
+              <>
+                <TextInput value={unitCode} onChangeText={setUnitCode} placeholder="کد ناوگان، مانند TOW-01" placeholderTextColor={colors.muted} style={s.input} />
+                <TextInput value={unitLabel} onChangeText={setUnitLabel} placeholder="نوع خودرو، مانند یدک‌کش سبک" placeholderTextColor={colors.muted} style={s.input} />
+                <View style={s.row}>
+                  <Chip title="سبک" active={vehicleClass === 'light'} onPress={() => setVehicleClass('light')} />
+                  <Chip title="سنگین" active={vehicleClass === 'heavy'} onPress={() => setVehicleClass('heavy')} />
+                </View>
+                <Button title={saving ? 'در حال ثبت...' : 'افزودن به ناوگان'} disabled={saving} onPress={addFleetUnit} />
+              </>
+            ) : (
+              <AppText style={s.help}>دسترسی این عضو فقط برای مشاهدهٔ ناوگان است.</AppText>
+            )}
           </Card>
 
           <Card>
