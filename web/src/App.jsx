@@ -7,11 +7,15 @@ import Login from './pages/Login.jsx';
 import BusinessDashboard from './pages/BusinessDashboard.jsx';
 import DriverDashboard from './pages/DriverDashboard.jsx';
 import PartsMarketplace from './pages/PartsMarketplace.jsx';
+import AdminDashboard from './pages/AdminDashboard.jsx';
 import { useHashRoute } from './router.js';
 
 export default function App() {
   const path = useHashRoute();
 
+  if (path.startsWith('/admin-dashboard')) {
+    return <Layout><AdminDashboard /></Layout>;
+  }
   if (path.startsWith('/parts-marketplace')) {
     return <Layout><PartsMarketplace /></Layout>;
   }
