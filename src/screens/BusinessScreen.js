@@ -5,6 +5,42 @@ import { colors, fa, font } from '../theme';
 
 const isParts = (role) => role === 'parts';
 
+function ServiceRequestCard({ request, onSubmit }) {
+  const [amount, setAmount] = useState('');
+  const [description, setDescription] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const submit = async () => {
+    if (!amount.trim() || !Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+      Alert.alert('قیمت نامعتبر', 'مبلغ پیشنهادی را به تومان وارد کنید.');
+      return;
+    }
+    setSaving(true);
+    try {
+      await onSubmit({ requestId: request.id, amount: Number(amount), description });
+      setAmount('');
+      setDescription('');
+      Alert.alert('پیشنهاد ثبت شد', 'پیشنهاد شما برای راننده ارسال شد.');
+    } catch (error) {
+      Alert.alert('ثبت پیشنهاد ناموفق بود', error?.message || 'وضعیت کسب‌وکار و اتصال را بررسی کنید.');
+    } finally { setSaving(false); }
+  };
+
+  return (
+    <Card>
+      <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
+        <AppText bold>{request.vehicle_label}</AppText>
+        <Tag>درخواست جدید</Tag>
+      </View>
+      <AppText style={{ color: colors.muted, marginTop: 6 }}>{request.city} — {request.preferred_time || 'زمان دلخواه ثبت نشده'}</AppText>
+      <AppText style={{ marginTop: 8, lineHeight: 22 }}>{request.description}</AppText>
+      <TextInput value={amount} onChangeText={setAmount} placeholder="مبلغ پیشنهادی به تومان" placeholderTextColor={colors.muted} keyboardType="number-pad" style={[s.input, { marginTop: 10 }]} />
+      <TextInput value={description} onChangeText={setDescription} placeholder="توضیح پیشنهاد (اختیاری)" placeholderTextColor={colors.muted} multiline style={s.input} />
+      <Button title={saving ? 'در حال ارسال...' : 'ارسال پیشنهاد قیمت'} disabled={saving} onPress={submit} />
+    </Card>
+  );
+}
+
 const statusLabel = (status) => ({
   pending_payment: 'در انتظار پرداخت',
   paid: 'پرداخت‌شده',
@@ -153,6 +189,18 @@ export default function BusinessScreen({
       <AppText bold style={{ marginTop: 8, marginBottom: 8 }}>
         {parts ? 'کالاها و موجودی ثبت‌شده' : 'خدمات ثبت‌شده'}
       </AppText>
+      {!parts ? (
+        <View>
+          <AppText bold style={{ marginTop: 8, marginBottom: 8 }}>درخواست‌های جدید شهر شما</AppText>
+          {business?.verification_status !== 'verified' || !business?.is_active ? (
+            <AppText style={{ color: colors.muted, marginBottom: 10 }}>پس از تأیید کسب‌وکار، درخواست‌های شهر در این بخش نمایش داده می‌شوند.</AppText>
+          ) : serviceRequests.length === 0 ? (
+            <AppText style={{ color: colors.muted, marginBottom: 10 }}>در حال حاضر درخواست بازی برای شهر شما وجود ندارد.</AppText>
+          ) : serviceRequests.map((request) => (
+            <ServiceRequestCard key={request.id} request={request} onSubmit={onSubmitOffer} />
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 
