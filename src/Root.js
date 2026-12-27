@@ -207,6 +207,17 @@ async function fetchUserNotifications(userId) {
   return (data || []).map((item) => ({ ...item, read: Boolean(item.read_at) }));
 }
 
+async function fetchSupportTickets(userId) {
+  const { data, error } = await supabase
+    .from('support_tickets')
+    .select('id, category, message, status, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return data || [];
+}
+
 async function fetchAdminWorkspace() {
   const [businessResult, profileResult, documentResult, subscriptionResult, listingResult, requestResult, ticketResult] = await Promise.all([
     supabase.from('businesses').select('id, owner_id, business_type, name, city, verification_status, is_active, created_at').order('created_at', { ascending: false }).limit(100),
@@ -403,6 +414,20 @@ export default function Root() {
   }, [userId]);
 
   useEffect(() => {
+    if (!isSupabaseConfigured || !userId) {
+      setSupportRequests([]);
+      return undefined;
+    }
+    let active = true;
+    fetchSupportTickets(userId)
+      .then((rows) => { if (active) setSupportRequests(rows); })
+      .catch((error) => {
+        if (active) Alert.alert('دریافت درخواست‌های پشتیبانی ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+      });
+    return () => { active = false; };
+  }, [userId]);
+
+  useEffect(() => {
     if (!isAdmin || !userId) {
       setAdminWorkspace(null);
       return undefined;
@@ -427,6 +452,7 @@ export default function Root() {
     setPhone('');
     setUserId(null);
     setIsAdmin(false);
+    setSupportRequests([]);
     setRoleWarning('');
     setTab('home');
     setScreen('tabs');
