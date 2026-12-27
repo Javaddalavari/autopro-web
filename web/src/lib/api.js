@@ -276,7 +276,35 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
     .eq('status', 'open')
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return { business, businesses, requests: data ?? [], listings: [], roadsideRequests: [], source: 'supabase' };
+  const { data: bookings, error: bookingError } = await supabase
+    .from('bookings')
+    .select('request_id,status,scheduled_at')
+    .eq('business_id', business.id)
+    .in('status', ['accepted', 'scheduled', 'in_progress'])
+    .order('updated_at', { ascending: false });
+  if (bookingError) throw bookingError;
+  const requestIds = (bookings || []).map((item) => item.request_id);
+  let activeServiceRequests = [];
+  if (requestIds.length) {
+    const { data: activeRows, error: activeError } = await supabase
+      .from('service_requests')
+      .select('id,city,vehicle_label,description,preferred_time,status,created_at')
+      .in('id', requestIds)
+      .order('created_at', { ascending: false });
+    if (activeError) throw activeError;
+    const byRequest = new Map(bookings.map((item) => [item.request_id, item]));
+    activeServiceRequests = (activeRows || []).map((item) => ({ ...item, bookingStatus: byRequest.get(item.id)?.status, scheduledAt: byRequest.get(item.id)?.scheduled_at }));
+  }
+  return { business, businesses, requests: data ?? [], activeServiceRequests, listings: [], roadsideRequests: [], source: 'supabase' };
+}
+
+export async function completeProviderServiceRequest(requestId) {
+  if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
+  await requireUser();
+  const { data, error } = await supabase.rpc('provider_complete_service_request', { p_request_id: requestId });
+  if (error) throw error;
+  if (data !== true) throw new Error('تکمیل درخواست تأیید نشد.');
+  return data;
 }
 
 export async function updateProductOrderFulfillment({ orderId, status, carrier = '', trackingCode = '', note = '' }) {
