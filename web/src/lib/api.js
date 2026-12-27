@@ -158,7 +158,7 @@ export async function submitBusinessSignup(payload) {
   return { ok: true, source: 'supabase', businessId: data.id };
 }
 
-export async function getBusinessWorkspace() {
+export async function const business = businesses[0] || null; {
   if (!isSupabaseConfigured) {
     return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], source: 'demo' };
   }
