@@ -41,6 +41,7 @@ export default function Business({ id }) {
 
   const services = servicesOf[business.type] || servicesOf.shop;
   const phone = isSupabaseConfigured ? business.phone : null;
+  const rating = Number(business.rating || 0);
 
   return (
     <div className="wrap">
@@ -56,10 +57,10 @@ export default function Business({ id }) {
           <div className="spec">{business.spec} — {business.addr}</div>
           {!isSupabaseConfigured && <p className="tiny-note">اطلاعات این پروفایل نمونه و صرفاً برای نمایش رابط کاربری است.</p>}
           <div className="facts">
-            <span><span className="star">★</span> <b>{business.rating.toLocaleString('fa-IR')}</b></span>
-            <span>ساعت کاری: <b>{business.hours}</b></span>
-            <span>شهر: <b>{business.city}</b></span>
-            <span>تلفن: <b>{business.phone}</b></span>
+            {rating > 0 && <span>امتیاز ثبت‌شده: <b>{rating.toLocaleString('fa-IR')}</b></span>}
+            {business.hours && <span>ساعت کاری: <b>{business.hours}</b></span>}
+            {business.city && <span>شهر: <b>{business.city}</b></span>}
+            {phone && <span>تلفن: <b dir="ltr">{phone}</b></span>}
           </div>
         </div>
         <div className="actions">
