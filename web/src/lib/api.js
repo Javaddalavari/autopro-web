@@ -160,7 +160,7 @@ export async function submitBusinessSignup(payload) {
 
 export async function getBusinessWorkspace(selectedBusinessId = null) {
   if (!isSupabaseConfigured) {
-    return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], roadsideAssignments: [], source: 'demo' };
+    return { business: null, businesses: [], requests: [], listings: [], orders: [], roadsideRequests: [], roadsideAssignments: [], source: 'demo' };
   }
   const user = await requireUser();
 
@@ -197,10 +197,10 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
   }));
   const business = businesses.find((item) => item.id === selectedBusinessId) || businesses[0] || null;
   if (!business) {
-    return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], roadsideAssignments: [], source: 'supabase' };
+    return { business: null, businesses: [], requests: [], listings: [], orders: [], roadsideRequests: [], roadsideAssignments: [], source: 'supabase' };
   }
   if (!business.verified) {
-    return { business, businesses, requests: [], listings: [], roadsideRequests: [], roadsideAssignments: [], source: 'supabase' };
+    return { business, businesses, requests: [], listings: [], orders: [], roadsideRequests: [], roadsideAssignments: [], source: 'supabase' };
   }
 
   if (business.type === 'roadside') {
@@ -231,7 +231,7 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
       ...item,
       request: requestById.get(item.request_id) || null,
     }));
-    return { business, businesses, requests: [], listings: [], roadsideRequests: requestsResult.data ?? [], roadsideAssignments, source: 'supabase' };
+    return { business, businesses, requests: [], listings: [], orders: [], roadsideRequests: requestsResult.data ?? [], roadsideAssignments, source: 'supabase' };
   }
 
   if (business.type === 'parts') {
@@ -241,7 +241,14 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
       .eq('business_id', business.id)
       .order('created_at', { ascending: false });
     if (error) throw error;
-    return { business, businesses, requests: [], listings: data ?? [], roadsideRequests: [], source: 'supabase' };
+    const { data: orders, error: orderError } = await supabase
+      .from('product_orders')
+      .select('id,status,total,currency,recipient_name,recipient_phone,shipping_city,shipping_address,postal_code,buyer_note,created_at,product_order_items(listing_title,quantity,unit_price,line_total),product_shipments(carrier,tracking_code,status)')
+      .eq('seller_business_id', business.id)
+      .order('created_at', { ascending: false })
+      .limit(100);
+    if (orderError) throw orderError;
+    return { business, businesses, requests: [], listings: data ?? [], orders: orders ?? [], roadsideRequests: [], source: 'supabase' };
   }
 
   const { data, error } = await supabase
@@ -252,6 +259,17 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
     .order('created_at', { ascending: false });
   if (error) throw error;
   return { business, businesses, requests: data ?? [], listings: [], roadsideRequests: [], source: 'supabase' };
+}
+
+export async function updateProductOrderFulfillment({ orderId, status, carrier = '', trackingCode = '', note = '' }) {
+  if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
+  await requireUser();
+  const { data, error } = await supabase.rpc('update_product_order_fulfillment', {
+    p_order_id: orderId, p_status: status, p_carrier: carrier || null,
+    p_tracking_code: trackingCode || null, p_note: note || null,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function submitBusinessOffer({ businessId, requestId, price, eta }) {
