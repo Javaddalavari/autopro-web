@@ -353,7 +353,7 @@ export async function getDriverWorkspace() {
       .eq('driver_id', user.id)
       .order('created_at', { ascending: false }),
     supabase.from('product_orders')
-      .select('id,status,total,currency,shipping_city,created_at')
+      .select('id,status,total,currency,shipping_city,created_at,product_order_items(listing_title,quantity,line_total),product_shipments(carrier,tracking_code,status)')
       .eq('buyer_id', user.id)
       .order('created_at', { ascending: false }),
   ]);
