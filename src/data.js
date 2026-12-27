@@ -1,4 +1,4 @@
-export const typeLabel = { shop: 'تعمیرگاه', mobile: 'تعمیرکار سیار', parts: 'فروشندهٔ قطعات' };
+export const typeLabel = { shop: 'تعمیرگاه', mobile: 'تعمیرکار سیار', parts: 'فروشندهٔ قطعات', roadside: 'امداد خودرو' };
 export const roleLabel = { driver: 'راننده', shop: 'تعمیرگاه', mobile: 'تعمیرکار سیار', parts: 'فروشندهٔ قطعات' };
 export const cities = ['تهران', 'مشهد', 'اصفهان', 'شیراز', 'تبریز'];
 
