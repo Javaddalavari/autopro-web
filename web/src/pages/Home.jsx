@@ -66,6 +66,7 @@ export default function Home() {
           <p>
             کسب‌وکارهای ثبت‌شده را بر اساس شهر و تخصص جست‌وجو کنید و درخواست سرویس خود را ثبت کنید. دریافت پیشنهاد قیمت، رزرو و فاکتور دیجیتال در مراحل بعدی تکمیل می‌شود.
           </p>
+          {!isSupabaseConfigured && <div className="empty" role="status">اتصال پایگاه داده تنظیم نشده است؛ فهرست فعلی فقط دادهٔ نمونه برای پیش‌نمایش است.</div>}
           <div className="search">
             <select value={city} onChange={(e) => setCity(e.target.value)}>
               {cities.map((c) => (
