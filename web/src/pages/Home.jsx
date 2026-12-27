@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { cities, typeLabel } from '../../../data.js';
 import { getBusinesses } from '../lib/api.js';
+import { isSupabaseConfigured } from '../lib/supabase.js';
 import BusinessCard from '../components/BusinessCard.jsx';
 
 const typeFilters = [
