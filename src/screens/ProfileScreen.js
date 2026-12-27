@@ -37,7 +37,7 @@ export default function ProfileScreen({
         <AppText style={{ color: colors.muted }}>برای ارسال پیام به تیم کاراه لمس کنید.</AppText>
       </Card>
 
-      <Button title="ورود به پنل مدیریت (آزمایشی)" variant="ghost" style={{ marginBottom: 12 }} onPress={onOpenAdmin} />
+      {onOpenAdmin ? <Button title="ورود به پنل مدیریت" variant="ghost" style={{ marginBottom: 12 }} onPress={onOpenAdmin} /> : null}
       <Button title="خروج" variant="ghost" onPress={onLogout} />
     </View>
   );
