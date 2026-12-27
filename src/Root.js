@@ -580,6 +580,19 @@ export default function Root() {
     return data;
   };
 
+  const updateProductOrderFulfillment = async ({ orderId, status, carrier, trackingCode }) => {
+    if (!userId || !isSupabaseConfigured) throw new Error('نشست معتبر فروشنده یافت نشد.');
+    const { error } = await supabase.rpc('update_product_order_fulfillment', {
+      p_order_id: orderId,
+      p_status: status,
+      p_carrier: carrier || null,
+      p_tracking_code: trackingCode || null,
+      p_note: null,
+    });
+    if (error) throw error;
+    await refreshBusinessWorkspace();
+  };
+
   const submitServiceOffer = async ({ requestId, amount, description }) => {
     const business = businesses[0];
     if (!userId || !business || !['shop', 'mobile'].includes(role)) {
