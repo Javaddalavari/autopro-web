@@ -37,6 +37,7 @@ export default function RoadsideScreen() {
   const [canManageFleet, setCanManageFleet] = useState(false);
   const [fleet, setFleet] = useState([]);
   const [requests, setRequests] = useState([]);
+  const [openRequests, setOpenRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -76,6 +77,7 @@ export default function RoadsideScreen() {
         setCanManageFleet(false);
         setFleet([]);
         setRequests([]);
+        setOpenRequests([]);
         return;
       }
 
@@ -98,10 +100,11 @@ export default function RoadsideScreen() {
       if (!ownedBusiness) {
         setFleet([]);
         setRequests([]);
+        setOpenRequests([]);
         return;
       }
 
-      const [fleetResult, requestResult] = await Promise.all([
+      const [fleetResult, requestResult, openResult] = await Promise.all([
         supabase
           .from('roadside_fleet')
           .select('id,unit_code,vehicle_label,vehicle_class,plate_number,is_active')
@@ -109,15 +112,37 @@ export default function RoadsideScreen() {
           .order('created_at', { ascending: false }),
         supabase
           .from('roadside_requests')
-          .select('id,vehicle_label,vehicle_class,service_type,city,pickup_address,status,priority,created_at')
+          .select('id,vehicle_label,vehicle_class,service_type,city,description,status,priority,created_at')
           .eq('assigned_business_id', ownedBusiness.id)
+          .order('created_at', { ascending: false })
+          .limit(50),
+        supabase
+          .from('roadside_requests')
+          .select('id,vehicle_label,vehicle_class,service_type,city,description,status,priority,created_at')
+          .eq('status', 'requested')
+          .eq('city', ownedBusiness.city)
+          .is('assigned_business_id', null)
           .order('created_at', { ascending: false })
           .limit(50),
       ]);
       if (fleetResult.error) throw fleetResult.error;
       if (requestResult.error) throw requestResult.error;
+      if (openResult.error) throw openResult.error;
+
+      const assignedRows = requestResult.data ?? [];
+      const assignedIds = assignedRows.map((item) => item.id);
+      let locationMap = {};
+      if (assignedIds.length) {
+        const { data: locations, error: locationError } = await supabase
+          .from('roadside_request_locations')
+          .select('request_id,pickup_address')
+          .in('request_id', assignedIds);
+        if (locationError) throw locationError;
+        locationMap = Object.fromEntries((locations ?? []).map((item) => [item.request_id, item.pickup_address]));
+      }
       setFleet(fleetResult.data ?? []);
-      setRequests(requestResult.data ?? []);
+      setRequests(assignedRows.map((item) => ({ ...item, pickup_address: locationMap[item.id] || 'نشانی در دسترس نیست' })));
+      setOpenRequests(openResult.data ?? []);
     } catch (e) {
       setError(e?.message || 'دریافت اطلاعات پنل امداد خودرو ناموفق بود.');
     } finally {
@@ -155,6 +180,23 @@ export default function RoadsideScreen() {
       await load();
     } catch (e) {
       setError(e?.message || 'ثبت کسب‌وکار امداد خودرو ناموفق بود.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const dispatchRequest = async (requestId) => {
+    if (!business?.id || !canManageFleet || !supabase) return;
+    setSaving(true);
+    setError('');
+    try {
+      const { error: invokeError } = await supabase.functions.invoke('dispatch-roadside-request', {
+        body: { request_id: requestId, business_id: business.id },
+      });
+      if (invokeError) throw invokeError;
+      await load();
+    } catch (e) {
+      setError(e?.message || 'تخصیص درخواست ناموفق بود.');
     } finally {
       setSaving(false);
     }
@@ -255,6 +297,26 @@ export default function RoadsideScreen() {
             ) : (
               <AppText style={s.help}>دسترسی این عضو فقط برای مشاهدهٔ ناوگان است.</AppText>
             )}
+          </Card>
+
+          <Card>
+            <View style={s.row}>
+              <AppText bold style={s.sectionTitle}>درخواست‌های جدید شهر شما</AppText>
+              <Tag>{fa(openRequests.length)} مورد</Tag>
+            </View>
+            {!openRequests.length && <AppText style={s.empty}>درخواست جدیدی در شهر شما موجود نیست یا کسب‌وکار هنوز تأیید نشده است.</AppText>}
+            {openRequests.map((item) => (
+              <View key={item.id} style={s.requestItem}>
+                <View style={s.row}>
+                  <AppText bold>{SERVICE_LABELS[item.service_type] || SERVICE_LABELS.other}</AppText>
+                  <Tag>{item.vehicle_class === 'heavy' ? 'سنگین' : 'سبک'}</Tag>
+                </View>
+                <AppText style={s.help}>{item.vehicle_label} — {item.city}</AppText>
+                {!!item.description && <AppText style={s.help}>{item.description}</AppText>}
+                {item.priority === 'urgent' && <AppText style={{ color: '#f0a05a', fontSize: 12 }}>اولویت فوری</AppText>}
+                {canManageFleet && <Button title={saving ? 'در حال تخصیص...' : 'پذیرش و تخصیص'} disabled={saving || business.verification_status !== 'verified' || !business.is_active} onPress={() => dispatchRequest(item.id)} />}
+              </View>
+            ))}
           </Card>
 
           <Card>
