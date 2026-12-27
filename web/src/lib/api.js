@@ -160,7 +160,7 @@ export async function submitBusinessSignup(payload) {
 
 export async function getBusinessWorkspace(selectedBusinessId = null) {
   if (!isSupabaseConfigured) {
-    return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], source: 'demo' };
+    return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], roadsideAssignments: [], source: 'demo' };
   }
   const user = await requireUser();
 
@@ -197,21 +197,41 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
   }));
   const business = businesses.find((item) => item.id === selectedBusinessId) || businesses[0] || null;
   if (!business) {
-    return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], source: 'supabase' };
+    return { business: null, businesses: [], requests: [], listings: [], roadsideRequests: [], roadsideAssignments: [], source: 'supabase' };
   }
   if (!business.verified) {
-    return { business, businesses, requests: [], listings: [], roadsideRequests: [], source: 'supabase' };
+    return { business, businesses, requests: [], listings: [], roadsideRequests: [], roadsideAssignments: [], source: 'supabase' };
   }
 
   if (business.type === 'roadside') {
-    const { data, error } = await supabase
-      .from('roadside_requests')
-      .select('id,city,vehicle_label,service_type,description,status,priority,created_at')
-      .eq('city', business.city)
-      .eq('status', 'requested')
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    return { business, businesses, requests: [], listings: [], roadsideRequests: data ?? [], source: 'supabase' };
+    const [requestsResult, assignmentsResult] = await Promise.all([
+      supabase.from('roadside_requests')
+        .select('id,city,vehicle_label,service_type,description,status,priority,created_at')
+        .eq('city', business.city)
+        .eq('status', 'requested')
+        .order('created_at', { ascending: false }),
+      supabase.from('roadside_assignments')
+        .select('id,request_id,status,assigned_user_id,assigned_at')
+        .eq('business_id', business.id)
+        .order('assigned_at', { ascending: false }),
+    ]);
+    if (requestsResult.error) throw requestsResult.error;
+    if (assignmentsResult.error) throw assignmentsResult.error;
+    const assignmentRequestIds = (assignmentsResult.data ?? []).map((item) => item.request_id);
+    let assignedRequests = [];
+    if (assignmentRequestIds.length) {
+      const { data, error } = await supabase.from('roadside_requests')
+        .select('id,city,vehicle_label,service_type,description,status,priority,created_at')
+        .in('id', assignmentRequestIds);
+      if (error) throw error;
+      assignedRequests = data ?? [];
+    }
+    const requestById = new Map(assignedRequests.map((item) => [item.id, item]));
+    const roadsideAssignments = (assignmentsResult.data ?? []).map((item) => ({
+      ...item,
+      request: requestById.get(item.request_id) || null,
+    }));
+    return { business, businesses, requests: [], listings: [], roadsideRequests: requestsResult.data ?? [], roadsideAssignments, source: 'supabase' };
   }
 
   if (business.type === 'parts') {
@@ -266,6 +286,34 @@ function demoOffers({ city }) {
       eta: timeSlots[(i + 1) % timeSlots.length],
       status: 'pending',
     }));
+}
+
+export async function dispatchRoadsideRequest({ businessId, requestId }) {
+  if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
+  const user = await requireUser();
+  const { data, error } = await supabase.rpc('dispatch_roadside_request', {
+    p_request_id: requestId,
+    p_business_id: businessId,
+    p_actor_id: user.id,
+    p_fleet_unit_id: null,
+    p_assigned_user_id: null,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function updateRoadsideAssignmentStatus({ assignmentId, nextStatus, note = '' }) {
+  if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
+  const user = await requireUser();
+  const { data, error } = await supabase.rpc('update_roadside_assignment_status', {
+    p_assignment_id: assignmentId,
+    p_actor_id: user.id,
+    p_is_admin: false,
+    p_next_status: nextStatus,
+    p_note: note || null,
+  });
+  if (error) throw error;
+  return data;
 }
 
 export async function getDriverWorkspace() {
