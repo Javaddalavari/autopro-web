@@ -189,3 +189,23 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
   .head{padding:20px}
   .head h1{font-size:21px}
 }
+
+
+/* Admin workspace */
+.admin-wrap{padding-bottom:28px}
+.admin-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.admin-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:18px 0 22px}
+.admin-stat{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;text-align:center}
+.admin-stat b{display:block;font-size:25px;color:var(--orange)}
+.admin-stat span{font-size:12px;color:var(--muted)}
+.admin-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0}
+.admin-tabs button{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:9px 16px;font:inherit;font-size:13px;cursor:pointer;color:var(--steel)}
+.admin-tabs button.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.admin-list{padding-top:0}
+.admin-list .panel{margin-bottom:12px}
+.admin-item-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.admin-item-head h2{font-size:17px;margin:0}
+.admin-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:14px}
+.admin-actions button{font:inherit;cursor:pointer}
+.admin-actions button:disabled,.admin-heading button:disabled{opacity:.55;cursor:not-allowed}
+@media(max-width:640px){.admin-actions .btn{flex:1;text-align:center}.admin-heading{align-items:flex-start}}
