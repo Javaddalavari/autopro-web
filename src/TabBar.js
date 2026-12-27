@@ -8,6 +8,7 @@ const LABELS = {
   requests: 'درخواست‌ها',
   vehicles: 'خودروها',
   business: 'کسب‌وکار من',
+  roadside: 'امداد و اعزام',
   profile: 'پروفایل',
 };
 
