@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { SafeAreaView, View, StyleSheet, ActivityIndicator, Alert } from 'react-native';
 import { colors } from './theme';
-import { sampleNotifications } from './data';
 import { supabase, isSupabaseConfigured } from './supabase';
 import TabBar from './TabBar';
 
@@ -173,6 +172,17 @@ async function fetchBusinessWorkspace(userId, role) {
   return { businesses: ownedBusinesses, listings: listings || [], orders, serviceRequests };
 }
 
+async function fetchUserNotifications(userId) {
+  const { data, error } = await supabase
+    .from('notifications')
+    .select('id, title, body, read_at, created_at')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (error) throw error;
+  return (data || []).map((item) => ({ ...item, read: Boolean(item.read_at) }));
+}
+
 async function fetchProfile(userId) {
   const { data, error } = await supabase
     .from('profiles')
@@ -206,7 +216,7 @@ export default function Root() {
   const [requests, setRequests] = useState([]);
   const [requestBusy, setRequestBusy] = useState(false);
   const [lowData, setLowData] = useState(false);
-  const [notifications, setNotifications] = useState(sampleNotifications());
+  const [notifications, setNotifications] = useState([]);
   const [subscription, setSubscription] = useState(null);
   const [listings, setListings] = useState([]);
   const [businesses, setBusinesses] = useState([]);
@@ -308,6 +318,17 @@ export default function Root() {
     return () => { active = false; };
   }, [role, userId]);
 
+  useEffect(() => {
+    if (!isSupabaseConfigured || !userId) return undefined;
+    let active = true;
+    fetchUserNotifications(userId)
+      .then((rows) => { if (active) setNotifications(rows); })
+      .catch((error) => {
+        if (active) Alert.alert('دریافت اعلان‌ها ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+      });
+    return () => { active = false; };
+  }, [userId]);
+
   const logout = async () => {
     if (isSupabaseConfigured) {
       await supabase.auth.signOut().catch(() => undefined);
@@ -327,7 +348,7 @@ export default function Root() {
     setVehicles([{ name: 'پژو ۲۰۶', cls: 'light' }]);
     setRequests([]);
     setLowData(false);
-    setNotifications(sampleNotifications());
+    setNotifications([]);
     setSubscription(null);
     setListings([]);
     setSupportRequests([]);
@@ -611,8 +632,19 @@ export default function Root() {
   };
 
   const openNotifications = () => setScreen('notifications');
-  const markNotificationRead = (id) =>
-    setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, read: true } : n)));
+  const markNotificationRead = async (id) => {
+    if (!userId) return;
+    const { error } = await supabase
+      .from('notifications')
+      .update({ read_at: new Date().toISOString() })
+      .eq('id', id)
+      .eq('user_id', userId);
+    if (error) {
+      Alert.alert('به‌روزرسانی اعلان ناموفق بود', error.message || 'دوباره تلاش کنید.');
+      return;
+    }
+    setNotifications((prev) => prev.map((item) => (item.id === id ? { ...item, read: true } : item)));
+  };
 
   const activateSubscription = (plan) => {
     setSubscription({ ...plan, until: 'یک ماه دیگر (نمونهٔ آزمایشی)' });
