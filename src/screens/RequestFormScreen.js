@@ -51,7 +51,7 @@ export default function RequestFormScreen({ business, vehicles, onBack, onSubmit
         ))}
       </View>
 
-      <Button title={submitting ? "در حال ثبت..." : "ارسال درخواست"} disabled={submitting || !vehicle.trim() || !desc.trim()} onPress={() => onSubmit({ vehicle, desc, photo, time })} />
+      <Button title={submitting ? "در حال ثبت..." : "ارسال درخواست"} disabled={submitting || !vehicle.trim() || !desc.trim()} onPress={() => onSubmit({ vehicle, vehicleId: vehicles.find((item) => item.name === vehicle)?.id || null, desc, photo, time })} />
     </View>
   );
 }
