@@ -111,7 +111,8 @@ export default function RequestPage() {
             </div>
           ) : result.offers.length === 0 ? (
             <div className="empty">
-              درخواست شما ثبت شد؛ پیشنهادهای قیمت کسب‌وکارها پس از ثبتشان اینجا نمایش داده می‌شود.
+              <p>درخواست شما ثبت شد؛ هنوز پیشنهادی برای این درخواست ثبت نشده است.</p>
+              {result.requestId && <p className="tiny-note">کد پیگیری: <b dir="ltr">{result.requestId}</b></p>}
             </div>
           ) : (
             <div className="panel">
