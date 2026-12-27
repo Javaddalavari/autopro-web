@@ -203,6 +203,7 @@ export default function Root() {
   const [userId, setUserId] = useState(null);
   const [role, setRole] = useState(null);
   const [roleWarning, setRoleWarning] = useState('');
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [tab, setTab] = useState('home');
   const [screen, setScreen] = useState('tabs');
@@ -319,6 +320,21 @@ export default function Root() {
   }, [role, userId]);
 
   useEffect(() => {
+    if (!isSupabaseConfigured || !userId) {
+      setIsAdmin(false);
+      return undefined;
+    }
+    let active = true;
+    supabase.rpc('is_admin')
+      .then(({ data, error }) => {
+        if (error) throw error;
+        if (active) setIsAdmin(data === true);
+      })
+      .catch(() => { if (active) setIsAdmin(false); });
+    return () => { active = false; };
+  }, [userId]);
+
+  useEffect(() => {
     if (!isSupabaseConfigured || !userId) return undefined;
     let active = true;
     fetchUserNotifications(userId)
@@ -337,6 +353,7 @@ export default function Root() {
     setRole(null);
     setPhone('');
     setUserId(null);
+    setIsAdmin(false);
     setRoleWarning('');
     setTab('home');
     setScreen('tabs');
@@ -716,7 +733,7 @@ export default function Root() {
     );
   } else if (screen === 'support') {
     body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={submitSupportTicket} tickets={supportRequests} />;
-  } else if (screen === 'admin') {
+  } else if (screen === 'admin' && isAdmin) {
     body = <AdminScreen requestsCount={requests.length} onBack={() => setScreen('tabs')} />;
   } else if (tab === 'roadside') {
     body = role === 'driver' ? <RoadsideDriverScreen /> : <RoadsideScreen />;
@@ -779,7 +796,7 @@ export default function Root() {
         subscription={subscription}
         onOpenSubscription={() => setScreen('subscription')}
         onOpenSupport={() => setScreen('support')}
-        onOpenAdmin={() => setScreen('admin')}
+        onOpenAdmin={isAdmin ? () => setScreen('admin') : undefined}
         onLogout={logout}
       />
     );
