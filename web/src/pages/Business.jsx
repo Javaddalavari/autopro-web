@@ -96,7 +96,9 @@ export default function Business({ id }) {
                   ))}
                 </tbody>
               </table>
-              <p className="tiny-note">* قیمت پایه است و قیمت نهایی پس از بررسی تکنسین و تأیید شما ثبت می‌شود.</p>
+              {Number(business.price || 0) > 0
+                ? <p className="tiny-note">قیمت پایهٔ ثبت‌شده: {toman(Number(business.price))} تومان؛ مبلغ نهایی باید پیش از انجام خدمت تأیید شود.</p>
+                : <p className="tiny-note">قیمت پایه‌ای برای این کسب‌وکار ثبت نشده است.</p>}
             </div>
           </section>
 
