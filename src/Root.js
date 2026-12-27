@@ -183,6 +183,35 @@ async function fetchUserNotifications(userId) {
   return (data || []).map((item) => ({ ...item, read: Boolean(item.read_at) }));
 }
 
+async function fetchAdminWorkspace() {
+  const [businessResult, profileResult, documentResult, subscriptionResult, listingResult, requestResult, ticketResult] = await Promise.all([
+    supabase.from('businesses').select('id, owner_id, business_type, name, city, verification_status, is_active, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('profiles').select('id, phone, full_name, account_type, city, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('business_documents').select('id, business_id, document_type, status, reviewer_note, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('subscriptions').select('id, business_id, plan_code, amount, currency, status, starts_at, ends_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('listings').select('id, business_id, title, listing_type, price, currency, stock_quantity, is_active').order('created_at', { ascending: false }).limit(100),
+    supabase.from('service_requests').select('id, driver_id, vehicle_label, city, description, status, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('support_tickets').select('id, user_id, category, message, status, created_at').order('created_at', { ascending: false }).limit(100),
+  ]);
+  for (const result of [businessResult, profileResult, documentResult, subscriptionResult, listingResult, requestResult, ticketResult]) {
+    if (result.error) throw result.error;
+  }
+  const profilesById = new Map((profileResult.data || []).map((profile) => [profile.id, profile]));
+  const businesses = (businessResult.data || []).map((business) => ({
+    ...business,
+    owner: profilesById.get(business.owner_id) || null,
+  }));
+  return {
+    businesses,
+    users: profileResult.data || [],
+    documents: documentResult.data || [],
+    subscriptions: subscriptionResult.data || [],
+    listings: listingResult.data || [],
+    requests: requestResult.data || [],
+    tickets: ticketResult.data || [],
+  };
+}
+
 async function fetchProfile(userId) {
   const { data, error } = await supabase
     .from('profiles')
@@ -204,6 +233,8 @@ export default function Root() {
   const [role, setRole] = useState(null);
   const [roleWarning, setRoleWarning] = useState('');
   const [isAdmin, setIsAdmin] = useState(false);
+  const [adminWorkspace, setAdminWorkspace] = useState(null);
+  const [adminBusy, setAdminBusy] = useState(false);
 
   const [tab, setTab] = useState('home');
   const [screen, setScreen] = useState('tabs');
@@ -344,6 +375,22 @@ export default function Root() {
       });
     return () => { active = false; };
   }, [userId]);
+
+  useEffect(() => {
+    if (!isAdmin || !userId) {
+      setAdminWorkspace(null);
+      return undefined;
+    }
+    let active = true;
+    setAdminBusy(true);
+    fetchAdminWorkspace()
+      .then((workspace) => { if (active) setAdminWorkspace(workspace); })
+      .catch((error) => {
+        if (active) Alert.alert('بارگذاری پنل مدیریت ناموفق بود', error?.message || 'دسترسی مدیر را بررسی کنید.');
+      })
+      .finally(() => { if (active) setAdminBusy(false); });
+    return () => { active = false; };
+  }, [isAdmin, userId]);
 
   const logout = async () => {
     if (isSupabaseConfigured) {
@@ -487,6 +534,38 @@ export default function Root() {
       if (error) throw error;
     }
     await refreshBusinessWorkspace();
+  };
+
+  const refreshAdminWorkspace = async () => {
+    if (!isAdmin) throw new Error('دسترسی مدیر تأیید نشده است.');
+    setAdminWorkspace(await fetchAdminWorkspace());
+  };
+
+  const reviewBusiness = async (businessId, decision) => {
+    if (!isAdmin) throw new Error('دسترسی مدیر تأیید نشده است.');
+    const verified = decision === 'approve';
+    const { error } = await supabase.from('businesses').update({
+      verification_status: verified ? 'verified' : 'rejected',
+      is_active: verified,
+      verified_at: verified ? new Date().toISOString() : null,
+      rejection_reason: verified ? null : 'مدارک یا اطلاعات نیازمند اصلاح است.',
+    }).eq('id', businessId);
+    if (error) throw error;
+    await refreshAdminWorkspace();
+  };
+
+  const reviewBusinessDocument = async (documentId, decision) => {
+    if (!isAdmin) throw new Error('دسترسی مدیر تأیید نشده است.');
+    const { data: userData, error: userError } = await supabase.auth.getUser();
+    if (userError || !userData.user) throw new Error('نشست مدیر معتبر نیست.');
+    const { error } = await supabase.from('business_documents').update({
+      status: decision === 'approve' ? 'approved' : 'rejected',
+      reviewer_note: decision === 'approve' ? null : 'مدرک نیازمند اصلاح است.',
+      reviewed_by: userData.user.id,
+      reviewed_at: new Date().toISOString(),
+    }).eq('id', documentId);
+    if (error) throw error;
+    await refreshAdminWorkspace();
   };
 
   const submitSupportTicket = async ({ cat, msg }) => {
@@ -734,7 +813,7 @@ export default function Root() {
   } else if (screen === 'support') {
     body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={submitSupportTicket} tickets={supportRequests} />;
   } else if (screen === 'admin' && isAdmin) {
-    body = <AdminScreen requestsCount={requests.length} onBack={() => setScreen('tabs')} />;
+    body = <AdminScreen workspace={adminWorkspace} loading={adminBusy} onRefresh={refreshAdminWorkspace} onReviewBusiness={reviewBusiness} onReviewDocument={reviewBusinessDocument} onBack={() => setScreen('tabs')} />;
   } else if (tab === 'roadside') {
     body = role === 'driver' ? <RoadsideDriverScreen /> : <RoadsideScreen />;
   } else if (tab === 'home') {
