@@ -146,6 +146,7 @@ async function fetchBusinessWorkspace(userId, role) {
 
   let orders = [];
   let serviceRequests = [];
+  let activeServiceRequests = [];
   if (role === 'parts') {
     const { data, error } = await supabase
       .from('product_orders')
@@ -168,8 +169,31 @@ async function fetchBusinessWorkspace(userId, role) {
       if (error) throw error;
       serviceRequests = data || [];
     }
+    const { data: bookings, error: bookingError } = await supabase
+      .from('bookings')
+      .select('request_id, status, scheduled_at')
+      .in('business_id', ids)
+      .in('status', ['accepted', 'scheduled', 'in_progress'])
+      .order('updated_at', { ascending: false })
+      .limit(50);
+    if (bookingError) throw bookingError;
+    const requestIds = (bookings || []).map((booking) => booking.request_id);
+    if (requestIds.length) {
+      const { data: assignedRequests, error: assignedError } = await supabase
+        .from('service_requests')
+        .select('id, vehicle_label, description, city, preferred_time, status, created_at')
+        .in('id', requestIds)
+        .order('created_at', { ascending: false });
+      if (assignedError) throw assignedError;
+      const bookingByRequest = new Map((bookings || []).map((booking) => [booking.request_id, booking]));
+      activeServiceRequests = (assignedRequests || []).map((request) => ({
+        ...request,
+        bookingStatus: bookingByRequest.get(request.id)?.status,
+        scheduledAt: bookingByRequest.get(request.id)?.scheduled_at,
+      }));
+    }
   }
-  return { businesses: ownedBusinesses, listings: listings || [], orders, serviceRequests };
+  return { businesses: ownedBusinesses, listings: listings || [], orders, serviceRequests, activeServiceRequests };
 }
 
 async function fetchUserNotifications(userId) {
@@ -254,6 +278,7 @@ export default function Root() {
   const [businesses, setBusinesses] = useState([]);
   const [businessOrders, setBusinessOrders] = useState([]);
   const [serviceRequests, setServiceRequests] = useState([]);
+  const [activeServiceRequests, setActiveServiceRequests] = useState([]);
   const [businessBusy, setBusinessBusy] = useState(false);
   const [supportRequests, setSupportRequests] = useState([]);
 
@@ -341,7 +366,8 @@ export default function Root() {
           genuine: item.authenticity_guaranteed,
         })));
         setBusinessOrders(workspace.orders);
-    setServiceRequests(workspace.serviceRequests || []);
+        setServiceRequests(workspace.serviceRequests || []);
+        setActiveServiceRequests(workspace.activeServiceRequests || []);
       })
       .catch((error) => {
         if (active) Alert.alert('بارگذاری پنل کسب‌وکار ناموفق بود', error?.message || 'دوباره تلاش کنید.');
@@ -489,6 +515,8 @@ export default function Root() {
       genuine: item.authenticity_guaranteed,
     })));
     setBusinessOrders(workspace.orders);
+    setServiceRequests(workspace.serviceRequests || []);
+    setActiveServiceRequests(workspace.activeServiceRequests || []);
   };
 
   const createBusinessProfile = async ({ name, city: businessCity, phone: businessPhone, description }) => {
@@ -611,6 +639,18 @@ export default function Root() {
     await refreshBusinessWorkspace();
   };
 
+  const completeProviderServiceRequest = async (requestId) => {
+    if (!userId || !isSupabaseConfigured || !['shop', 'mobile'].includes(role)) {
+      throw new Error('نشست معتبر تعمیرکار یافت نشد.');
+    }
+    const { data, error } = await supabase.rpc('provider_complete_service_request', {
+      p_request_id: requestId,
+    });
+    if (error) throw error;
+    if (data !== true) throw new Error('تکمیل درخواست تأیید نشد.');
+    await refreshBusinessWorkspace();
+  };
+
   const deleteBusinessListing = async (listingId) => {
     const business = businesses[0];
     if (!business) throw new Error('کسب‌وکار معتبری یافت نشد.');
@@ -695,10 +735,6 @@ export default function Root() {
     } catch (error) {
       Alert.alert('زمان‌بندی ناموفق بود', error?.message || 'دوباره تلاش کنید.');
     }
-  };
-
-  const completeRequest = (reqIndex) => {
-    setRequests((prev) => prev.map((r, i) => (i === reqIndex ? { ...r, status: 'انجام شد' } : r)));
   };
 
   const rateRequest = async (reqIndex, stars, comment) => {
@@ -846,7 +882,6 @@ export default function Root() {
         requests={requests}
         onAccept={acceptOffer}
         onSchedule={scheduleRequest}
-        onComplete={completeRequest}
         onRate={rateRequest}
         onOpenChat={(i) => { setSelectedRequestIndex(i); setScreen('chat'); }}
         onOpenInvoice={(r) => { setSelectedInvoiceReq(r); setScreen('invoice'); }}
@@ -869,12 +904,14 @@ export default function Root() {
         businesses={businesses}
         orders={businessOrders}
         serviceRequests={serviceRequests}
+        activeServiceRequests={activeServiceRequests}
         loading={businessBusy}
         onAdd={saveBusinessListing}
         onUpdate={saveBusinessListing}
         onDelete={deleteBusinessListing}
         onCreateBusiness={createBusinessProfile}
         onSubmitOffer={submitServiceOffer}
+        onCompleteServiceRequest={completeProviderServiceRequest}
         onOpenSubscription={() => setScreen('subscription')}
       />
     );
