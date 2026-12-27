@@ -52,8 +52,8 @@ const statusLabel = (status) => ({
 }[status] || status || 'نامشخص');
 
 export default function BusinessScreen({
-  role, subscription, listings, businesses = [], orders = [], loading = false,
-  onAdd, onUpdate, onDelete, onCreateBusiness, onOpenSubscription,
+  role, subscription, listings, businesses = [], orders = [], serviceRequests = [], loading = false,
+  onAdd, onUpdate, onDelete, onCreateBusiness, onSubmitOffer, onOpenSubscription,
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
