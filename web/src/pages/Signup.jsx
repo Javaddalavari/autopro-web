@@ -24,7 +24,7 @@ export default function Signup() {
           <span className="badge">برای تعمیرگاه، تعمیرکار سیار و فروشنده‌ی قطعات</span>
           <h1 style={{ fontSize: 34 }}>کسب‌وکار خود را به <em>همراه مکانیک</em> بیاورید</h1>
           <p style={{ maxWidth: 560, margin: '0 auto' }}>
-            درخواست‌های واقعی رانندگان شهر خود را دریافت کنید، پیشنهاد قیمت ثبت کنید و مشتریان بیشتری جذب کنید.
+            اطلاعات پایهٔ کسب‌وکار خود را ثبت کنید. بارگذاری مدارک، پنل پیشنهاد قیمت و امکانات اشتراک در مراحل بعدی تکمیل می‌شوند.
           </p>
           <div className="perks">
             <div className="perk"><b>📥 درخواست نامحدود</b><span>درخواست‌های سرویس رانندگان شهر شما، بدون محدودیت.</span></div>
@@ -64,7 +64,7 @@ export default function Signup() {
       <section id="form" style={{ paddingBottom: 30 }}>
         <div className="wrap">
           <h2 className="center-title">فرم <em>ثبت‌نام</em></h2>
-          <p className="page-sub">اطلاعات کسب‌وکار را وارد کنید؛ تیم ما مدارک را حداکثر ۲ روز کاری بررسی می‌کند.</p>
+          <p className="page-sub">اطلاعات کسب‌وکار را وارد کنید؛ پس از تکمیل فرایند بارگذاری مدارک و بررسی، زمان‌بندی اعلام خواهد شد.</p>
           <div className="form-card">
             <div className="steps">
               {planSteps.map((s, i) => (
@@ -122,15 +122,15 @@ export default function Signup() {
               <label>آدرس</label>
               <input name="addr" placeholder="خیابان، پلاک" />
               <label>بارگذاری مدارک (جواز کسب و شناسه ملی)</label>
-              <div className="docs">📄 عکس مدارک را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
+              <p className="tiny-note">بارگذاری مدارک هنوز فعال نیست؛ لطفاً مدارک هویتی یا اطلاعات حساس را در این فرم وارد نکنید.</p>
               {error && <p className="form-error" role="alert">{error}</p>}
               <button className="submit" type="submit" disabled={submitting || loading}>
                 {submitting
                   ? (loading ? 'در حال بررسی ورود…' : 'در حال ارسال…')
                   : submitted === null
-                    ? (needsLogin ? 'برای ثبت کسب‌وکار وارد شوید' : `ارسال برای بررسی (${plans.find((p) => p.id === selectedPlan).name})`)
+                    ? (needsLogin ? 'برای ثبت کسب‌وکار وارد شوید' : `ثبت اطلاعات اولیه`)
                     : submitted
-                      ? 'ارسال شد — نتیجه‌ی بررسی پیامک می‌شود ✓'
+                      ? 'اطلاعات اولیه ثبت شد؛ بررسی مدارک هنوز در این نسخه فعال نیست.'
                       : 'ارسال ناموفق بود — دوباره تلاش کنید'}
               </button>
               <div className="note">پس از تأیید مدارک، پلن اشتراک فعال می‌شود.</div>
