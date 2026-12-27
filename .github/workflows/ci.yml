@@ -47,3 +47,4 @@ jobs:
           deno check supabase/functions/accept-business-invitation/index.ts
           deno check supabase/functions/create-business-invitation/index.ts
           deno check supabase/functions/assign-roadside-request/index.ts
+          deno check supabase/functions/update-roadside-assignment/index.ts
