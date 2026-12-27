@@ -57,14 +57,13 @@ export default function Home() {
     <>
       <div className="hero">
         <div className="wrap">
-          <span className="badge">پلتفرم خدمات خودرو — تأیید مدارک کسب‌وکارها</span>
+          <span className="badge">پلتفرم خدمات خودرو — پیش‌نمایش نسخهٔ وب</span>
           <h1>
-            خدمات خودرو با <em>قیمت شفاف</em>
+            خدمات خودرو را <em>شفاف‌تر</em>
             <br />و نوبت قطعی، بدون معطلی
           </h1>
           <p>
-            درخواست بدهید، پیشنهاد قیمت چند تعمیرگاه و تعمیرکار سیار را مقایسه کنید و بهترین را انتخاب کنید.
-            فاکتور دیجیتال و سوابق سرویس خودرو همیشه در دسترس است.
+            کسب‌وکارهای ثبت‌شده را بر اساس شهر و تخصص جست‌وجو کنید و درخواست سرویس خود را ثبت کنید. دریافت پیشنهاد قیمت، رزرو و فاکتور دیجیتال در مراحل بعدی تکمیل می‌شود.
           </p>
           <div className="search">
             <select value={city} onChange={(e) => setCity(e.target.value)}>
@@ -92,10 +91,10 @@ export default function Home() {
             ))}
           </div>
           <div className="stats">
-            <div className="stat"><b>+۱٬۲۰۰</b><span>کسب‌وکار تأییدشده</span></div>
-            <div className="stat"><b>+۸٬۵۰۰</b><span>درخواست موفق</span></div>
-            <div className="stat"><b>۵ شهر</b><span>در حال خدمات</span></div>
-            <div className="stat"><b>۲۴ ساعته</b><span>خدمات سیار</span></div>
+            <div className="stat"><b>{allBusinesses.length.toLocaleString('fa-IR')}</b><span>رکورد کسب‌وکار در فهرست</span></div>
+            <div className="stat"><b>{list.length.toLocaleString('fa-IR')}</b><span>نتیجه در شهر انتخابی</span></div>
+            <div className="stat"><b>{cities.length.toLocaleString('fa-IR')}</b><span>شهر در فهرست انتخاب</span></div>
+            <div className="stat"><b>نسخهٔ اولیه</b><span>وضعیت محصول</span></div>
           </div>
         </div>
       </div>
