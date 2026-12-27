@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { typeLabel } from '../../../data.js';
-import { dispatchRoadsideRequest, getBusinessWorkspace, submitBusinessOffer, updateRoadsideAssignmentStatus } from '../lib/api.js';
+import { dispatchRoadsideRequest, getBusinessWorkspace, submitBusinessOffer, updateRoadsideAssignmentStatus, updateProductOrderFulfillment } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
@@ -24,6 +24,7 @@ export default function BusinessDashboard() {
   const [notice, setNotice] = useState('');
   const [prices, setPrices] = useState({});
   const [etas, setEtas] = useState({});
+  const [shippingDetails, setShippingDetails] = useState({});
 
   const load = useCallback(async (businessId = selectedBusinessId || null) => {
     setBusy(true);
@@ -62,6 +63,17 @@ export default function BusinessDashboard() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const runOrderAction = async ({ orderId, status, carrier = '', trackingCode = '' }) => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await updateProductOrderFulfillment({ orderId, status, carrier, trackingCode });
+      setNotice('وضعیت سفارش با موفقیت به‌روزرسانی شد.');
+      await load(workspace?.business?.id);
+    } catch (err) {
+      setError(err?.message || 'به‌روزرسانی سفارش انجام نشد.');
+    } finally { setBusy(false); }
   };
 
   const roadsideNextStep = {
@@ -177,7 +189,32 @@ export default function BusinessDashboard() {
               <p>{toman(Number(item.price))} {item.currency === 'IRR' ? 'ریال' : 'تومان'} · موجودی: {item.stock_quantity ?? 'نامحدود'}</p>
             </article>
           ))}
-          <p className="tiny-note">ثبت، ویرایش و مدیریت سفارش‌ها به‌عنوان مرحله بعدی این پنل اضافه می‌شود؛ قیمت و موجودی سفارش‌ها فقط سمت سرور نهایی می‌شود.</p>
+          <h2 style={{ marginTop: 28 }}>سفارش‌های <em>دریافتی</em></h2>
+          {(workspace.orders || []).length === 0 ? <div className="empty">هنوز سفارشی برای این فروشگاه ثبت نشده است.</div> : workspace.orders.map((order) => {
+            const shipment = order.product_shipments?.[0] || null;
+            const details = shippingDetails[order.id] || { carrier: '', trackingCode: '' };
+            const labels = { pending_payment: 'در انتظار پرداخت', paid: 'پرداخت‌شده', processing: 'در حال آماده‌سازی', shipped: 'ارسال‌شده', delivered: 'تحویل‌شده', cancelled: 'لغوشده', refunded: 'مستردشده' };
+            return (
+              <article className="panel" key={order.id} style={{ marginBottom: 14 }}>
+                <div className="top"><b dir="ltr">{order.id.slice(0, 8)}</b><span className="tag wait">{labels[order.status] || order.status}</span></div>
+                <p><b>مبلغ:</b> {toman(Number(order.total))} {order.currency === 'IRR' ? 'ریال' : 'تومان'} · {order.shipping_city}</p>
+                <p><b>تحویل‌گیرنده:</b> {order.recipient_name} · <span dir="ltr">{order.recipient_phone}</span></p>
+                <p><b>نشانی:</b> {order.shipping_address}</p>
+                {(order.product_order_items || []).map((item, index) => <p key={index} className="tiny-note">{item.listing_title} × {item.quantity} — {toman(Number(item.line_total))} {order.currency === 'IRR' ? 'ریال' : 'تومان'}</p>)}
+                {order.status === 'paid' && <button className="submit" type="button" disabled={busy} onClick={() => runOrderAction({ orderId: order.id, status: 'processing' })}>شروع آماده‌سازی سفارش</button>}
+                {order.status === 'processing' && shipment?.status !== 'packed' && <button className="submit" type="button" disabled={busy} onClick={() => runOrderAction({ orderId: order.id, status: 'packed' })}>تأیید بسته‌بندی</button>}
+                {order.status === 'processing' && shipment?.status === 'packed' && <>
+                  <div className="two">
+                    <div><label htmlFor={'carrier-' + order.id}>شرکت حمل‌ونقل</label><input id={'carrier-' + order.id} value={details.carrier} onChange={(e) => setShippingDetails((old) => ({ ...old, [order.id]: { ...details, carrier: e.target.value } }))} placeholder="مثلاً پست یا تیپاکس" /></div>
+                    <div><label htmlFor={'tracking-' + order.id}>کد رهگیری</label><input id={'tracking-' + order.id} value={details.trackingCode} onChange={(e) => setShippingDetails((old) => ({ ...old, [order.id]: { ...details, trackingCode: e.target.value } }))} /></div>
+                  </div>
+                  <button className="submit" type="button" disabled={busy || !details.carrier.trim() || !details.trackingCode.trim()} onClick={() => runOrderAction({ orderId: order.id, status: 'shipped', carrier: details.carrier, trackingCode: details.trackingCode })}>ثبت ارسال و کد رهگیری</button>
+                </>}
+                {order.status === 'shipped' && <><p className="tiny-note">حمل: {shipment?.carrier || '—'} · کد رهگیری: <b dir="ltr">{shipment?.tracking_code || '—'}</b></p><button className="submit" type="button" disabled={busy} onClick={() => runOrderAction({ orderId: order.id, status: 'delivered' })}>تأیید تحویل سفارش</button></>}
+                {order.status === 'delivered' && <p className="tiny-note">این سفارش تحویل‌شده ثبت شده است.</p>}
+              </article>
+            );
+          })}
         </section>
       )}
 
