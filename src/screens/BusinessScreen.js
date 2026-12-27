@@ -123,8 +123,8 @@ const statusLabel = (status) => ({
 }[status] || status || 'نامشخص');
 
 export default function BusinessScreen({
-  role, subscription, listings, businesses = [], orders = [], serviceRequests = [], loading = false,
-  onAdd, onUpdate, onDelete, onCreateBusiness, onSubmitOffer, onUpdateOrder, onOpenSubscription,
+  role, subscription, listings, businesses = [], orders = [], serviceRequests = [], activeServiceRequests = [], loading = false,
+  onAdd, onUpdate, onDelete, onCreateBusiness, onSubmitOffer, onCompleteServiceRequest, onUpdateOrder, onOpenSubscription,
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -262,6 +262,34 @@ export default function BusinessScreen({
       </AppText>
       {!parts ? (
         <View>
+          <AppText bold style={{ marginTop: 8, marginBottom: 8 }}>درخواست‌های در حال اجرا</AppText>
+          {activeServiceRequests.length === 0 ? (
+            <AppText style={{ color: colors.muted, marginBottom: 10 }}>درخواست پذیرفته‌شده‌ای برای این کسب‌وکار وجود ندارد.</AppText>
+          ) : activeServiceRequests.map((request) => (
+            <Card key={request.id}>
+              <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' }}>
+                <AppText bold>{request.vehicle_label}</AppText>
+                <Tag>{({ accepted: 'پذیرفته‌شده', scheduled: 'زمان‌بندی‌شده', in_progress: 'در حال انجام' })[request.bookingStatus] || request.bookingStatus}</Tag>
+              </View>
+              <AppText style={{ color: colors.muted, marginTop: 6 }}>{request.city} — {request.preferred_time || 'زمان دلخواه ثبت نشده'}</AppText>
+              <AppText style={{ marginTop: 8, lineHeight: 22 }}>{request.description}</AppText>
+              <Button title="ثبت اتمام خدمت" variant="ghost" style={{ marginTop: 10 }} onPress={() => Alert.alert(
+                'تأیید اتمام خدمت',
+                'آیا خدمت این درخواست واقعاً انجام شده است؟',
+                [
+                  { text: 'بازگشت', style: 'cancel' },
+                  { text: 'تأیید و تکمیل', onPress: async () => {
+                    try {
+                      await onCompleteServiceRequest(request.id);
+                      Alert.alert('ثبت شد', 'وضعیت درخواست به انجام‌شده تغییر کرد.');
+                    } catch (error) {
+                      Alert.alert('تکمیل ناموفق بود', error?.message || 'دسترسی و وضعیت درخواست را بررسی کنید.');
+                    }
+                  } },
+                ],
+              )} />
+            </Card>
+          ))}
           <AppText bold style={{ marginTop: 8, marginBottom: 8 }}>درخواست‌های جدید شهر شما</AppText>
           {business?.verification_status !== 'verified' || !business?.is_active ? (
             <AppText style={{ color: colors.muted, marginBottom: 10 }}>پس از تأیید کسب‌وکار، درخواست‌های شهر در این بخش نمایش داده می‌شوند.</AppText>
