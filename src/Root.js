@@ -213,7 +213,7 @@ export default function Root() {
   const [businessOrders, setBusinessOrders] = useState([]);
   const [serviceRequests, setServiceRequests] = useState([]);
   const [businessBusy, setBusinessBusy] = useState(false);
-  const [, setSupportRequests] = useState([]);
+  const [supportRequests, setSupportRequests] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -451,6 +451,18 @@ export default function Root() {
     await refreshBusinessWorkspace();
   };
 
+  const submitSupportTicket = async ({ cat, msg }) => {
+    if (!userId || !isSupabaseConfigured) throw new Error('برای ارسال درخواست پشتیبانی باید وارد حساب شوید.');
+    const { data, error } = await supabase
+      .from('support_tickets')
+      .insert({ user_id: userId, category: cat, message: msg.trim() })
+      .select('id, category, message, status, created_at')
+      .single();
+    if (error) throw error;
+    setSupportRequests((current) => [data, ...current]);
+    return data;
+  };
+
   const submitServiceOffer = async ({ requestId, amount, description }) => {
     const business = businesses[0];
     if (!userId || !business || !['shop', 'mobile'].includes(role)) {
@@ -671,7 +683,7 @@ export default function Root() {
       />
     );
   } else if (screen === 'support') {
-    body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={(item) => setSupportRequests((prev) => [...prev, item])} />;
+    body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={submitSupportTicket} tickets={supportRequests} />;
   } else if (screen === 'admin') {
     body = <AdminScreen requestsCount={requests.length} onBack={() => setScreen('tabs')} />;
   } else if (tab === 'roadside') {
