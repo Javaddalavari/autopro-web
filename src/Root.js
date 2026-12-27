@@ -170,6 +170,7 @@ export default function Root() {
   const saveRole = async (r) => {
     if (!isSupabaseConfigured) {
       setRole(r);
+      setTab(r === 'roadside' ? 'roadside' : 'home');
       setStage('app');
       return;
     }
