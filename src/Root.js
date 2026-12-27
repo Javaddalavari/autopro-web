@@ -22,6 +22,7 @@ import BusinessScreen from './screens/BusinessScreen';
 import SupportScreen from './screens/SupportScreen';
 import AdminScreen from './screens/AdminScreen';
 import RoadsideScreen from './screens/RoadsideScreen';
+import RoadsideDriverScreen from './screens/RoadsideDriverScreen';
 
 async function fetchProfile(userId) {
   const { data, error } = await supabase
@@ -310,7 +311,7 @@ export default function Root() {
   } else if (screen === 'admin') {
     body = <AdminScreen requestsCount={requests.length} onBack={() => setScreen('tabs')} />;
   } else if (tab === 'roadside') {
-    body = <RoadsideScreen />;
+    body = role === 'driver' ? <RoadsideDriverScreen /> : <RoadsideScreen />;
   } else if (tab === 'home') {
     body = (
       <HomeScreen
@@ -370,7 +371,7 @@ export default function Root() {
 
   const showTabBar = stage === 'app' && screen === 'tabs';
   const tabs = role === 'driver'
-    ? ['home', 'requests', 'vehicles', 'profile']
+    ? ['home', 'roadside', 'requests', 'vehicles', 'profile']
     : role === 'roadside'
       ? ['roadside', 'profile']
       : ['home', 'business', 'requests', 'profile'];
