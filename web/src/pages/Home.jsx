@@ -9,6 +9,7 @@ const typeFilters = [
   { key: 'shop', label: 'تعمیرگاه' },
   { key: 'mobile', label: 'تعمیرکار سیار' },
   { key: 'parts', label: 'قطعه' },
+  { key: 'roadside', label: 'امداد خودرو' },
 ];
 
 export default function Home() {
