@@ -17,7 +17,7 @@ const statusLabel = (status) => ({
 
 export default function BusinessScreen({
   role, subscription, listings, businesses = [], orders = [], loading = false,
-  onAdd, onUpdate, onDelete, onOpenSubscription,
+  onAdd, onUpdate, onDelete, onCreateBusiness, onOpenSubscription,
 }) {
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
@@ -27,6 +27,7 @@ export default function BusinessScreen({
   const [genuine, setGenuine] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
+  const [businessName, setBusinessName] = useState('');\n  const [businessCity, setBusinessCity] = useState('');\n  const [businessPhone, setBusinessPhone] = useState('');\n  const [businessDescription, setBusinessDescription] = useState('');\n  const [creatingBusiness, setCreatingBusiness] = useState(false);
 
   const parts = isParts(role);
   const itemLabel = parts ? 'قطعه' : 'خدمت';
@@ -95,10 +96,28 @@ export default function BusinessScreen({
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>پنل کسب‌وکار</AppText>
       {!business ? (
         <Card>
-          <AppText bold>کسب‌وکاری برای این حساب ثبت نشده است.</AppText>
-          <AppText style={{ color: colors.muted, marginTop: 6, lineHeight: 22 }}>
-            ابتدا باید اطلاعات کسب‌وکار با همین نقش در سامانه ثبت شود. تا آن زمان امکان ثبت کالا یا خدمت وجود ندارد.
+          <AppText bold>ثبت کسب‌وکار</AppText>
+          <AppText style={{ color: colors.muted, marginTop: 6, marginBottom: 10, lineHeight: 22 }}>
+            اطلاعات کسب‌وکار را ثبت کنید. پس از بررسی مدیریت، امکان نمایش عمومی کالاها و خدمات فعال می‌شود.
           </AppText>
+          <TextInput value={businessName} onChangeText={setBusinessName} placeholder="نام کسب‌وکار" placeholderTextColor={colors.muted} style={s.input} />
+          <TextInput value={businessCity} onChangeText={setBusinessCity} placeholder="شهر" placeholderTextColor={colors.muted} style={s.input} />
+          <TextInput value={businessPhone} onChangeText={setBusinessPhone} placeholder="شماره تماس (اختیاری)" placeholderTextColor={colors.muted} keyboardType="phone-pad" style={s.input} />
+          <TextInput value={businessDescription} onChangeText={setBusinessDescription} placeholder="توضیحات (اختیاری)" placeholderTextColor={colors.muted} multiline style={[s.input, { minHeight: 70 }]} />
+          <Button title={creatingBusiness ? 'در حال ثبت...' : 'ثبت برای بررسی مدیریت'} disabled={creatingBusiness} onPress={async () => {
+            if (!businessName.trim() || !businessCity.trim()) {
+              Alert.alert('اطلاعات ناقص', 'نام کسب‌وکار و شهر را وارد کنید.');
+              return;
+            }
+            setCreatingBusiness(true);
+            try {
+              await onCreateBusiness({ name: businessName, city: businessCity, phone: businessPhone, description: businessDescription });
+              setBusinessName(''); setBusinessCity(''); setBusinessPhone(''); setBusinessDescription('');
+              Alert.alert('ثبت شد', 'درخواست ثبت کسب‌وکار برای بررسی ارسال شد.');
+            } catch (error) {
+              Alert.alert('ثبت ناموفق بود', error?.message || 'اطلاعات را بررسی و دوباره تلاش کنید.');
+            } finally { setCreatingBusiness(false); }
+          }} />
         </Card>
       ) : (
         <Card>
