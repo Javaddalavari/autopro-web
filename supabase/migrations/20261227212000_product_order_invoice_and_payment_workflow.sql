@@ -121,8 +121,13 @@ GRANT EXECUTE ON FUNCTION public.prepare_product_order_payment(uuid,uuid) TO ser
 CREATE OR REPLACE FUNCTION public.allocate_verified_payment(p_payment_transaction_id uuid)
 RETURNS boolean LANGUAGE plpgsql SECURITY DEFINER SET search_path = ''
 AS $$
-DECLARE v_payment public.payment_transactions%rowtype; v_invoice public.invoices%rowtype;
-  v_service_type text; v_rate integer; v_fee numeric(20,2); v_provider_net numeric(20,2);
+DECLARE
+  v_payment public.payment_transactions%rowtype;
+  v_invoice public.invoices%rowtype;
+  v_service_type text;
+  v_rate integer;
+  v_fee numeric(20,2);
+  v_provider_net numeric(20,2);
 BEGIN
   SELECT * INTO v_payment FROM public.payment_transactions WHERE id=p_payment_transaction_id FOR UPDATE;
   IF NOT FOUND THEN RAISE EXCEPTION 'payment_not_found'; END IF;
@@ -134,13 +139,17 @@ BEGIN
   ELSIF v_invoice.roadside_request_id IS NOT NULL THEN v_service_type:='roadside_marketplace';
   ELSE v_service_type:='repair_marketplace'; END IF;
   SELECT s.rate_bps INTO v_rate FROM public.platform_commission_settings s
-  WHERE s.service_type=v_service_type AND s.currency=v_payment.currency AND s.is_active=true AND s.effective_from<=now()
+  WHERE s.service_type=v_service_type AND s.currency=v_payment.currency
+    AND s.is_active=true AND s.effective_from<=v_invoice.created_at
   ORDER BY s.effective_from DESC LIMIT 1;
   IF v_rate IS NULL THEN
-    UPDATE public.payment_transactions SET allocation_status='pending_policy',updated_at=now() WHERE id=p_payment_transaction_id;
+    UPDATE public.payment_transactions SET allocation_status='pending_policy',updated_at=now()
+    WHERE id=p_payment_transaction_id;
     RETURN false;
   END IF;
-  v_fee:=round(v_payment.amount*v_rate/10000.0,2); v_provider_net:=v_payment.amount-v_fee;
+  v_fee:=v_invoice.platform_fee;
+  IF v_fee<0 OR v_fee>v_payment.amount THEN RAISE EXCEPTION 'invalid_invoice_commission_snapshot'; END IF;
+  v_provider_net:=v_payment.amount-v_fee;
   INSERT INTO public.financial_ledger(payment_transaction_id,invoice_id,business_id,entry_type,direction,amount,currency)
   VALUES(v_payment.id,v_payment.invoice_id,v_invoice.business_id,'gross_collection','debit',v_payment.amount,v_payment.currency)
   ON CONFLICT(payment_transaction_id,entry_type) DO NOTHING;
