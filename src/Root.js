@@ -343,6 +343,24 @@ export default function Root() {
     setBusinessOrders(workspace.orders);
   };
 
+  const createBusinessProfile = async ({ name, city: businessCity, phone: businessPhone, description }) => {
+    if (!userId || !isSupabaseConfigured || !['parts', 'shop', 'mobile'].includes(role)) {
+      throw new Error('نشست معتبر یا نقش کسب‌وکار یافت نشد.');
+    }
+    const { error } = await supabase.from('businesses').insert({
+      owner_id: userId,
+      business_type: role,
+      name: name.trim(),
+      city: businessCity.trim(),
+      phone: businessPhone.trim() || null,
+      description: description.trim() || null,
+      verification_status: 'pending',
+      is_active: false,
+    });
+    if (error) throw error;
+    await refreshBusinessWorkspace();
+  };
+
   const saveBusinessListing = async (item) => {
     if (!userId || !isSupabaseConfigured || !businesses.length) {
       throw new Error('ابتدا باید کسب‌وکار شما در سامانه ثبت شده باشد.');
