@@ -5,11 +5,15 @@ import RequestPage from './pages/Request.jsx';
 import Signup from './pages/Signup.jsx';
 import Login from './pages/Login.jsx';
 import BusinessDashboard from './pages/BusinessDashboard.jsx';
+import DriverDashboard from './pages/DriverDashboard.jsx';
 import { useHashRoute } from './router.js';
 
 export default function App() {
   const path = useHashRoute();
 
+  if (path.startsWith('/driver-dashboard')) {
+    return <Layout><DriverDashboard /></Layout>;
+  }
   if (path.startsWith('/business-dashboard')) {
     return <Layout><BusinessDashboard /></Layout>;
   }
