@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { typeLabel } from '../../../data.js';
-import { getBusinessWorkspace, submitBusinessOffer } from '../lib/api.js';
+import { dispatchRoadsideRequest, getBusinessWorkspace, submitBusinessOffer, updateRoadsideAssignmentStatus } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
@@ -42,6 +42,45 @@ export default function BusinessDashboard() {
   useEffect(() => {
     if (!loading && authenticated && isSupabaseConfigured) load();
   }, [loading, authenticated, load]);
+
+  const runRoadsideAction = async ({ requestId, assignmentId, nextStatus }) => {
+    if (!workspace?.business) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      if (requestId) {
+        await dispatchRoadsideRequest({ businessId: workspace.business.id, requestId });
+        setNotice('درخواست امداد به این مرکز تخصیص داده شد.');
+      } else {
+        await updateRoadsideAssignmentStatus({ assignmentId, nextStatus });
+        setNotice('وضعیت مأموریت به‌روزرسانی شد.');
+      }
+      await load(workspace.business.id);
+    } catch (err) {
+      setError(err?.message || 'عملیات امداد انجام نشد.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const roadsideNextStep = {
+    assigned: { status: 'accepted', label: 'پذیرش مأموریت' },
+    accepted: { status: 'en_route', label: 'حرکت به‌سمت مشتری' },
+    en_route: { status: 'arrived', label: 'رسیدن به محل' },
+    arrived: { status: 'in_progress', label: 'شروع عملیات' },
+    in_progress: { status: 'completed', label: 'اتمام مأموریت' },
+  };
+  const roadsideStatusLabels = {
+    assigned: 'تخصیص‌یافته',
+    accepted: 'پذیرفته‌شده',
+    en_route: 'در مسیر',
+    arrived: 'رسیده به محل',
+    in_progress: 'در حال انجام',
+    completed: 'تکمیل‌شده',
+    declined: 'ردشده',
+    cancelled: 'لغوشده',
+  };
 
   const sendOffer = async (requestId) => {
     if (!workspace?.business || workspace.business.memberRole !== 'owner') return;
@@ -144,15 +183,34 @@ export default function BusinessDashboard() {
 
       {isVerified && business.type === 'roadside' && (
         <section>
-          <h2>درخواست‌های امداد <em>شهر شما</em></h2>
-          {workspace.roadsideRequests.length === 0 ? <div className="empty">درخواست امداد بازی در شهر شما وجود ندارد.</div> : workspace.roadsideRequests.map((request) => (
+          <h2>درخواست‌های امداد <em>آماده تخصیص</em></h2>
+          {workspace.roadsideRequests.length === 0 ? <div className="empty">درخواست امداد بازی برای تخصیص وجود ندارد.</div> : workspace.roadsideRequests.map((request) => (
             <article className="panel" key={request.id} style={{ marginBottom: 12 }}>
               <div className="top"><b>{request.vehicle_label}</b><span className="tag wait">{request.priority === 'urgent' ? 'فوری' : 'عادی'}</span></div>
               <p>{request.city} · {request.service_type}</p>
               <p>{request.description || 'توضیحی ثبت نشده است.'}</p>
-              <p className="tiny-note">محل دقیق مشتری تا تخصیص مجاز، در این فهرست نمایش داده نمی‌شود.</p>
+              <button className="submit" type="button" disabled={busy} onClick={() => runRoadsideAction({ requestId: request.id })}>تخصیص به مرکز امداد</button>
             </article>
           ))}
+          <h2>مأموریت‌های <em>مرکز</em></h2>
+          {(workspace.roadsideAssignments || []).length === 0 ? <div className="empty">هنوز مأموریتی به این مرکز تخصیص داده نشده است.</div> : workspace.roadsideAssignments.map((assignment) => {
+            const next = roadsideNextStep[assignment.status];
+            return (
+              <article className="panel" key={assignment.id} style={{ marginBottom: 12 }}>
+                <div className="top">
+                  <b>{assignment.request?.vehicle_label || 'درخواست امداد'}</b>
+                  <span className="tag wait">{roadsideStatusLabels[assignment.status] || assignment.status}</span>
+                </div>
+                <p>{assignment.request?.city || business.city} · {assignment.request?.service_type || 'نوع خدمت نامشخص'}</p>
+                <p>{assignment.request?.description || 'توضیحی ثبت نشده است.'}</p>
+                {next && <button className="submit" type="button" disabled={busy} onClick={() => runRoadsideAction({ assignmentId: assignment.id, nextStatus: next.status })}>{next.label}</button>}
+                {assignment.status === 'assigned' && (
+                  <button className="btn btn-ghost" type="button" disabled={busy} onClick={() => runRoadsideAction({ assignmentId: assignment.id, nextStatus: 'declined' })}>رد مأموریت</button>
+                )}
+              </article>
+            );
+          })}
+          <p className="tiny-note">اطلاعات محل دقیق مشتری فقط پس از تخصیص و از مسیرهای مجاز دسترسی قابل دریافت است.</p>
         </section>
       )}
       <p className="tiny-note">تمام عملیات حساس باید از مسیرهای مجاز سرور و سیاست‌های RLS عبور کنند؛ نمایش این پنل به‌تنهایی مجوز انجام عملیات نیست.</p>
