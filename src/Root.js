@@ -147,7 +147,10 @@ export default function Root() {
   const [lowData, setLowData] = useState(false);
   const [notifications, setNotifications] = useState(sampleNotifications());
   const [subscription, setSubscription] = useState(null);
-  const [listings, setListings] = useState([]);\n  const [businesses, setBusinesses] = useState([]);\n  const [businessOrders, setBusinessOrders] = useState([]);\n  const [businessBusy, setBusinessBusy] = useState(false);
+  const [listings, setListings] = useState([]);
+  const [businesses, setBusinesses] = useState([]);
+  const [businessOrders, setBusinessOrders] = useState([]);
+  const [businessBusy, setBusinessBusy] = useState(false);
   const [, setSupportRequests] = useState([]);
 
   useEffect(() => {
