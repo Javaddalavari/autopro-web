@@ -32,7 +32,7 @@ const SERVICE_LABELS = {
   other: 'سایر خدمات',
 };
 
-export default function RoadsideScreen() {
+export default function RoadsideScreen({ allowRegistration = true }) {
   const [business, setBusiness] = useState(null);
   const [currentUserId, setCurrentUserId] = useState(null);
   const [canManageFleet, setCanManageFleet] = useState(false);
@@ -317,7 +317,7 @@ export default function RoadsideScreen() {
         </Card>
       )}
 
-      {!business ? (
+      {!business ? (allowRegistration ? (
         <Card>
           <AppText bold style={s.sectionTitle}>ثبت کسب‌وکار امداد خودرو</AppText>
           <AppText style={s.help}>پس از ثبت، مدارک کسب‌وکار باید توسط مدیریت بررسی و تأیید شود.</AppText>
@@ -328,6 +328,8 @@ export default function RoadsideScreen() {
           <Button title={saving ? 'در حال ثبت...' : 'ثبت کسب‌وکار'} disabled={saving} onPress={createBusiness} />
         </Card>
       ) : (
+        <Card><AppText style={s.empty}>این حساب هنوز عضو هیچ کسب‌وکار امداد خودروی فعالی نیست.</AppText></Card>
+      )) : (
         <>
           <Card>
             <View style={s.row}>
@@ -498,4 +500,5 @@ const s = StyleSheet.create({
   row: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   listItem: { flexDirection: 'row-reverse', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
   requestItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 3 },
+  wrap: { flexDirection: 'row-reverse', flexWrap: 'wrap', gap: 4 },
 });
