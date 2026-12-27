@@ -99,6 +99,7 @@ async function fetchBusinessWorkspace(userId, role) {
   if (listingError) throw listingError;
 
   let orders = [];
+  let serviceRequests = [];
   if (role === 'parts') {
     const { data, error } = await supabase
       .from('product_orders')
@@ -108,8 +109,21 @@ async function fetchBusinessWorkspace(userId, role) {
       .limit(50);
     if (error) throw error;
     orders = data || [];
+  } else {
+    const city = ownedBusinesses[0]?.city;
+    if (city) {
+      const { data, error } = await supabase
+        .from('service_requests')
+        .select('id, vehicle_label, description, city, preferred_time, created_at')
+        .eq('city', city)
+        .eq('status', 'open')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      serviceRequests = data || [];
+    }
   }
-  return { businesses: ownedBusinesses, listings: listings || [], orders };
+  return { businesses: ownedBusinesses, listings: listings || [], orders, serviceRequests };
 }
 
 async function fetchProfile(userId) {
@@ -150,6 +164,7 @@ export default function Root() {
   const [listings, setListings] = useState([]);
   const [businesses, setBusinesses] = useState([]);
   const [businessOrders, setBusinessOrders] = useState([]);
+  const [serviceRequests, setServiceRequests] = useState([]);
   const [businessBusy, setBusinessBusy] = useState(false);
   const [, setSupportRequests] = useState([]);
 
@@ -237,6 +252,7 @@ export default function Root() {
           genuine: item.authenticity_guaranteed,
         })));
         setBusinessOrders(workspace.orders);
+    setServiceRequests(workspace.serviceRequests || []);
       })
       .catch((error) => {
         if (active) Alert.alert('بارگذاری پنل کسب‌وکار ناموفق بود', error?.message || 'دوباره تلاش کنید.');
@@ -385,6 +401,24 @@ export default function Root() {
       const { error } = await supabase.from('listings').insert(payload);
       if (error) throw error;
     }
+    await refreshBusinessWorkspace();
+  };
+
+  const submitServiceOffer = async ({ requestId, amount, description }) => {
+    const business = businesses[0];
+    if (!userId || !business || !['shop', 'mobile'].includes(role)) {
+      throw new Error('کسب‌وکار تعمیراتی معتبر یافت نشد.');
+    }
+    const { error } = await supabase.from('offers').insert({
+      request_id: requestId,
+      business_id: business.id,
+      provider_id: userId,
+      amount: Number(amount),
+      currency: 'IRT',
+      description: description?.trim() || null,
+      status: 'submitted',
+    });
+    if (error) throw error;
     await refreshBusinessWorkspace();
   };
 
