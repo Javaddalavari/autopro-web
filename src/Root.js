@@ -95,7 +95,8 @@ export default function Root() {
 
   const [city, setCity] = useState('تهران');
   const [vehicles, setVehicles] = useState([{ name: 'پژو ۲۰۶', cls: 'light' }]);
-  const [requests, setRequests] = useState([]);\n  const [requestBusy, setRequestBusy] = useState(false);
+  const [requests, setRequests] = useState([]);
+  const [requestBusy, setRequestBusy] = useState(false);
   const [lowData, setLowData] = useState(false);
   const [notifications, setNotifications] = useState(sampleNotifications());
   const [subscription, setSubscription] = useState(null);
