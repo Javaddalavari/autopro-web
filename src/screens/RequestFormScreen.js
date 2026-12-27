@@ -5,7 +5,7 @@ import { AppText, Button, Chip } from '../ui';
 import { colors, font } from '../theme';
 import { timeSlots } from '../data';
 
-export default function RequestFormScreen({ business, vehicles, onBack, onSubmit }) {
+export default function RequestFormScreen({ business, vehicles, onBack, onSubmit, submitting = false }) {
   const [vehicle, setVehicle] = useState(vehicles[0]?.name || '');
   const [desc, setDesc] = useState('');
   const [photo, setPhoto] = useState(null);
@@ -51,7 +51,7 @@ export default function RequestFormScreen({ business, vehicles, onBack, onSubmit
         ))}
       </View>
 
-      <Button title="ارسال درخواست" onPress={() => onSubmit({ vehicle, desc, photo, time })} />
+      <Button title={submitting ? "در حال ثبت..." : "ارسال درخواست"} disabled={submitting || !vehicle.trim() || !desc.trim()} onPress={() => onSubmit({ vehicle, desc, photo, time })} />
     </View>
   );
 }
