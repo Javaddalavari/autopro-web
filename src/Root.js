@@ -285,7 +285,7 @@ export default function Root() {
     }
   };
 
-  const submitRequest = async ({ vehicle, desc, photo, time }) => {
+  const submitRequest = async ({ vehicle, vehicleId, desc, photo, time }) => {
     if (!isSupabaseConfigured || !userId || role !== 'driver') {
       Alert.alert('نیاز به ورود', 'برای ثبت درخواست باید با حساب راننده وارد شوید.');
       return;
@@ -298,6 +298,7 @@ export default function Root() {
     try {
       const { error } = await supabase.from('service_requests').insert({
         driver_id: userId,
+        vehicle_id: vehicleId || null,
         vehicle_label: vehicle.trim(),
         city,
         description: desc.trim(),
