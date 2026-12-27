@@ -75,7 +75,7 @@ begin
       from public.product_shipments
       where order_id = p_order_id
       for update;
-    if v_shipment_status <> 'packed' then
+    if v_shipment_status is distinct from 'packed' then
       raise exception 'Order must be packed before shipping';
     end if;
     update public.product_orders
