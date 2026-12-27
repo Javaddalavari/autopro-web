@@ -4,9 +4,10 @@ import { AppText, Button, Chip } from '../ui';
 import { colors, font } from '../theme';
 import { supportCategories } from '../data';
 
-export default function SupportScreen({ onBack, onSubmit }) {
+export default function SupportScreen({ onBack, onSubmit, tickets = [] }) {
   const [cat, setCat] = useState(supportCategories[0]);
   const [msg, setMsg] = useState('');
+  const [sending, setSending] = useState(false);
 
   return (
     <View>
@@ -32,17 +33,34 @@ export default function SupportScreen({ onBack, onSubmit }) {
       />
 
       <Button
-        title="ثبت درخواست پشتیبانی (آزمایشی)"
-        onPress={() => {
+        title={sending ? 'در حال ارسال...' : 'ارسال درخواست پشتیبانی'}
+        disabled={sending}
+        onPress={async () => {
           if (!msg.trim()) {
             Alert.alert('خطا', 'توضیح را وارد کنید.');
             return;
           }
-          onSubmit({ cat, msg: msg.trim() });
-          setMsg('');
-          Alert.alert('ثبت آزمایشی', 'درخواست فقط در همین نشست ثبت شد و هنوز به سرور یا تیم پشتیبانی ارسال نمی‌شود.');
+          setSending(true);
+          try {
+            await onSubmit({ cat, msg: msg.trim() });
+            setMsg('');
+            Alert.alert('ثبت شد', 'درخواست پشتیبانی در سامانه ثبت شد.');
+          } catch (error) {
+            Alert.alert('ارسال ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+          } finally { setSending(false); }
         }}
       />
+      {tickets.length > 0 ? (
+        <View style={{ marginTop: 18 }}>
+          <AppText bold style={{ marginBottom: 8 }}>درخواست‌های قبلی</AppText>
+          {tickets.map((ticket) => (
+            <View key={ticket.id} style={{ paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.line }}>
+              <AppText>{ticket.category}</AppText>
+              <AppText style={{ color: colors.muted, fontSize: 12, marginTop: 4 }}>{ticket.status === 'open' ? 'ثبت‌شده و در انتظار بررسی' : ticket.status}</AppText>
+            </View>
+          ))}
+        </View>
+      ) : null}
     </View>
   );
 }
