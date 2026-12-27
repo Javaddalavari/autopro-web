@@ -210,7 +210,7 @@ async function fetchUserNotifications(userId) {
 async function fetchSupportTickets(userId) {
   const { data, error } = await supabase
     .from('support_tickets')
-    .select('id, category, message, status, created_at')
+    .select('id, category, message, status, admin_reply, replied_at, created_at')
     .eq('user_id', userId)
     .order('created_at', { ascending: false })
     .limit(50);
