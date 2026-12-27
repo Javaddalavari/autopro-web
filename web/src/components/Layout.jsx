@@ -5,6 +5,7 @@ import { useHashRoute } from '../router.js';
 const links = [
   { href: '#/', label: 'جست‌وجوی کسب‌وکار', match: (p) => p === '/' || p.startsWith('/business') },
   { href: '#/request', label: 'ثبت درخواست', match: (p) => p.startsWith('/request') },
+  { href: '#/parts-marketplace', label: 'بازار قطعات', match: (p) => p.startsWith('/parts-marketplace') },
   { href: '#/signup', label: 'ثبت‌نام کسب‌وکار', match: (p) => p.startsWith('/signup') },
 ];
 
