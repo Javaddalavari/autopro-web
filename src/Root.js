@@ -24,7 +24,7 @@ import AdminScreen from './screens/AdminScreen';
 import RoadsideScreen from './screens/RoadsideScreen';
 import RoadsideDriverScreen from './screens/RoadsideDriverScreen';
 
-function mapServiceRequest(row) {
+function mapServiceRequest(row, review, conversation, messages, userId) {
   const offers = (row.offers || []).map((offer) => ({
     id: offer.id,
     name: offer.businesses?.name || 'ارائه‌دهنده خدمات',
@@ -58,11 +58,50 @@ function mapServiceRequest(row) {
 async function fetchDriverRequests(userId) {
   const { data, error } = await supabase
     .from('service_requests')
-    .select('id, vehicle_label, description, preferred_time, status, accepted_offer_id, created_at, offers(id, amount, currency, status, description, businesses(name))')
+    .select('id, vehicle_label, description, preferred_time, status, accepted_offer_id, created_at, offers(id, business_id, amount, currency, status, description, businesses(name))')
     .eq('driver_id', userId)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return (data || []).map(mapServiceRequest);
+  const rows = data || [];
+  const requestIds = rows.map((row) => row.id);
+  if (!requestIds.length) return [];
+
+  const [reviewResult, conversationResult] = await Promise.all([
+    supabase.from('reviews').select('request_id, rating, comment').eq('driver_id', userId).in('request_id', requestIds),
+    supabase.from('conversations').select('id, request_id').in('request_id', requestIds),
+  ]);
+  if (reviewResult.error) throw reviewResult.error;
+  if (conversationResult.error) throw conversationResult.error;
+
+  const reviewsByRequest = new Map((reviewResult.data || []).map((review) => [review.request_id, review]));
+  const conversationsByRequest = new Map((conversationResult.data || []).map((conversation) => [conversation.request_id, conversation]));
+  const conversationIds = (conversationResult.data || []).map((conversation) => conversation.id);
+  let messagesByConversation = new Map();
+  if (conversationIds.length) {
+    const { data: messages, error: messageError } = await supabase
+      .from('messages')
+      .select('id, conversation_id, sender_id, body, created_at')
+      .in('conversation_id', conversationIds)
+      .order('created_at', { ascending: true });
+    if (messageError) throw messageError;
+    messagesByConversation = (messages || []).reduce((map, message) => {
+      const current = map.get(message.conversation_id) || [];
+      current.push(message);
+      map.set(message.conversation_id, current);
+      return map;
+    }, new Map());
+  }
+
+  return rows.map((row) => {
+    const conversation = conversationsByRequest.get(row.id);
+    return mapServiceRequest(
+      row,
+      reviewsByRequest.get(row.id),
+      conversation,
+      conversation ? messagesByConversation.get(conversation.id) : [],
+      userId,
+    );
+  });
 }
 
 async function fetchDriverVehicles(userId) {
@@ -512,18 +551,43 @@ export default function Root() {
     setRequests((prev) => prev.map((r, i) => (i === reqIndex ? { ...r, status: 'انجام شد' } : r)));
   };
 
-  const rateRequest = (reqIndex, stars, comment) => {
-    setRequests((prev) =>
-      prev.map((r, i) => (i === reqIndex ? { ...r, rating: { stars, comment } } : r))
-    );
+  const rateRequest = async (reqIndex, stars, comment) => {
+    const request = requests[reqIndex];
+    const offer = request?.offers?.find((item) => item.id === request.acceptedOfferId)
+      || request?.offers?.[request.pick];
+    if (!request?.id || !offer?.businessId || !Number.isInteger(stars) || stars < 1 || stars > 5) return;
+    try {
+      const { error } = await supabase.from('reviews').insert({
+        request_id: request.id,
+        driver_id: userId,
+        business_id: offer.businessId,
+        rating: stars,
+        comment: comment?.trim() || null,
+      });
+      if (error) throw error;
+      await refreshDriverRequests();
+    } catch (error) {
+      Alert.alert('ثبت امتیاز ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+    }
   };
 
-  const sendChatMessage = (reqIndex, text) => {
-    setRequests((prev) =>
-      prev.map((r, i) =>
-        i === reqIndex ? { ...r, messages: [...(r.messages || []), { from: 'me', text }] } : r
-      )
-    );
+  const sendChatMessage = async (reqIndex, text) => {
+    const request = requests[reqIndex];
+    if (!request?.conversationId || !userId || !text?.trim()) {
+      Alert.alert('گفت‌وگو در دسترس نیست', 'پس از پذیرش پیشنهاد، گفت‌وگو فعال می‌شود.');
+      return;
+    }
+    try {
+      const { error } = await supabase.from('messages').insert({
+        conversation_id: request.conversationId,
+        sender_id: userId,
+        body: text.trim(),
+      });
+      if (error) throw error;
+      await refreshDriverRequests();
+    } catch (error) {
+      Alert.alert('ارسال پیام ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+    }
   };
 
   const openNotifications = () => setScreen('notifications');
