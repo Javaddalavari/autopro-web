@@ -27,6 +27,7 @@ import RoadsideDriverScreen from './screens/RoadsideDriverScreen';
 function mapServiceRequest(row, review, conversation, messages, userId) {
   const offers = (row.offers || []).map((offer) => ({
     id: offer.id,
+    businessId: offer.business_id,
     name: offer.businesses?.name || 'ارائه‌دهنده خدمات',
     price: Number(offer.currency === 'IRR' ? offer.amount / 10 : offer.amount),
     description: offer.description || '',
@@ -43,6 +44,7 @@ function mapServiceRequest(row, review, conversation, messages, userId) {
   };
   return {
     id: row.id,
+    acceptedOfferId: row.accepted_offer_id,
     vehicle: row.vehicle_label,
     desc: row.description,
     time: row.preferred_time || '',
@@ -50,8 +52,14 @@ function mapServiceRequest(row, review, conversation, messages, userId) {
     status: statusLabels[row.status] || row.status,
     pick: acceptedIndex >= 0 ? acceptedIndex : null,
     scheduledTime: row.preferred_time || '',
-    rating: null,
-    messages: [],
+    rating: review ? { stars: review.rating, comment: review.comment || '' } : null,
+    conversationId: conversation?.id || null,
+    messages: (messages || []).map((message) => ({
+      id: message.id,
+      from: message.sender_id === userId ? 'me' : 'them',
+      text: message.body,
+      createdAt: message.created_at,
+    })),
   };
 }
 
