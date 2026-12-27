@@ -106,6 +106,24 @@ export async function getOffers(requestId) {
   }));
 }
 
+export async function acceptServiceOffer(offerId) {
+  if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
+  await requireUser();
+  const { data, error } = await supabase.rpc('accept_service_offer', { p_offer_id: offerId });
+  if (error) throw error;
+  return data;
+}
+
+export async function scheduleServiceBooking(requestId, preferredTime) {
+  if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
+  await requireUser();
+  const { data, error } = await supabase.rpc('schedule_service_booking', {
+    p_request_id: requestId, p_preferred_time: preferredTime,
+  });
+  if (error) throw error;
+  return data;
+}
+
 export async function submitBusinessSignup(payload) {
   if (!isSupabaseConfigured) return { ok: true, source: 'demo' };
   const user = await requireUser();
