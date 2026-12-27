@@ -1,22 +1,119 @@
 import React, { useState } from 'react';
-import { View, TextInput, FlatList, Alert, StyleSheet, Switch } from 'react-native';
+import { View, TextInput, FlatList, Alert, StyleSheet, Switch, ActivityIndicator } from 'react-native';
 import { AppText, Button, Card, Tag } from '../ui';
 import { colors, fa, font } from '../theme';
 
 const isParts = (role) => role === 'parts';
 
-export default function BusinessScreen({ role, subscription, listings, onAdd, onOpenSubscription }) {
+const statusLabel = (status) => ({
+  pending_payment: 'در انتظار پرداخت',
+  paid: 'پرداخت‌شده',
+  processing: 'در حال آماده‌سازی',
+  shipped: 'ارسال‌شده',
+  delivered: 'تحویل‌شده',
+  cancelled: 'لغوشده',
+  refunded: 'مستردشده',
+}[status] || status || 'نامشخص');
+
+export default function BusinessScreen({
+  role, subscription, listings, businesses = [], orders = [], loading = false,
+  onAdd, onUpdate, onDelete, onOpenSubscription,
+}) {
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [compat, setCompat] = useState('');
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
   const [genuine, setGenuine] = useState(false);
+  const [editingId, setEditingId] = useState(null);
+  const [saving, setSaving] = useState(false);
 
-  const itemLabel = isParts(role) ? 'قطعه' : 'خدمت';
+  const parts = isParts(role);
+  const itemLabel = parts ? 'قطعه' : 'خدمت';
+  const business = businesses[0];
 
-  return (
-    <View style={{ flex: 1 }}>
-      <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>کسب‌وکار من</AppText>
+  const resetForm = () => {
+    setName(''); setDescription(''); setCompat(''); setPrice('');
+    setStock(''); setGenuine(false); setEditingId(null);
+  };
+
+  const save = async () => {
+    if (!name.trim() || !price.trim() || !Number.isFinite(Number(price)) || Number(price) <= 0) {
+      Alert.alert('اطلاعات ناقص', 'نام و قیمت معتبر و بزرگ‌تر از صفر وارد کنید.');
+      return;
+    }
+    if (parts && (!stock.trim() || !Number.isInteger(Number(stock)) || Number(stock) < 0)) {
+      Alert.alert('موجودی نامعتبر', 'موجودی باید یک عدد صحیح صفر یا بیشتر باشد.');
+      return;
+    }
+    setSaving(true);
+    try {
+      const payload = {
+        id: editingId,
+        name: name.trim(),
+        description: description.trim(),
+        compat: compat.trim(),
+        price: Number(price),
+        stock: Number(stock) || 0,
+        genuine,
+      };
+      if (editingId) await onUpdate(payload);
+      else await onAdd(payload);
+      resetForm();
+      Alert.alert('ذخیره شد', editingId ? 'اطلاعات آگهی به‌روزرسانی شد.' : 'آگهی در پایگاه داده ثبت شد.');
+    } catch (error) {
+      Alert.alert('ذخیره ناموفق بود', error?.message || 'اتصال و دسترسی کسب‌وکار را بررسی کنید.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const startEdit = (item) => {
+    setEditingId(item.id);
+    setName(item.name || item.title || '');
+    setDescription(item.description || '');
+    setCompat(item.compat || item.part_number || '');
+    setPrice(String(item.price ?? ''));
+    setStock(String(item.stock ?? item.stock_quantity ?? 0));
+    setGenuine(Boolean(item.genuine ?? item.authenticity_guaranteed));
+  };
+
+  const confirmDelete = (item) => Alert.alert(
+    'حذف آگهی',
+    `آیا «${item.name || item.title}» حذف شود؟`,
+    [
+      { text: 'انصراف', style: 'cancel' },
+      { text: 'حذف', style: 'destructive', onPress: async () => {
+        try { await onDelete(item.id); }
+        catch (error) { Alert.alert('حذف ناموفق بود', error?.message || 'دوباره تلاش کنید.'); }
+      } },
+    ],
+  );
+
+  const header = (
+    <View>
+      <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>پنل کسب‌وکار</AppText>
+      {!business ? (
+        <Card>
+          <AppText bold>کسب‌وکاری برای این حساب ثبت نشده است.</AppText>
+          <AppText style={{ color: colors.muted, marginTop: 6, lineHeight: 22 }}>
+            ابتدا باید اطلاعات کسب‌وکار با همین نقش در سامانه ثبت شود. تا آن زمان امکان ثبت کالا یا خدمت وجود ندارد.
+          </AppText>
+        </Card>
+      ) : (
+        <Card>
+          <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' }}>
+            <AppText bold>{business.name}</AppText>
+            <Tag>{business.verification_status === 'verified' && business.is_active ? 'تأییدشده' : 'در انتظار تأیید'}</Tag>
+          </View>
+          <AppText style={{ color: colors.muted, marginTop: 6 }}>{business.city || ''}</AppText>
+          {business.verification_status !== 'verified' || !business.is_active ? (
+            <AppText style={{ color: colors.gold2, marginTop: 8, fontSize: 12 }}>
+              آگهی‌ها تا تأیید کسب‌وکار برای عموم نمایش داده نمی‌شوند.
+            </AppText>
+          ) : null}
+        </Card>
+      )}
 
       <Card style={!subscription && { borderColor: colors.gold }}>
         <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -30,95 +127,94 @@ export default function BusinessScreen({ role, subscription, listings, onAdd, on
         </View>
       </Card>
 
-      <AppText bold style={{ marginTop: 6, marginBottom: 8 }}>
-        {isParts(role) ? 'قطعات و موجودی ثبت‌شده' : 'خدمات ثبت‌شده'}
+      <AppText bold style={{ marginTop: 8, marginBottom: 8 }}>
+        {parts ? 'کالاها و موجودی ثبت‌شده' : 'خدمات ثبت‌شده'}
       </AppText>
+    </View>
+  );
 
+  const footer = (
+    <View>
+      {parts ? (
+        <View>
+          <AppText bold style={{ marginTop: 12, marginBottom: 8 }}>سفارش‌های دریافتی</AppText>
+          {orders.length === 0 ? (
+            <Card><AppText style={{ color: colors.muted }}>هنوز سفارشی برای این کسب‌وکار ثبت نشده است.</AppText></Card>
+          ) : orders.map((order) => (
+            <Card key={order.id}>
+              <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
+                <AppText bold>سفارش {String(order.id).slice(0, 8)}</AppText>
+                <Tag>{statusLabel(order.status)}</Tag>
+              </View>
+              <AppText style={{ color: colors.gold2, marginTop: 6 }}>{fa(order.total)} {order.currency}</AppText>
+              <AppText style={{ color: colors.muted, marginTop: 4 }}>{order.recipient_name} — {order.shipping_city}</AppText>
+              {(order.product_order_items || []).map((line, index) => (
+                <AppText key={index} style={{ color: colors.muted, marginTop: 4 }}>
+                  {line.listing_title} × {fa(line.quantity)}
+                </AppText>
+              ))}
+              {(order.product_shipments || []).map((shipment, index) => (
+                <AppText key={index} style={{ color: colors.muted, marginTop: 4 }}>
+                  ارسال: {statusLabel(shipment.status)} {shipment.tracking_code ? `— کد ${shipment.tracking_code}` : ''}
+                </AppText>
+              ))}
+            </Card>
+          ))}
+        </View>
+      ) : null}
+
+      {business ? (
+        <Card>
+          <AppText bold style={{ marginBottom: 10 }}>{editingId ? 'ویرایش آگهی' : `افزودن ${itemLabel}`}</AppText>
+          <TextInput value={name} onChangeText={setName} placeholder={parts ? 'نام قطعه، مثلاً لنت ترمز جلو' : 'نام خدمت، مثلاً تعویض روغن'} placeholderTextColor={colors.muted} style={s.input} />
+          <TextInput value={description} onChangeText={setDescription} placeholder="توضیحات (اختیاری)" placeholderTextColor={colors.muted} multiline style={[s.input, { minHeight: 70 }]} />
+          {parts ? (
+            <TextInput value={compat} onChangeText={setCompat} placeholder="شماره فنی یا سازگاری خودرو" placeholderTextColor={colors.muted} style={s.input} />
+          ) : null}
+          <TextInput value={price} onChangeText={setPrice} placeholder="قیمت به تومان" placeholderTextColor={colors.muted} keyboardType="number-pad" style={s.input} />
+          {parts ? (
+            <TextInput value={stock} onChangeText={setStock} placeholder="موجودی" placeholderTextColor={colors.muted} keyboardType="number-pad" style={s.input} />
+          ) : null}
+          {parts ? (
+            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', marginBottom: 12 }}>
+              <AppText style={{ marginLeft: 8 }}>اصالت کالا تضمین می‌شود</AppText>
+              <Switch value={genuine} onValueChange={setGenuine} trackColor={{ true: colors.gold }} />
+            </View>
+          ) : null}
+          <Button title={saving ? 'در حال ذخیره...' : editingId ? 'ذخیره تغییرات' : 'ثبت در سامانه'} disabled={saving} onPress={save} />
+          {editingId ? <Button title="لغو ویرایش" variant="ghost" onPress={resetForm} /> : null}
+        </Card>
+      ) : null}
+    </View>
+  );
+
+  return (
+    <View style={{ flex: 1 }}>
+      {loading ? <ActivityIndicator color={colors.gold} style={{ marginBottom: 8 }} /> : null}
       <FlatList
         data={listings}
-        keyExtractor={(_, i) => String(i)}
-        ListEmptyComponent={
-          <AppText style={{ color: colors.muted, textAlign: 'center', paddingVertical: 10 }}>
-            هنوز {itemLabel + 'ای'} ثبت نکرده‌اید.
-          </AppText>
-        }
-        renderItem={({ item: it }) => (
+        keyExtractor={(item) => item.id}
+        ListHeaderComponent={header}
+        ListEmptyComponent={<AppText style={{ color: colors.muted, textAlign: 'center', paddingVertical: 10 }}>هنوز {itemLabel}ی ثبت نکرده‌اید.</AppText>}
+        renderItem={({ item }) => (
           <Card>
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
-              <AppText bold>{it.name}</AppText>
-              {isParts(role) && it.genuine && <Tag>اصالت تضمین‌شده</Tag>}
+              <AppText bold>{item.name || item.title}</AppText>
+              {parts && item.genuine && <Tag>اصالت تضمین‌شده</Tag>}
             </View>
-            {isParts(role) && it.compat ? (
-              <AppText style={{ color: colors.muted, marginTop: 4, fontSize: 13 }}>سازگار با: {it.compat}</AppText>
-            ) : null}
+            {parts && item.compat ? <AppText style={{ color: colors.muted, marginTop: 4, fontSize: 13 }}>سازگاری: {item.compat}</AppText> : null}
+            {item.description ? <AppText style={{ color: colors.muted, marginTop: 4 }}>{item.description}</AppText> : null}
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', marginTop: 6 }}>
-              <AppText style={{ color: colors.gold2 }}>{fa(it.price)} تومان</AppText>
-              {isParts(role) && <AppText style={{ color: colors.muted }}>موجودی: {fa(it.stock)}</AppText>}
+              <AppText style={{ color: colors.gold2 }}>{fa(item.price)} تومان</AppText>
+              {parts ? <AppText style={{ color: colors.muted }}>موجودی: {fa(item.stock)}</AppText> : null}
+            </View>
+            <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 10 }}>
+              <Button title="ویرایش" variant="ghost" style={{ flex: 1 }} onPress={() => startEdit(item)} />
+              <Button title="حذف" variant="ghost" style={{ flex: 1 }} onPress={() => confirmDelete(item)} />
             </View>
           </Card>
         )}
-        ListFooterComponent={
-          <Card>
-            <AppText bold style={{ marginBottom: 10 }}>افزودن {itemLabel}</AppText>
-            <TextInput
-              value={name}
-              onChangeText={setName}
-              placeholder={isParts(role) ? 'نام قطعه، مثلاً لنت ترمز جلو' : 'نام خدمت، مثلاً تعویض روغن'}
-              placeholderTextColor={colors.muted}
-              style={s.input}
-            />
-            {isParts(role) && (
-              <TextInput
-                value={compat}
-                onChangeText={setCompat}
-                placeholder="سازگاری با مدل خودرو، مثلاً پژو ۲۰۶ و ۲۰۷"
-                placeholderTextColor={colors.muted}
-                style={s.input}
-              />
-            )}
-            <TextInput
-              value={price}
-              onChangeText={setPrice}
-              placeholder="قیمت به تومان"
-              placeholderTextColor={colors.muted}
-              keyboardType="number-pad"
-              style={s.input}
-            />
-            {isParts(role) && (
-              <TextInput
-                value={stock}
-                onChangeText={setStock}
-                placeholder="موجودی"
-                placeholderTextColor={colors.muted}
-                keyboardType="number-pad"
-                style={s.input}
-              />
-            )}
-            {isParts(role) && (
-              <View style={{ flexDirection: 'row-reverse', alignItems: 'center', marginBottom: 12 }}>
-                <AppText style={{ marginLeft: 8 }}>اصالت کالا تضمین می‌شود</AppText>
-                <Switch value={genuine} onValueChange={setGenuine} trackColor={{ true: colors.gold }} />
-              </View>
-            )}
-            <Button
-              title="ثبت"
-              onPress={() => {
-                if (!name.trim() || !price.trim()) {
-                  Alert.alert('خطا', 'نام و قیمت را وارد کنید.');
-                  return;
-                }
-                onAdd({
-                  name: name.trim(),
-                  compat: compat.trim(),
-                  price: Number(price) || 0,
-                  stock: Number(stock) || 0,
-                  genuine,
-                });
-                setName(''); setCompat(''); setPrice(''); setStock(''); setGenuine(false);
-              }}
-            />
-          </Card>
-        }
+        ListFooterComponent={footer}
       />
     </View>
   );
