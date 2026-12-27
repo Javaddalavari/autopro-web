@@ -1,0 +1,10 @@
+CREATE INDEX IF NOT EXISTS business_members_business_id_idx ON public.business_members(business_id);
+CREATE INDEX IF NOT EXISTS roadside_requests_vehicle_id_idx ON public.roadside_requests(vehicle_id);
+CREATE INDEX IF NOT EXISTS roadside_requests_assigned_business_id_idx ON public.roadside_requests(assigned_business_id);
+CREATE INDEX IF NOT EXISTS roadside_assignments_business_id_idx ON public.roadside_assignments(business_id);
+CREATE INDEX IF NOT EXISTS roadside_assignments_fleet_unit_id_idx ON public.roadside_assignments(fleet_unit_id);
+CREATE INDEX IF NOT EXISTS roadside_assignments_assigned_user_id_idx ON public.roadside_assignments(assigned_user_id);
+CREATE INDEX IF NOT EXISTS roadside_request_events_actor_user_id_idx ON public.roadside_request_events(actor_user_id);
+CREATE INDEX IF NOT EXISTS roadside_request_locations_driver_id_idx ON public.roadside_request_locations(driver_id);
+CREATE INDEX IF NOT EXISTS product_orders_seller_status_created_idx ON public.product_orders(seller_business_id,status,created_at DESC);
+CREATE INDEX IF NOT EXISTS product_order_items_listing_id_idx ON public.product_order_items(listing_id);
