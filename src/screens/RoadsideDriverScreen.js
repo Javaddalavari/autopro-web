@@ -50,12 +50,23 @@ export default function RoadsideDriverScreen() {
       if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست.');
       const {data,error:queryError} = await supabase
         .from('roadside_requests')
-        .select('id,vehicle_label,vehicle_class,service_type,city,pickup_address,status,priority,created_at')
+        .select('id,vehicle_label,vehicle_class,service_type,city,status,priority,created_at')
         .eq('driver_id',authData.user.id)
         .order('created_at',{ascending:false})
         .limit(30);
       if (queryError) throw queryError;
-      setItems(data ?? []);
+      const requestRows = data ?? [];
+      const ids = requestRows.map((item) => item.id);
+      let locations = {};
+      if (ids.length) {
+        const {data:locationRows,error:locationError} = await supabase
+          .from('roadside_request_locations')
+          .select('request_id,pickup_address')
+          .in('request_id',ids);
+        if (locationError) throw locationError;
+        locations = Object.fromEntries((locationRows ?? []).map((item) => [item.request_id,item.pickup_address]));
+      }
+      setItems(requestRows.map((item) => ({...item,pickup_address:locations[item.id] ?? 'نشانی در دسترس نیست'})));
     } catch(e) {
       setError(e?.message || 'دریافت درخواست‌های امداد ناموفق بود.');
     } finally {
@@ -79,17 +90,18 @@ export default function RoadsideDriverScreen() {
     try {
       const {data:authData,error:authError} = await supabase.auth.getUser();
       if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست.');
-      const {error:insertError} = await supabase.from('roadside_requests').insert({
-        driver_id:authData.user.id,
-        vehicle_label:vehicleLabel.trim(),
-        vehicle_class:vehicleClass,
-        service_type:serviceType,
-        city:city.trim(),
-        pickup_address:pickupAddress.trim(),
-        description:description.trim() || null,
-        priority,
+      const {error:invokeError} = await supabase.functions.invoke('create-roadside-request', {
+        body: {
+          vehicle_label:vehicleLabel.trim(),
+          vehicle_class:vehicleClass,
+          service_type:serviceType,
+          city:city.trim(),
+          pickup_address:pickupAddress.trim(),
+          description:description.trim() || null,
+          priority,
+        },
       });
-      if (insertError) throw insertError;
+      if (invokeError) throw invokeError;
       setVehicleLabel('');
       setPickupAddress('');
       setDescription('');
