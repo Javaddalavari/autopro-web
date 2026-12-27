@@ -1,0 +1,165 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { AppText, Button, Card, Chip, Tag } from '../ui';
+import { colors, font, fa } from '../theme';
+import { supabase, isSupabaseConfigured } from '../supabase';
+
+const SERVICES = [
+  ['towing','یدک‌کش'],
+  ['battery','باتری'],
+  ['tire','پنچرگیری'],
+  ['fuel_delivery','سوخت‌رسانی'],
+  ['lockout','بازکردن در خودرو'],
+  ['roadside_repair','تعمیر در محل'],
+  ['other','سایر'],
+];
+const STATUS = {
+  requested:'ثبت‌شده و در انتظار بررسی',
+  assigned:'تخصیص به امدادگر',
+  accepted:'پذیرفته‌شده',
+  en_route:'امدادگر در مسیر',
+  arrived:'امدادگر رسیده است',
+  in_progress:'در حال انجام',
+  completed:'تکمیل‌شده',
+  cancelled:'لغوشده',
+};
+
+export default function RoadsideDriverScreen() {
+  const [items,setItems] = useState([]);
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
+  const [error,setError] = useState('');
+  const [vehicleLabel,setVehicleLabel] = useState('');
+  const [vehicleClass,setVehicleClass] = useState('light');
+  const [serviceType,setServiceType] = useState('towing');
+  const [city,setCity] = useState('تهران');
+  const [pickupAddress,setPickupAddress] = useState('');
+  const [description,setDescription] = useState('');
+  const [priority,setPriority] = useState('normal');
+
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setError('اتصال به پایگاه داده تنظیم نشده است؛ ثبت درخواست واقعی غیرفعال است.');
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const {data:authData,error:authError} = await supabase.auth.getUser();
+      if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست.');
+      const {data,error:queryError} = await supabase
+        .from('roadside_requests')
+        .select('id,vehicle_label,vehicle_class,service_type,city,pickup_address,status,priority,created_at')
+        .eq('driver_id',authData.user.id)
+        .order('created_at',{ascending:false})
+        .limit(30);
+      if (queryError) throw queryError;
+      setItems(data ?? []);
+    } catch(e) {
+      setError(e?.message || 'دریافت درخواست‌های امداد ناموفق بود.');
+    } finally {
+      setLoading(false);
+    }
+  },[]);
+
+  useEffect(()=>{ load(); },[load]);
+
+  const submit = async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setError('اتصال به پایگاه داده برقرار نیست.');
+      return;
+    }
+    if (!vehicleLabel.trim() || !city.trim() || !pickupAddress.trim()) {
+      setError('مشخصات خودرو، شهر و نشانی محل را کامل کنید.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const {data:authData,error:authError} = await supabase.auth.getUser();
+      if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست.');
+      const {error:insertError} = await supabase.from('roadside_requests').insert({
+        driver_id:authData.user.id,
+        vehicle_label:vehicleLabel.trim(),
+        vehicle_class:vehicleClass,
+        service_type:serviceType,
+        city:city.trim(),
+        pickup_address:pickupAddress.trim(),
+        description:description.trim() || null,
+        priority,
+      });
+      if (insertError) throw insertError;
+      setVehicleLabel('');
+      setPickupAddress('');
+      setDescription('');
+      setPriority('normal');
+      await load();
+    } catch(e) {
+      setError(e?.message || 'ثبت درخواست امداد ناموفق بود.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) return <View style={s.center}><ActivityIndicator color={colors.gold}/></View>;
+
+  return (
+    <ScrollView contentContainerStyle={{paddingBottom:24}} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.gold}/>}>
+      <AppText bold style={s.heading}>امداد خودرو</AppText>
+      <AppText style={s.sub}>ثبت درخواست امداد و پیگیری وضعیت اعزام</AppText>
+      {!!error && <Card style={{borderColor:'#9b5555'}}><AppText style={{color:'#f0a0a0',fontSize:13}}>{error}</AppText></Card>}
+
+      <Card>
+        <AppText bold style={s.title}>ثبت درخواست جدید</AppText>
+        <TextInput value={vehicleLabel} onChangeText={setVehicleLabel} placeholder="خودرو، مانند پژو ۲۰۶ یا کامیون ولوو" placeholderTextColor={colors.muted} style={s.input}/>
+        <View style={s.row}>
+          <Chip title="خودروی سبک" active={vehicleClass==='light'} onPress={()=>setVehicleClass('light')}/>
+          <Chip title="خودروی سنگین" active={vehicleClass==='heavy'} onPress={()=>setVehicleClass('heavy')}/>
+        </View>
+        <AppText style={s.label}>نوع خدمت</AppText>
+        <View style={s.wrap}>
+          {SERVICES.map(([key,label])=><Chip key={key} title={label} active={serviceType===key} onPress={()=>setServiceType(key)}/>)}
+        </View>
+        <TextInput value={city} onChangeText={setCity} placeholder="شهر" placeholderTextColor={colors.muted} style={s.input}/>
+        <TextInput value={pickupAddress} onChangeText={setPickupAddress} placeholder="نشانی دقیق محل خودرو" placeholderTextColor={colors.muted} style={s.input}/>
+        <TextInput value={description} onChangeText={setDescription} placeholder="توضیحات تکمیلی (اختیاری)" placeholderTextColor={colors.muted} multiline style={[s.input,{minHeight:72,textAlignVertical:'top'}]}/>
+        <View style={s.row}>
+          <Chip title="عادی" active={priority==='normal'} onPress={()=>setPriority('normal')}/>
+          <Chip title="فوری" active={priority==='urgent'} onPress={()=>setPriority('urgent')}/>
+        </View>
+        <Button title={saving?'در حال ثبت...':'ثبت درخواست امداد'} disabled={saving} onPress={submit}/>
+        <AppText style={s.privacy}>نشانی دقیق فقط برای راننده و طرف مجاز در فرآیند رسیدگی نمایش داده می‌شود.</AppText>
+      </Card>
+
+      <AppText bold style={s.title}>درخواست‌های من</AppText>
+      {!items.length && <Card><AppText style={s.empty}>هنوز درخواست امدادی ثبت نکرده‌اید.</AppText></Card>}
+      {items.map(item=>(
+        <Card key={item.id}>
+          <View style={s.row}>
+            <AppText bold>{SERVICES.find(([key])=>key===item.service_type)?.[1] || 'امداد خودرو'}</AppText>
+            <Tag>{STATUS[item.status] || item.status}</Tag>
+          </View>
+          <AppText style={s.meta}>{item.vehicle_label} — {item.vehicle_class==='heavy'?'سنگین':'سبک'} — {item.city}</AppText>
+          <AppText style={s.meta}>{item.pickup_address}</AppText>
+          {item.priority==='urgent' && <AppText style={{color:'#f0a05a',fontSize:12}}>اولویت فوری</AppText>}
+          <AppText style={s.meta}>{new Date(item.created_at).toLocaleString('fa-IR')}</AppText>
+        </Card>
+      ))}
+    </ScrollView>
+  );
+}
+
+const s=StyleSheet.create({
+  center:{flex:1,alignItems:'center',justifyContent:'center'},
+  heading:{fontSize:21,marginBottom:4},
+  sub:{color:colors.muted,fontSize:12,marginBottom:12},
+  title:{fontSize:16,marginBottom:10},
+  label:{color:colors.muted,fontSize:12,marginVertical:8},
+  meta:{color:colors.muted,fontSize:12,marginTop:5},
+  empty:{color:colors.muted,textAlign:'center',paddingVertical:12},
+  privacy:{color:colors.muted,fontSize:11,marginTop:9},
+  input:{backgroundColor:colors.surface2,borderWidth:1,borderColor:colors.line,borderRadius:10,padding:12,marginBottom:10,color:colors.text,fontFamily:font.regular,textAlign:'right'},
+  row:{flexDirection:'row-reverse',justifyContent:'space-between',alignItems:'center',gap:8,marginVertical:7},
+  wrap:{flexDirection:'row-reverse',flexWrap:'wrap',gap:4},
+});
