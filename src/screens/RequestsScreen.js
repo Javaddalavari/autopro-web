@@ -77,7 +77,7 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
       {r.status === 'زمان‌بندی شد' && (
         <View style={{ marginTop: 6 }}>
           <AppText style={{ color: colors.muted, marginBottom: 8 }}>نوبت: {r.scheduledTime}</AppText>
-          <Button title="اعلام اتمام کار" onPress={() => onComplete(index)} />
+          <AppText style={{ color: colors.muted, fontSize: 12 }}>پس از انجام سرویس، مرکز خدمات وضعیت درخواست را تکمیل می‌کند.</AppText>
         </View>
       )}
 
