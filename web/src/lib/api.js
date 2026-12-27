@@ -80,3 +80,61 @@ function demoOffers({ city }) {
       status: 'pending',
     }));
 }
+
+
+export async function getBusinessWorkspace() {
+  if (!isSupabaseConfigured) {
+    return { business: null, requests: [], source: 'demo' };
+  }
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!userData?.user) throw new Error('برای مشاهده پنل ابتدا وارد حساب شوید.');
+
+  const { data: businesses, error } = await supabase
+    .from('businesses')
+    .select('id, name, type, city, verified, spec')
+    .eq('owner_profile', userData.user.id)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  const business = businesses?.[0] ?? null;
+  if (!business) return { business: null, requests: [], source: 'supabase' };
+  if (!business.verified) return { business, requests: [], source: 'supabase' };
+
+  const { data: requests, error: requestError } = await supabase
+    .from('requests')
+    .select('id, city, vehicle, vehicle_year, service, time_pref, description, created_at')
+    .eq('city', business.city)
+    .eq('status', 'open')
+    .order('created_at', { ascending: false });
+  if (requestError) throw requestError;
+  return { business, requests: requests ?? [], source: 'supabase' };
+}
+
+export async function submitBusinessOffer({ businessId, requestId, price, eta }) {
+  if (!isSupabaseConfigured) throw new Error('برای ثبت پیشنهاد باید اتصال پایگاه داده فعال باشد.');
+  const numericPrice = Number(price);
+  if (!Number.isSafeInteger(numericPrice) || numericPrice <= 0) {
+    throw new Error('مبلغ پیشنهادی باید عدد صحیح و بیشتر از صفر باشد.');
+  }
+  const { data: userData, error: userError } = await supabase.auth.getUser();
+  if (userError) throw userError;
+  if (!userData?.user) throw new Error('برای ثبت پیشنهاد ابتدا وارد حساب شوید.');
+
+  const { data: business, error: businessError } = await supabase
+    .from('businesses')
+    .select('id, verified')
+    .eq('id', businessId)
+    .eq('owner_profile', userData.user.id)
+    .single();
+  if (businessError) throw businessError;
+  if (!business?.verified) throw new Error('ثبت پیشنهاد فقط برای کسب‌وکار تأییدشده فعال است.');
+
+  const { error } = await supabase.from('offers').insert({
+    business_id: businessId,
+    request_id: requestId,
+    price: numericPrice,
+    eta: eta.trim(),
+  });
+  if (error) throw error;
+  return { ok: true };
+}
