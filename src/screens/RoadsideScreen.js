@@ -34,6 +34,7 @@ const SERVICE_LABELS = {
 
 export default function RoadsideScreen() {
   const [business, setBusiness] = useState(null);
+  const [currentUserId, setCurrentUserId] = useState(null);
   const [canManageFleet, setCanManageFleet] = useState(false);
   const [fleet, setFleet] = useState([]);
   const [requests, setRequests] = useState([]);
@@ -62,6 +63,7 @@ export default function RoadsideScreen() {
       if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست. دوباره وارد شوید.');
 
       const userId = authData.user.id;
+      setCurrentUserId(userId);
       const [ownerResult, memberResult] = await Promise.all([
         supabase.from('businesses').select('id').eq('owner_id', userId).eq('business_type', 'roadside'),
         supabase.from('business_members').select('business_id,member_role').eq('user_id', userId).eq('status', 'active'),
@@ -140,8 +142,23 @@ export default function RoadsideScreen() {
         if (locationError) throw locationError;
         locationMap = Object.fromEntries((locations ?? []).map((item) => [item.request_id, item.pickup_address]));
       }
+      let assignmentMap = {};
+      if (assignedIds.length) {
+        const { data: assignmentRows, error: assignmentError } = await supabase
+          .from('roadside_assignments')
+          .select('id,request_id,status,assigned_user_id')
+          .in('request_id', assignedIds);
+        if (assignmentError) throw assignmentError;
+        assignmentMap = Object.fromEntries((assignmentRows ?? []).map((item) => [item.request_id, item]));
+      }
       setFleet(fleetResult.data ?? []);
-      setRequests(assignedRows.map((item) => ({ ...item, pickup_address: locationMap[item.id] || 'نشانی در دسترس نیست' })));
+      setRequests(assignedRows.map((item) => ({
+        ...item,
+        pickup_address: locationMap[item.id] || 'نشانی در دسترس نیست',
+        assignment_id: assignmentMap[item.id]?.id ?? null,
+        assignment_status: assignmentMap[item.id]?.status ?? null,
+        assigned_user_id: assignmentMap[item.id]?.assigned_user_id ?? null,
+      })));
       setOpenRequests(openResult.data ?? []);
     } catch (e) {
       setError(e?.message || 'دریافت اطلاعات پنل امداد خودرو ناموفق بود.');
@@ -190,13 +207,30 @@ export default function RoadsideScreen() {
     setSaving(true);
     setError('');
     try {
-      const { error: invokeError } = await supabase.functions.invoke('dispatch-roadside-request', {
+      const { error: invokeError } = await supabase.functions.invoke('assign-roadside-request', {
         body: { request_id: requestId, business_id: business.id },
       });
       if (invokeError) throw invokeError;
       await load();
     } catch (e) {
       setError(e?.message || 'تخصیص درخواست ناموفق بود.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const updateAssignment = async (assignmentId, status) => {
+    if (!assignmentId || !supabase) return;
+    setSaving(true);
+    setError('');
+    try {
+      const { error: invokeError } = await supabase.functions.invoke('update-roadside-assignment', {
+        body: { assignment_id: assignmentId, status },
+      });
+      if (invokeError) throw invokeError;
+      await load();
+    } catch (e) {
+      setError(e?.message || 'به‌روزرسانی وضعیت مأموریت ناموفق بود.');
     } finally {
       setSaving(false);
     }
@@ -333,6 +367,28 @@ export default function RoadsideScreen() {
                 <AppText style={s.help}>{item.vehicle_label} — {item.vehicle_class === 'heavy' ? 'سنگین' : 'سبک'} — {item.city}</AppText>
                 <AppText style={s.help}>{item.pickup_address}</AppText>
                 {item.priority === 'urgent' && <AppText style={{ color: '#f0a05a', fontSize: 12 }}>اولویت فوری</AppText>}
+                {item.assignment_id && (
+                  <View style={s.row}>
+                    {item.assignment_status === 'assigned' && (canManageFleet || item.assigned_user_id === currentUserId) && (
+                      <>
+                        <Button title="پذیرفتن مأموریت" disabled={saving} onPress={() => updateAssignment(item.assignment_id, 'accepted')} />
+                        <Button title="رد مأموریت" disabled={saving} onPress={() => updateAssignment(item.assignment_id, 'declined')} />
+                      </>
+                    )}
+                    {item.assignment_status === 'accepted' && (canManageFleet || item.assigned_user_id === currentUserId) && (
+                      <Button title="حرکت به محل" disabled={saving} onPress={() => updateAssignment(item.assignment_id, 'en_route')} />
+                    )}
+                    {item.assignment_status === 'en_route' && (canManageFleet || item.assigned_user_id === currentUserId) && (
+                      <Button title="ثبت رسیدن" disabled={saving} onPress={() => updateAssignment(item.assignment_id, 'arrived')} />
+                    )}
+                    {item.assignment_status === 'arrived' && (canManageFleet || item.assigned_user_id === currentUserId) && (
+                      <Button title="شروع عملیات" disabled={saving} onPress={() => updateAssignment(item.assignment_id, 'in_progress')} />
+                    )}
+                    {item.assignment_status === 'in_progress' && (canManageFleet || item.assigned_user_id === currentUserId) && (
+                      <Button title="اتمام عملیات" disabled={saving} onPress={() => updateAssignment(item.assignment_id, 'completed')} />
+                    )}
+                  </View>
+                )}
               </View>
             ))}
             {!requests.length && (
