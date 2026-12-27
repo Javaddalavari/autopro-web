@@ -4,7 +4,7 @@ import { getBusinesses } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { toman } from '../format.js';
 
-const servicesOf = { shop: [], mobile: [], parts: [] };
+const servicesOf = { shop: [], mobile: [], parts: [], roadside: [] };
 const reviews = [];
 
 export default function Business({ id }) {
