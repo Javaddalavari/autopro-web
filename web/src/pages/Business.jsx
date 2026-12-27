@@ -1,43 +1,31 @@
 import { useEffect, useState } from 'react';
 import { typeLabel } from '../../../data.js';
 import { getBusinesses } from '../lib/api.js';
+import { isSupabaseConfigured } from '../lib/supabase.js';
 import { toman } from '../format.js';
 
-const servicesOf = {
-  shop: [
-    { name: 'تعویض روغن موتور و فیلتر', time: '۴۵ دقیقه', price: 450000 },
-    { name: 'تنظیم موتور', time: '۲ ساعت', price: 980000 },
-    { name: 'تعویض لنت ترمز جلو', time: '۱ ساعت', price: 720000 },
-  ],
-  mobile: [
-    { name: 'یدک‌کشی در محل', time: '۴۵ دقیقه', price: 300000 },
-    { name: 'تعویض باتری', time: '۳۰ دقیقه', price: 550000 },
-    { name: 'پنچرگیری سیار', time: '۴۰ دقیقه', price: 380000 },
-  ],
-  parts: [
-    { name: 'لنت پژو ۲۰۶ (اصل)', time: 'موجود', price: 1850000 },
-    { name: 'باطری ۵۵ آمپر', time: 'موجود', price: 2900000 },
-  ],
-};
-
-const reviews = [
-  { name: 'علی ر.', stars: 5, when: '۲ روز پیش', text: 'کار تمیز بود و فاکتور دیجیتال هم گرفتیم. قیمت با پیشنهاد اولیه یکی بود.' },
-  { name: 'سمیرا ک.', stars: 4, when: '۱ هفته پیش', text: 'نوبت‌دهی دقیق بود و منتظر نمی‌مانی. کمی پارکینگ در ساعات شلوغ سخت است.' },
-  { name: 'مهدی ط.', stars: 5, when: '۳ هفته پیش', text: 'سوابق سرویس خودرو در پروفایل ثبت شد؛ دفترچه نگه‌داری لازم نیست.' },
-];
+const servicesOf = { shop: [], mobile: [], parts: [] };
+const reviews = [];
 
 export default function Business({ id }) {
   const [business, setBusiness] = useState(undefined);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     getBusinesses().then((list) => {
       if (!cancelled) setBusiness(list.find((b) => b.id === id) || null);
+    }).catch((error) => {
+      if (!cancelled) setLoadError(error?.message || 'دریافت اطلاعات کسب‌وکار ناموفق بود.');
     });
     return () => {
       cancelled = true;
     };
   }, [id]);
+
+  if (loadError) {
+    return <div className="wrap" style={{ padding: '60px 0' }}><p className="form-error" role="alert">{loadError}</p></div>;
+  }
 
   if (business === undefined) {
     return (
@@ -59,6 +47,8 @@ export default function Business({ id }) {
   }
 
   const services = servicesOf[business.type] || servicesOf.shop;
+  const phone = isSupabaseConfigured ? business.phone : null;
+  const rating = Number(business.rating || 0);
 
   return (
     <div className="wrap">
@@ -68,19 +58,20 @@ export default function Business({ id }) {
         <div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <span className="type">{typeLabel[business.type]}</span>
-            {business.verified !== false && <span className="verified">✓ مدارک تأیید شده</span>}
+            {business.verified === true && <span className="verified">✓ مدارک تأیید شده</span>}
           </div>
           <h1>{business.name}</h1>
           <div className="spec">{business.spec} — {business.addr}</div>
+          {!isSupabaseConfigured && <p className="tiny-note">اطلاعات این پروفایل نمونه و صرفاً برای نمایش رابط کاربری است.</p>}
           <div className="facts">
-            <span><span className="star">★</span> <b>{business.rating.toLocaleString('fa-IR')}</b></span>
-            <span>ساعت کاری: <b>{business.hours}</b></span>
-            <span>شهر: <b>{business.city}</b></span>
-            <span>تلفن: <b>{business.phone}</b></span>
+            {rating > 0 && <span>امتیاز ثبت‌شده: <b>{rating.toLocaleString('fa-IR')}</b></span>}
+            {business.hours && <span>ساعت کاری: <b>{business.hours}</b></span>}
+            {business.city && <span>شهر: <b>{business.city}</b></span>}
+            {phone && <span>تلفن: <b dir="ltr">{phone}</b></span>}
           </div>
         </div>
         <div className="actions">
-          <a className="btn btn-ghost" href={`tel:${business.phone}`}>تماس</a>
+          {phone && <a className="btn btn-ghost" href={`tel:${phone}`}>تماس</a>}
           <a className="btn btn-o" href="#/request">ثبت درخواست سرویس</a>
         </div>
       </div>
@@ -95,6 +86,7 @@ export default function Business({ id }) {
                   <tr><th>خدمت</th><th>حدود زمان</th><th>قیمت پایه</th></tr>
                 </thead>
                 <tbody>
+                  {services.length === 0 && <tr><td colSpan="3">خدمات تفصیلی برای این کسب‌وکار ثبت نشده است.</td></tr>}
                   {services.map((s) => (
                     <tr key={s.name}>
                       <td><b>{s.name}</b></td>
@@ -104,13 +96,16 @@ export default function Business({ id }) {
                   ))}
                 </tbody>
               </table>
-              <p className="tiny-note">* قیمت پایه است و قیمت نهایی پس از بررسی تکنسین و تأیید شما ثبت می‌شود.</p>
+              {Number(business.price || 0) > 0
+                ? <p className="tiny-note">قیمت پایهٔ ثبت‌شده: {toman(Number(business.price))} تومان؛ مبلغ نهایی باید پیش از انجام خدمت تأیید شود.</p>
+                : <p className="tiny-note">قیمت پایه‌ای برای این کسب‌وکار ثبت نشده است.</p>}
             </div>
           </section>
 
           <section>
             <div className="panel">
               <h2>نظرات <em>کاربران</em></h2>
+              {reviews.length === 0 && <p className="muted-note">هنوز نظر تأییدشده‌ای در سامانه ثبت نشده است.</p>}
               {reviews.map((r) => (
                 <div className="review" key={r.name}>
                   <div className="top"><b>{r.name}</b><span><span className="star">{'★'.repeat(r.stars)}</span> · {r.when}</span></div>
@@ -131,14 +126,14 @@ export default function Business({ id }) {
               <div className="row"><span>آدرس</span><b>{business.addr}</b></div>
               <div className="row"><span>ساعت کاری</span><b>{business.hours}</b></div>
               <div className="row"><span>خدمات سیار</span><b>{business.type === 'mobile' ? 'دارد' : 'ندارد'}</b></div>
-              <div className="map">📍 محل تقریبی روی نقشه — {business.city}، {business.addr}</div>
+              <div className="map">نمایش موقعیت روی نقشه پس از ثبت مختصات دقیق کسب‌وکار فعال می‌شود.</div>
             </div>
           </section>
 
           <section>
             <div className="cta">
               <h2>سرویس نیاز دارید؟</h2>
-              <p>مشکل خودرو را ثبت کنید و پیشنهاد قیمت همین کسب‌وکار و چند گزینه دیگر را مقایسه کنید.</p>
+              <p>می‌توانید درخواست سرویس خود را ثبت کنید؛ انتخاب پیشنهاد و رزرو نوبت هنوز فعال نشده است.</p>
               <a className="btn" href="#/request">ثبت درخواست</a>
             </div>
           </section>

@@ -1,20 +1,41 @@
 import { useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from './supabase.js';
 
-// هویت هر شماره یک ایمیل داخلی `phone@otp.hamrahmechanic.ir` است
-// (قرارداد Edge Function verify-otp)؛ شماره از آن استخراج می‌شود.
+// A late getSession result must not overwrite a newer auth event.
 export function useSession() {
   const [session, setSession] = useState(null);
   const [loading, setLoading] = useState(isSupabaseConfigured);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return undefined;
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
+    let active = true;
+    let authEventSeen = false;
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      authEventSeen = true;
+      if (!active) return;
+      setSession(nextSession);
       setLoading(false);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => setSession(s));
-    return () => sub.subscription.unsubscribe();
+
+    supabase.auth.getSession()
+      .then(({ data, error }) => {
+        if (!active || authEventSeen) return;
+        if (error) console.warn('Session restore failed:', error.message);
+        setSession(data?.session ?? null);
+        setLoading(false);
+      })
+      .catch((error) => {
+        if (!active || authEventSeen) return;
+        console.warn('Session restore failed:', error?.message || 'Unknown error');
+        setSession(null);
+        setLoading(false);
+      });
+
+    return () => {
+      active = false;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const phone = session?.user?.email?.split('@')[0] ?? null;

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { cities, typeLabel } from '../../../data.js';
 import { getBusinesses } from '../lib/api.js';
+import { isSupabaseConfigured } from '../lib/supabase.js';
 import BusinessCard from '../components/BusinessCard.jsx';
 
 const typeFilters = [
@@ -15,16 +16,28 @@ export default function Home() {
   const [query, setQuery] = useState('');
   const [type, setType] = useState('all');
   const [allBusinesses, setAllBusinesses] = useState(null);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     getBusinesses().then((list) => {
       if (!cancelled) setAllBusinesses(list);
+    }).catch((error) => {
+      if (!cancelled) setLoadError(error?.message || 'دریافت فهرست کسب‌وکارها ناموفق بود.');
     });
     return () => {
       cancelled = true;
     };
   }, []);
+
+  if (loadError) {
+    return (
+      <div className="wrap" style={{ padding: '80px 0', textAlign: 'center' }}>
+        <p className="form-error" role="alert">{loadError}</p>
+        <p className="muted-note">اتصال پایگاه داده را بررسی کنید و صفحه را دوباره بارگذاری کنید.</p>
+      </div>
+    );
+  }
 
   if (allBusinesses === null) {
     return (
@@ -36,6 +49,7 @@ export default function Home() {
 
   const list = allBusinesses.filter(
     (b) =>
+      b.city === city &&
       (type === 'all' || b.type === type) &&
       (b.name.includes(query) || (b.spec || '').includes(query))
   );
@@ -44,15 +58,15 @@ export default function Home() {
     <>
       <div className="hero">
         <div className="wrap">
-          <span className="badge">پلتفرم خدمات خودرو — تأیید مدارک کسب‌وکارها</span>
+          <span className="badge">پلتفرم خدمات خودرو — پیش‌نمایش نسخهٔ وب</span>
           <h1>
-            خدمات خودرو با <em>قیمت شفاف</em>
-            <br />و نوبت قطعی، بدون معطلی
+            خدمات خودرو را <em>شفاف‌تر</em>
+            <br />و درخواست سرویس را ثبت کنید
           </h1>
           <p>
-            درخواست بدهید، پیشنهاد قیمت چند تعمیرگاه و تعمیرکار سیار را مقایسه کنید و بهترین را انتخاب کنید.
-            فاکتور دیجیتال و سوابق سرویس خودرو همیشه در دسترس است.
+            کسب‌وکارهای ثبت‌شده را بر اساس شهر و تخصص جست‌وجو کنید و درخواست سرویس خود را ثبت کنید. دریافت پیشنهاد قیمت، رزرو و فاکتور دیجیتال در مراحل بعدی تکمیل می‌شود.
           </p>
+          {!isSupabaseConfigured && <div className="empty" role="status">اتصال پایگاه داده تنظیم نشده است؛ فهرست فعلی فقط دادهٔ نمونه برای پیش‌نمایش است.</div>}
           <div className="search">
             <select value={city} onChange={(e) => setCity(e.target.value)}>
               {cities.map((c) => (
@@ -79,10 +93,10 @@ export default function Home() {
             ))}
           </div>
           <div className="stats">
-            <div className="stat"><b>+۱٬۲۰۰</b><span>کسب‌وکار تأییدشده</span></div>
-            <div className="stat"><b>+۸٬۵۰۰</b><span>درخواست موفق</span></div>
-            <div className="stat"><b>۵ شهر</b><span>در حال خدمات</span></div>
-            <div className="stat"><b>۲۴ ساعته</b><span>خدمات سیار</span></div>
+            <div className="stat"><b>{allBusinesses.length.toLocaleString('fa-IR')}</b><span>رکورد کسب‌وکار در فهرست</span></div>
+            <div className="stat"><b>{list.length.toLocaleString('fa-IR')}</b><span>نتیجه در شهر انتخابی</span></div>
+            <div className="stat"><b>{cities.length.toLocaleString('fa-IR')}</b><span>شهر در فهرست انتخاب</span></div>
+            <div className="stat"><b>نسخهٔ اولیه</b><span>وضعیت محصول</span></div>
           </div>
         </div>
       </div>
@@ -98,6 +112,7 @@ export default function Home() {
               <BusinessCard key={b.id} business={b} typeLabel={typeLabel} />
             ))}
           </div>
+          {list.length === 0 && <div className="empty">در این شهر و دسته‌بندی، کسب‌وکار تأییدشده‌ای پیدا نشد.</div>}
         </div>
       </section>
 

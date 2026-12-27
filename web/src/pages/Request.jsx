@@ -14,17 +14,20 @@ export default function RequestPage() {
   const [city, setCity] = useState(cities[0]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
-  const { authenticated } = useSession();
+  const [error, setError] = useState('');
+  const { authenticated, loading } = useSession();
 
-  const needsLogin = isSupabaseConfigured && !authenticated;
+  const needsLogin = isSupabaseConfigured && !loading && !authenticated;
 
   const submit = async (e) => {
     e.preventDefault();
+    if (loading) return;
     if (needsLogin) {
       window.location.hash = '#/login';
       return;
     }
     setSubmitting(true);
+    setError('');
     const el = e.target.elements;
     const payload = {
       city,
@@ -34,15 +37,21 @@ export default function RequestPage() {
       time_pref: el.time.value,
       description: el.description.value,
     };
-    const res = await createRequest(payload);
-    setResult(res);
-    setSubmitting(false);
+    try {
+      const res = await createRequest(payload);
+      setResult(res);
+    } catch (err) {
+      setError(err?.message || 'ثبت درخواست انجام نشد. دوباره تلاش کنید.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
     <div className="wrap">
       <h1 className="page-title">ثبت درخواست <em>سرویس</em></h1>
-      <p className="page-sub">مشکل خودرو را توضیح دهید؛ چند کسب‌وکار تأیید‌شده پیشنهاد قیمت می‌دهند و شما بهترین را انتخاب می‌کنید.</p>
+      <p className="page-sub">اطلاعات خودرو و مشکل را ثبت کنید. ثبت پیشنهاد قیمت و رزرو نوبت توسط کسب‌وکارها هنوز در حال توسعه است.</p>
+      {!isSupabaseConfigured && <div className="empty" role="status">حالت نمایشی فعال است؛ درخواست و پیشنهادهای نمونه به پایگاه داده ارسال نمی‌شوند.</div>}
 
       <div className="status">
         {steps.map((s, i) => (
@@ -80,18 +89,18 @@ export default function RequestPage() {
             </div>
             <label>توضیح مشکل</label>
             <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
-            <label>عکس مشکل (اختیاری)</label>
-            <div className="upload">📸 عکس را بکشید و رها کنید یا برای انتخاب کلیک کنید</div>
-            <button className="submit" type="submit" disabled={submitting}>
+            <p className="tiny-note">بارگذاری عکس در این نسخه هنوز فعال نیست.</p>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            <button className="submit" type="submit" disabled={submitting || loading}>
               {submitting
-                ? 'در حال ارسال…'
+                ? (loading ? 'در حال بررسی ورود…' : 'در حال ارسال…')
                 : needsLogin
                   ? 'برای ثبت درخواست وارد شوید'
                   : result
                     ? 'درخواست شما ثبت شد ✓'
                     : 'ثبت درخواست و دریافت پیشنهاد'}
             </button>
-            <div className="note">ثبت درخواست رایگان است؛ فقط کاری که انتخاب می‌کنید هزینه دارد.</div>
+            <div className="note">پرداخت آنلاین و دریافت وجه در این نسخه فعال نیست.</div>
           </form>
         </div>
 
@@ -102,7 +111,8 @@ export default function RequestPage() {
             </div>
           ) : result.offers.length === 0 ? (
             <div className="empty">
-              درخواست شما ثبت شد؛ پیشنهادهای قیمت کسب‌وکارها پس از ثبتشان اینجا نمایش داده می‌شود.
+              <p>درخواست شما ثبت شد؛ هنوز پیشنهادی برای این درخواست ثبت نشده است.</p>
+              {result.requestId && <p className="tiny-note">کد پیگیری: <b dir="ltr">{result.requestId}</b></p>}
             </div>
           ) : (
             <div className="panel">
@@ -118,7 +128,7 @@ export default function RequestPage() {
                   </div>
                   <div className="row2">
                     <span className={status === 'accepted' || i === 0 ? 'tag' : 'tag wait'}>{eta}</span>
-                    <button className="pick" type="button">انتخاب و رزرو نوبت</button>
+                    <span className="tiny-note">انتخاب پیشنهاد و رزرو نوبت هنوز فعال نیست.</span>
                   </div>
                 </div>
               ))}

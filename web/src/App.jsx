@@ -4,11 +4,15 @@ import Business from './pages/Business.jsx';
 import RequestPage from './pages/Request.jsx';
 import Signup from './pages/Signup.jsx';
 import Login from './pages/Login.jsx';
+import BusinessDashboard from './pages/BusinessDashboard.jsx';
 import { useHashRoute } from './router.js';
 
 export default function App() {
   const path = useHashRoute();
 
+  if (path.startsWith('/business-dashboard')) {
+    return <Layout><BusinessDashboard /></Layout>;
+  }
   if (path.startsWith('/login')) {
     return <Layout><Login /></Layout>;
   }
