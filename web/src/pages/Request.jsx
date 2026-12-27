@@ -1,6 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { cities, timeSlots, typeLabel } from '../../../data.js';
-import { createRequest } from '../lib/api.js';
+import { acceptServiceOffer, createRequest, getOffers, scheduleServiceBooking } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
@@ -15,9 +15,55 @@ export default function RequestPage() {
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
+  const [acceptedOfferId, setAcceptedOfferId] = useState(null);
+  const [acceptedBookingId, setAcceptedBookingId] = useState(null);
+  const [scheduledTime, setScheduledTime] = useState('');
+  const [busyOfferId, setBusyOfferId] = useState(null);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [notice, setNotice] = useState('');
   const { authenticated, loading } = useSession();
 
   const needsLogin = isSupabaseConfigured && !loading && !authenticated;
+
+  useEffect(() => {
+    if (!result?.requestId || acceptedOfferId) return undefined;
+    let active = true;
+    const refreshOffers = async () => {
+      try {
+        const offers = await getOffers(result.requestId);
+        if (active) setResult((current) => current?.requestId === result.requestId ? { ...current, offers } : current);
+      } catch (err) {
+        if (active) setError(err?.message || 'به‌روزرسانی پیشنهادها ناموفق بود.');
+      }
+    };
+    const timer = window.setInterval(refreshOffers, 8000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [result?.requestId, acceptedOfferId]);
+
+  const chooseOffer = async (offer) => {
+    setBusyOfferId(offer.id); setError(''); setNotice('');
+    try {
+      const bookingId = await acceptServiceOffer(offer.id);
+      setAcceptedOfferId(offer.id);
+      setAcceptedBookingId(bookingId);
+      setResult((current) => current ? { ...current, offers: current.offers.map((item) => ({ ...item, status: item.id === offer.id ? 'accepted' : 'rejected' })) } : current);
+      setNotice('پیشنهاد انتخاب شد. اکنون زمان مراجعه را رزرو کنید.');
+    } catch (err) {
+      setError(err?.message || 'پذیرش پیشنهاد انجام نشد. ممکن است درخواست قبلاً تعیین تکلیف شده باشد.');
+    } finally { setBusyOfferId(null); }
+  };
+
+  const bookTime = async (time) => {
+    if (!result?.requestId || !acceptedOfferId) return;
+    setScheduleBusy(true); setError(''); setNotice('');
+    try {
+      await scheduleServiceBooking(result.requestId, time);
+      setScheduledTime(time);
+      setNotice('زمان مراجعه با موفقیت رزرو شد.');
+    } catch (err) {
+      setError(err?.message || 'رزرو زمان مراجعه انجام نشد.');
+    } finally { setScheduleBusy(false); }
+  };
 
   const submit = async (e) => {
     e.preventDefault();
@@ -40,6 +86,7 @@ export default function RequestPage() {
     try {
       const res = await createRequest(payload);
       setResult(res);
+      setAcceptedOfferId(null); setAcceptedBookingId(null); setScheduledTime(''); setNotice('');
     } catch (err) {
       setError(err?.message || 'ثبت درخواست انجام نشد. دوباره تلاش کنید.');
     } finally {
@@ -50,12 +97,12 @@ export default function RequestPage() {
   return (
     <div className="wrap">
       <h1 className="page-title">ثبت درخواست <em>سرویس</em></h1>
-      <p className="page-sub">اطلاعات خودرو و مشکل را ثبت کنید. ثبت پیشنهاد قیمت و رزرو نوبت توسط کسب‌وکارها هنوز در حال توسعه است.</p>
+      <p className="page-sub">اطلاعات خودرو و مشکل را ثبت کنید، پیشنهاد تعمیرکاران را مقایسه کنید و زمان مراجعه را رزرو کنید.</p>
       {!isSupabaseConfigured && <div className="empty" role="status">حالت نمایشی فعال است؛ درخواست و پیشنهادهای نمونه به پایگاه داده ارسال نمی‌شوند.</div>}
 
       <div className="status">
         {steps.map((s, i) => (
-          <div key={s} className={i === 0 ? 'done' : i === 1 && result ? 'now' : ''}>{s}</div>
+          <div key={s} className={i === 0 ? 'done' : i === 1 && result ? 'now' : i === 2 && acceptedOfferId ? 'now' : i === 3 && scheduledTime ? 'done' : ''}>{s}</div>
         ))}
       </div>
 
@@ -91,6 +138,7 @@ export default function RequestPage() {
             <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
             <p className="tiny-note">بارگذاری عکس در این نسخه هنوز فعال نیست.</p>
             {error && <p className="form-error" role="alert">{error}</p>}
+            {notice && <p className="note" role="status">{notice}</p>}
             <button className="submit" type="submit" disabled={submitting || loading}>
               {submitting
                 ? (loading ? 'در حال بررسی ورود…' : 'در حال ارسال…')
@@ -111,14 +159,14 @@ export default function RequestPage() {
             </div>
           ) : result.offers.length === 0 ? (
             <div className="empty">
-              <p>درخواست شما ثبت شد؛ هنوز پیشنهادی برای این درخواست ثبت نشده است.</p>
+              <p>درخواست شما ثبت شد؛ منتظر پیشنهاد تعمیرکاران هستیم. این بخش به‌صورت خودکار هر چند ثانیه به‌روزرسانی می‌شود.</p>
               {result.requestId && <p className="tiny-note">کد پیگیری: <b dir="ltr">{result.requestId}</b></p>}
             </div>
           ) : (
             <div className="panel">
               <h2>پیشنهادهای <em>قیمت</em> ({result.offers.length.toLocaleString('fa-IR')})</h2>
-              {result.offers.map(({ business, price, eta, status }, i) => (
-                <div className="quote" key={business.id}>
+              {result.offers.filter((offer) => !acceptedOfferId || offer.id === acceptedOfferId).map(({ id, business, price, eta, status }, i) => (
+                <div className="quote" key={id || business.id}>
                   <div className="top">
                     <div>
                       <div className="name">{business.name}</div>
@@ -127,11 +175,19 @@ export default function RequestPage() {
                     <div className="price">{toman(price)} تومان</div>
                   </div>
                   <div className="row2">
-                    <span className={status === 'accepted' || i === 0 ? 'tag' : 'tag wait'}>{eta}</span>
-                    <span className="tiny-note">انتخاب پیشنهاد و رزرو نوبت هنوز فعال نیست.</span>
+                    <span className={status === 'accepted' ? 'tag' : 'tag wait'}>{status === 'accepted' ? 'پذیرفته‌شده' : eta}</span>
+                    {!acceptedOfferId && <button className="btn btn-o" type="button" disabled={Boolean(busyOfferId)} onClick={() => chooseOffer({ id, business, price, eta, status })}>{busyOfferId === id ? 'در حال ثبت…' : 'انتخاب و پذیرش'}</button>}
                   </div>
                 </div>
               ))}
+              {acceptedOfferId && !scheduledTime && (
+                <div style={{ marginTop: 18 }}>
+                  <h3>رزرو زمان مراجعه</h3>
+                  <p className="tiny-note">شناسه رزرو: <b dir="ltr">{acceptedBookingId}</b></p>
+                  <div className="chips">{timeSlots.map((time) => <button key={time} className="chip" type="button" disabled={scheduleBusy} onClick={() => bookTime(time)}>{time}</button>)}</div>
+                </div>
+              )}
+              {scheduledTime && <p className="note" style={{ marginTop: 14 }}>زمان مراجعه رزرو شد: <b>{scheduledTime}</b></p>}
             </div>
           )}
         </div>
