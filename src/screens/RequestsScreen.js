@@ -49,7 +49,11 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
       </View>
       <AppText style={{ color: colors.muted, marginVertical: 6 }}>{r.desc || 'بدون توضیح'}</AppText>
 
-      {r.offers.length === 0 && (\n        <AppText style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>در انتظار ثبت پیشنهاد از تعمیرکاران و مراکز خدماتی شهر شما.</AppText>\n      )}\n\n      {r.offers.map((o, j) =>
+      {r.offers.length === 0 && (
+        <AppText style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>در انتظار ثبت پیشنهاد از تعمیرکاران و مراکز خدماتی شهر شما.</AppText>
+      )}
+
+      {r.offers.map((o, j) =>
         !accepted || r.pick === j ? (
           <OfferRow key={j} o={o} isMin={o.price === min} status={r.status} onAccept={() => onAccept(index, j)} />
         ) : null
@@ -66,7 +70,11 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
         </View>
       )}
 
-      {r.status === 'در حال انجام' && (\n        <AppText style={{ color: colors.gold2, marginTop: 8 }}>خدمات در حال انجام است.</AppText>\n      )}\n\n      {r.status === 'زمان‌بندی شد' && (
+      {r.status === 'در حال انجام' && (
+        <AppText style={{ color: colors.gold2, marginTop: 8 }}>خدمات در حال انجام است.</AppText>
+      )}
+
+      {r.status === 'زمان‌بندی شد' && (
         <View style={{ marginTop: 6 }}>
           <AppText style={{ color: colors.muted, marginBottom: 8 }}>نوبت: {r.scheduledTime}</AppText>
           <Button title="اعلام اتمام کار" onPress={() => onComplete(index)} />
