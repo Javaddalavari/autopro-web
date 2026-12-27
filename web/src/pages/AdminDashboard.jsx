@@ -24,6 +24,7 @@ export default function AdminDashboard() {
   const [busyId, setBusyId] = useState('');
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [replyDrafts, setReplyDrafts] = useState({});
 
   const load = useCallback(async () => {
     setError('');
@@ -39,7 +40,7 @@ export default function AdminDashboard() {
       supabase.from('businesses').select('id,owner_id,business_type,name,city,phone,verification_status,is_active,created_at').order('created_at', { ascending: false }).limit(200),
       supabase.from('profiles').select('id,phone,full_name,account_type,city,created_at').order('created_at', { ascending: false }).limit(200),
       supabase.from('business_documents').select('id,business_id,document_type,status,reviewer_note,created_at').order('created_at', { ascending: false }).limit(200),
-      supabase.from('support_tickets').select('id,user_id,category,message,status,created_at,updated_at').order('created_at', { ascending: false }).limit(200),
+      supabase.from('support_tickets').select('id,user_id,category,message,status,admin_reply,replied_at,created_at,updated_at').order('created_at', { ascending: false }).limit(200),
       supabase.from('subscriptions').select('id,business_id,plan_code,amount,currency,status,starts_at,ends_at').order('created_at', { ascending: false }).limit(200),
       supabase.from('service_requests').select('id,driver_id,vehicle_label,city,description,status,created_at').order('created_at', { ascending: false }).limit(200),
     ]);
@@ -110,6 +111,19 @@ export default function AdminDashboard() {
     if (updateError) throw updateError;
   }, approve ? 'مدرک تأیید شد.' : 'مدرک رد شد.');
 
+  const replyToTicket = (ticket) => runAction(ticket.id, async () => {
+    const reply = String(replyDrafts[ticket.id] || '').trim();
+    if (!reply) throw new Error('متن پاسخ را وارد کنید.');
+    if (reply.length > 5000) throw new Error('پاسخ نباید بیشتر از ۵۰۰۰ نویسه باشد.');
+    const { error: updateError } = await supabase.from('support_tickets').update({
+      admin_reply: reply,
+      replied_at: new Date().toISOString(),
+      status: 'in_progress',
+    }).eq('id', ticket.id);
+    if (updateError) throw updateError;
+    setReplyDrafts((old) => ({ ...old, [ticket.id]: '' }));
+  }, 'پاسخ برای کاربر ثبت شد.');
+
   const updateTicket = (ticket, status) => runAction(ticket.id, async () => {
     const { error: updateError } = await supabase.from('support_tickets').update({ status }).eq('id', ticket.id);
     if (updateError) throw updateError;
@@ -153,7 +167,12 @@ export default function AdminDashboard() {
     {section === 'support' && <section className="admin-list">{data.tickets.length ? data.tickets.map((item) => <article className="panel" key={item.id}>
       <div className="admin-item-head"><h2>{item.category}</h2><span className={item.status === 'closed' ? 'tag' : 'tag wait'}>{statusLabels[item.status] || item.status}</span></div>
       <p>{item.message}</p><p className="tiny-note">کاربر: {item.user?.full_name || 'بدون نام'} · {item.user?.phone || '—'} · {dateLabel(item.created_at)}</p>
-      {item.status !== 'closed' && <div className="admin-actions"><button className="btn btn-o" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'in_progress')}>شروع بررسی</button><button className="btn btn-ghost" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'closed')}>بستن تیکت</button></div>}
+      {item.admin_reply && <div className="admin-reply"><b>آخرین پاسخ ثبت‌شده</b><p>{item.admin_reply}</p><span>{dateLabel(item.replied_at)}</span></div>}
+      {item.status !== 'closed' && <>
+        <label htmlFor={'ticket-reply-' + item.id}>پاسخ به کاربر</label>
+        <textarea id={'ticket-reply-' + item.id} value={replyDrafts[item.id] || ''} maxLength={5000} onChange={(event) => setReplyDrafts((old) => ({ ...old, [item.id]: event.target.value }))} placeholder="پاسخ روشن و محترمانه برای کاربر بنویسید…" />
+        <div className="admin-actions"><button className="btn btn-o" disabled={Boolean(busyId) || !(replyDrafts[item.id] || '').trim()} onClick={() => replyToTicket(item)}>ارسال پاسخ</button></div>
+        <div className="admin-actions"><button className="btn btn-o" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'in_progress')}>شروع بررسی</button><button className="btn btn-ghost" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'closed')}>بستن تیکت</button></div>}
       {item.status === 'in_progress' && <div className="admin-actions"><button className="btn btn-ghost" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'open')}>بازگشت به صف</button></div>}
     </article>) : <div className="empty">درخواست پشتیبانی وجود ندارد.</div>}</section>}
 
