@@ -172,7 +172,8 @@ export default function AdminDashboard() {
         <label htmlFor={'ticket-reply-' + item.id}>پاسخ به کاربر</label>
         <textarea id={'ticket-reply-' + item.id} value={replyDrafts[item.id] || ''} maxLength={5000} onChange={(event) => setReplyDrafts((old) => ({ ...old, [item.id]: event.target.value }))} placeholder="پاسخ روشن و محترمانه برای کاربر بنویسید…" />
         <div className="admin-actions"><button className="btn btn-o" disabled={Boolean(busyId) || !(replyDrafts[item.id] || '').trim()} onClick={() => replyToTicket(item)}>ارسال پاسخ</button></div>
-        <div className="admin-actions"><button className="btn btn-o" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'in_progress')}>شروع بررسی</button><button className="btn btn-ghost" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'closed')}>بستن تیکت</button></div>}
+        <div className="admin-actions"><button className="btn btn-o" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'in_progress')}>شروع بررسی</button><button className="btn btn-ghost" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'closed')}>بستن تیکت</button></div>
+      </>}
       {item.status === 'in_progress' && <div className="admin-actions"><button className="btn btn-ghost" disabled={Boolean(busyId)} onClick={() => updateTicket(item, 'open')}>بازگشت به صف</button></div>}
     </article>) : <div className="empty">درخواست پشتیبانی وجود ندارد.</div>}</section>}
 
