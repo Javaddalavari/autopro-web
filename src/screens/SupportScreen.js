@@ -62,6 +62,13 @@ export default function SupportScreen({ onBack, onSubmit, tickets = [] }) {
                 </AppText>
               </View>
               <AppText style={{ color: colors.text, marginTop: 5, lineHeight: 22 }}>{ticket.message}</AppText>
+              {ticket.admin_reply ? (
+                <View style={{ marginTop: 9, padding: 10, borderRadius: 8, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.line }}>
+                  <AppText bold style={{ color: colors.gold2, fontSize: 12 }}>پاسخ پشتیبانی</AppText>
+                  <AppText style={{ color: colors.text, marginTop: 4, lineHeight: 22 }}>{ticket.admin_reply}</AppText>
+                  <AppText style={{ color: colors.muted, fontSize: 10, marginTop: 4 }}>{ticket.replied_at ? new Date(ticket.replied_at).toLocaleString('fa-IR') : ''}</AppText>
+                </View>
+              ) : null}
               <AppText style={{ color: colors.muted, fontSize: 11, marginTop: 4 }}>
                 {ticket.created_at ? new Date(ticket.created_at).toLocaleDateString('fa-IR') : ''}
               </AppText>
