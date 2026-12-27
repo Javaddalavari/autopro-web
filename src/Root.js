@@ -226,7 +226,7 @@ async function fetchAdminWorkspace() {
     supabase.from('subscriptions').select('id, business_id, plan_code, amount, currency, status, starts_at, ends_at').order('created_at', { ascending: false }).limit(100),
     supabase.from('listings').select('id, business_id, title, listing_type, price, currency, stock_quantity, is_active').order('created_at', { ascending: false }).limit(100),
     supabase.from('service_requests').select('id, driver_id, vehicle_label, city, description, status, created_at').order('created_at', { ascending: false }).limit(100),
-    supabase.from('support_tickets').select('id, user_id, category, message, status, created_at').order('created_at', { ascending: false }).limit(100),
+    supabase.from('support_tickets').select('id, user_id, category, message, status, admin_reply, replied_at, created_at').order('created_at', { ascending: false }).limit(100),
   ]);
   for (const result of [businessResult, profileResult, documentResult, subscriptionResult, listingResult, requestResult, ticketResult]) {
     if (result.error) throw result.error;
@@ -622,12 +622,25 @@ export default function Root() {
     await refreshAdminWorkspace();
   };
 
+  const replySupportTicket = async (ticketId, reply) => {
+    if (!isAdmin) throw new Error('دسترسی مدیر تأیید نشده است.');
+    const text = String(reply || '').trim();
+    if (!text || text.length > 5000) throw new Error('پاسخ باید بین ۱ تا ۵۰۰۰ نویسه باشد.');
+    const { error } = await supabase.from('support_tickets').update({
+      admin_reply: text,
+      replied_at: new Date().toISOString(),
+      status: 'in_progress',
+    }).eq('id', ticketId);
+    if (error) throw error;
+    await refreshAdminWorkspace();
+  };
+
   const submitSupportTicket = async ({ cat, msg }) => {
     if (!userId || !isSupabaseConfigured) throw new Error('برای ارسال درخواست پشتیبانی باید وارد حساب شوید.');
     const { data, error } = await supabase
       .from('support_tickets')
       .insert({ user_id: userId, category: cat, message: msg.trim() })
-      .select('id, category, message, status, created_at')
+      .select('id, category, message, status, admin_reply, replied_at, created_at')
       .single();
     if (error) throw error;
     setSupportRequests((current) => [data, ...current]);
@@ -888,7 +901,7 @@ export default function Root() {
   } else if (screen === 'support') {
     body = <SupportScreen onBack={() => setScreen('tabs')} onSubmit={submitSupportTicket} tickets={supportRequests} />;
   } else if (screen === 'admin' && isAdmin) {
-    body = <AdminScreen workspace={adminWorkspace} loading={adminBusy} onRefresh={refreshAdminWorkspace} onReviewBusiness={reviewBusiness} onReviewDocument={reviewBusinessDocument} onBack={() => setScreen('tabs')} />;
+    body = <AdminScreen workspace={adminWorkspace} loading={adminBusy} onRefresh={refreshAdminWorkspace} onReviewBusiness={reviewBusiness} onReviewDocument={reviewBusinessDocument} onReplyTicket={replySupportTicket} onBack={() => setScreen('tabs')} />;
   } else if (tab === 'roadside') {
     body = role === 'driver' ? <RoadsideDriverScreen /> : <RoadsideScreen />;
   } else if (tab === 'home') {
