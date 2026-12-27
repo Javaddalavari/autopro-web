@@ -2,7 +2,7 @@ name: Expo CI
 
 on:
   push:
-    branches: ["main", "work/**"]
+    branches: ["main", "work/**", "integration/**"]
   pull_request:
     branches: ["main"]
 
@@ -32,6 +32,26 @@ jobs:
         run: npx expo-doctor
       - name: Bundle Android app
         run: npx expo export --platform android --output-dir dist
+
+  web:
+    name: Web app build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        run: npm ci
+      - name: Build web app
+        run: npm run build
 
   supabase-functions:
     runs-on: ubuntu-latest
