@@ -1,0 +1,275 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
+import { AppText, Button, Card, Chip, Tag } from '../ui';
+import { colors, font, fa } from '../theme';
+import { supabase, isSupabaseConfigured } from '../supabase';
+
+const STATUS_LABELS = {
+  requested: 'در انتظار تخصیص',
+  assigned: 'تخصیص داده‌شده',
+  accepted: 'پذیرفته‌شده',
+  en_route: 'نیرو در مسیر',
+  arrived: 'نیرو رسید',
+  in_progress: 'در حال انجام',
+  completed: 'تکمیل‌شده',
+  cancelled: 'لغوشده',
+};
+
+const SERVICE_LABELS = {
+  towing: 'یدک‌کش',
+  battery: 'باتری',
+  tire: 'پنچرگیری',
+  fuel_delivery: 'سوخت‌رسانی',
+  lockout: 'بازکردن در خودرو',
+  roadside_repair: 'تعمیر در محل',
+  other: 'سایر خدمات',
+};
+
+export default function RoadsideScreen() {
+  const [business, setBusiness] = useState(null);
+  const [fleet, setFleet] = useState([]);
+  const [requests, setRequests] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [businessName, setBusinessName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [city, setCity] = useState('تهران');
+  const [address, setAddress] = useState('');
+  const [unitCode, setUnitCode] = useState('');
+  const [unitLabel, setUnitLabel] = useState('');
+  const [vehicleClass, setVehicleClass] = useState('light');
+
+  const load = useCallback(async () => {
+    if (!isSupabaseConfigured || !supabase) {
+      setError('اتصال به پایگاه داده تنظیم نشده است. این پنل در حالت نمایشی غیرفعال است.');
+      setLoading(false);
+      return;
+    }
+    setError('');
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست. دوباره وارد شوید.');
+
+      const { data: ownedBusiness, error: businessError } = await supabase
+        .from('businesses')
+        .select('id,name,phone,city,address,verification_status,is_active')
+        .eq('owner_id', authData.user.id)
+        .eq('business_type', 'roadside')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (businessError) throw businessError;
+      setBusiness(ownedBusiness ?? null);
+
+      if (!ownedBusiness) {
+        setFleet([]);
+        setRequests([]);
+        return;
+      }
+
+      const [fleetResult, requestResult] = await Promise.all([
+        supabase
+          .from('roadside_fleet')
+          .select('id,unit_code,vehicle_label,vehicle_class,plate_number,is_active')
+          .eq('business_id', ownedBusiness.id)
+          .order('created_at', { ascending: false }),
+        supabase
+          .from('roadside_requests')
+          .select('id,vehicle_label,vehicle_class,service_type,city,pickup_address,status,priority,created_at')
+          .eq('assigned_business_id', ownedBusiness.id)
+          .order('created_at', { ascending: false })
+          .limit(50),
+      ]);
+      if (fleetResult.error) throw fleetResult.error;
+      if (requestResult.error) throw requestResult.error;
+      setFleet(fleetResult.data ?? []);
+      setRequests(requestResult.data ?? []);
+    } catch (e) {
+      setError(e?.message || 'دریافت اطلاعات پنل امداد خودرو ناموفق بود.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const createBusiness = async () => {
+    if (!businessName.trim() || !city.trim()) {
+      setError('نام کسب‌وکار و شهر را وارد کنید.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const { data: authData, error: authError } = await supabase.auth.getUser();
+      if (authError || !authData?.user) throw new Error('نشست کاربری معتبر نیست.');
+      const { error: insertError } = await supabase.from('businesses').insert({
+        owner_id: authData.user.id,
+        business_type: 'roadside',
+        name: businessName.trim(),
+        phone: phone.trim() || authData.user.phone || null,
+        city: city.trim(),
+        address: address.trim() || null,
+      });
+      if (insertError) throw insertError;
+      setBusinessName('');
+      setPhone('');
+      setAddress('');
+      await load();
+    } catch (e) {
+      setError(e?.message || 'ثبت کسب‌وکار امداد خودرو ناموفق بود.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const addFleetUnit = async () => {
+    if (!business?.id) return;
+    if (!unitCode.trim() || !unitLabel.trim()) {
+      setError('کد ناوگان و مشخصات خودرو را وارد کنید.');
+      return;
+    }
+    setSaving(true);
+    setError('');
+    try {
+      const { error: insertError } = await supabase.from('roadside_fleet').insert({
+        business_id: business.id,
+        unit_code: unitCode.trim(),
+        vehicle_label: unitLabel.trim(),
+        vehicle_class: vehicleClass,
+      });
+      if (insertError) throw insertError;
+      setUnitCode('');
+      setUnitLabel('');
+      await load();
+    } catch (e) {
+      setError(e?.message || 'ثبت خودروی ناوگان ناموفق بود.');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading) {
+    return <View style={s.center}><ActivityIndicator color={colors.gold} /></View>;
+  }
+
+  return (
+    <ScrollView
+      contentContainerStyle={{ paddingBottom: 24 }}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.gold} />}
+    >
+      <AppText bold style={s.heading}>پنل امداد خودرو</AppText>
+      <AppText style={s.subheading}>مدیریت کسب‌وکار، ناوگان و مأموریت‌های تخصیص‌یافته</AppText>
+
+      {!!error && (
+        <Card style={{ borderColor: '#9b5555' }}>
+          <AppText style={{ color: '#f0a0a0', fontSize: 13 }}>{error}</AppText>
+        </Card>
+      )}
+
+      {!business ? (
+        <Card>
+          <AppText bold style={s.sectionTitle}>ثبت کسب‌وکار امداد خودرو</AppText>
+          <AppText style={s.help}>پس از ثبت، مدارک کسب‌وکار باید توسط مدیریت بررسی و تأیید شود.</AppText>
+          <TextInput value={businessName} onChangeText={setBusinessName} placeholder="نام شرکت یا واحد امداد" placeholderTextColor={colors.muted} style={s.input} />
+          <TextInput value={phone} onChangeText={setPhone} placeholder="شماره تماس" keyboardType="phone-pad" placeholderTextColor={colors.muted} style={s.input} />
+          <TextInput value={city} onChangeText={setCity} placeholder="شهر" placeholderTextColor={colors.muted} style={s.input} />
+          <TextInput value={address} onChangeText={setAddress} placeholder="نشانی دفتر یا پایگاه (اختیاری)" placeholderTextColor={colors.muted} style={s.input} />
+          <Button title={saving ? 'در حال ثبت...' : 'ثبت کسب‌وکار'} disabled={saving} onPress={createBusiness} />
+        </Card>
+      ) : (
+        <>
+          <Card>
+            <View style={s.row}>
+              <AppText bold style={{ fontSize: 16 }}>{business.name}</AppText>
+              <Tag>{business.verification_status === 'verified' ? 'تأییدشده' : 'در انتظار تأیید'}</Tag>
+            </View>
+            <AppText style={s.help}>{business.city}{business.address ? ' — ' + business.address : ''}</AppText>
+            {business.verification_status !== 'verified' && (
+              <AppText style={{ color: colors.gold2, fontSize: 12, marginTop: 8 }}>
+                تا تأیید مدارک، کسب‌وکار در بازار عمومی فعال نمی‌شود.
+              </AppText>
+            )}
+          </Card>
+
+          <Card>
+            <AppText bold style={s.sectionTitle}>ناوگان امداد</AppText>
+            <AppText style={s.help}>خودروهای عملیاتی و واحدهای اعزام را ثبت کنید.</AppText>
+            {fleet.map((unit) => (
+              <View key={unit.id} style={s.listItem}>
+                <View style={{ flex: 1 }}>
+                  <AppText bold>{unit.vehicle_label}</AppText>
+                  <AppText style={s.help}>کد: {unit.unit_code} — {unit.vehicle_class === 'heavy' ? 'سنگین' : 'سبک'}</AppText>
+                </View>
+                <Tag>{unit.is_active ? 'فعال' : 'غیرفعال'}</Tag>
+              </View>
+            ))}
+            {!fleet.length && <AppText style={s.empty}>هنوز خودرویی به ناوگان اضافه نشده است.</AppText>}
+            <TextInput value={unitCode} onChangeText={setUnitCode} placeholder="کد ناوگان، مانند TOW-01" placeholderTextColor={colors.muted} style={s.input} />
+            <TextInput value={unitLabel} onChangeText={setUnitLabel} placeholder="نوع خودرو، مانند یدک‌کش سبک" placeholderTextColor={colors.muted} style={s.input} />
+            <View style={s.row}>
+              <Chip title="سبک" active={vehicleClass === 'light'} onPress={() => setVehicleClass('light')} />
+              <Chip title="سنگین" active={vehicleClass === 'heavy'} onPress={() => setVehicleClass('heavy')} />
+            </View>
+            <Button title={saving ? 'در حال ثبت...' : 'افزودن به ناوگان'} disabled={saving} onPress={addFleetUnit} />
+          </Card>
+
+          <Card>
+            <View style={s.row}>
+              <AppText bold style={s.sectionTitle}>مأموریت‌های تخصیص‌یافته</AppText>
+              <Tag>{fa(requests.length)} مورد</Tag>
+            </View>
+            {requests.map((item) => (
+              <View key={item.id} style={s.requestItem}>
+                <View style={s.row}>
+                  <AppText bold>{SERVICE_LABELS[item.service_type] || SERVICE_LABELS.other}</AppText>
+                  <Tag>{STATUS_LABELS[item.status] || item.status}</Tag>
+                </View>
+                <AppText style={s.help}>{item.vehicle_label} — {item.vehicle_class === 'heavy' ? 'سنگین' : 'سبک'} — {item.city}</AppText>
+                <AppText style={s.help}>{item.pickup_address}</AppText>
+                {item.priority === 'urgent' && <AppText style={{ color: '#f0a05a', fontSize: 12 }}>اولویت فوری</AppText>}
+              </View>
+            ))}
+            {!requests.length && (
+              <AppText style={s.empty}>فعلاً مأموریتی به این کسب‌وکار تخصیص داده نشده است.</AppText>
+            )}
+            <AppText style={s.help}>تغییر وضعیت مأموریت و تخصیص نیرو از مسیر امن سرور انجام می‌شود و در این نسخه هنوز فعال نشده است.</AppText>
+          </Card>
+        </>
+      )}
+    </ScrollView>
+  );
+}
+
+const s = StyleSheet.create({
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  heading: { fontSize: 21, marginBottom: 4 },
+  subheading: { color: colors.muted, fontSize: 12, marginBottom: 12 },
+  sectionTitle: { fontSize: 16, marginBottom: 8 },
+  help: { color: colors.muted, fontSize: 12, marginBottom: 8 },
+  empty: { color: colors.muted, textAlign: 'center', paddingVertical: 14, fontSize: 13 },
+  input: {
+    backgroundColor: colors.surface2,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 10,
+    padding: 12,
+    marginBottom: 10,
+    color: colors.text,
+    fontFamily: font.regular,
+    textAlign: 'right',
+  },
+  row: { flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
+  listItem: { flexDirection: 'row-reverse', alignItems: 'center', paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line },
+  requestItem: { paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: colors.line, gap: 3 },
+});
