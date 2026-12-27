@@ -46,7 +46,7 @@ export default function DriverDashboard() {
           </section>
           <section>
             <h2>سفارش‌های <em>قطعات</em></h2>
-            {workspace.productOrders.length === 0 ? <div className="empty">سفارشی ثبت نشده است.</div> : workspace.productOrders.map((o) => <article className="panel" key={o.id} style={{ marginBottom: 12 }}><div className="top"><b dir="ltr">{o.id.slice(0, 8)}</b><span className="tag wait">{o.status}</span></div><p>{toman(Number(o.total))} {o.currency === 'IRR' ? 'ریال' : 'تومان'} · {o.shipping_city}</p></article>)}
+            {workspace.productOrders.length === 0 ? <div className="empty">سفارشی ثبت نشده است.</div> : workspace.productOrders.map((o) => { const shipment = o.product_shipments?.[0]; const labels = { pending_payment: 'در انتظار پرداخت', paid: 'پرداخت‌شده', processing: 'در حال آماده‌سازی', shipped: 'ارسال‌شده', delivered: 'تحویل‌شده', cancelled: 'لغوشده', refunded: 'مستردشده' }; return <article className="panel" key={o.id} style={{ marginBottom: 12 }}><div className="top"><b dir="ltr">{o.id.slice(0, 8)}</b><span className="tag wait">{labels[o.status] || o.status}</span></div><p>{toman(Number(o.total))} {o.currency === 'IRR' ? 'ریال' : 'تومان'} · {o.shipping_city}</p>{(o.product_order_items || []).map((item, index) => <p className="tiny-note" key={index}>{item.listing_title} × {item.quantity}</p>)}{shipment?.tracking_code && <p className="tiny-note">شرکت حمل: {shipment.carrier || '—'} · کد رهگیری: <b dir="ltr">{shipment.tracking_code}</b></p>}</article>; })}
           </section>
         </>
       )}
