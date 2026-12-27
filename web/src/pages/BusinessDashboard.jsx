@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { typeLabel } from '../../../data.js';
-import { dispatchRoadsideRequest, getBusinessWorkspace, submitBusinessOffer, updateRoadsideAssignmentStatus, updateProductOrderFulfillment } from '../lib/api.js';
+import { completeProviderServiceRequest, dispatchRoadsideRequest, getBusinessWorkspace, submitBusinessOffer, updateRoadsideAssignmentStatus, updateProductOrderFulfillment } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
@@ -63,6 +63,17 @@ export default function BusinessDashboard() {
     } finally {
       setBusy(false);
     }
+  };
+
+  const runProviderCompletion = async (requestId) => {
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await completeProviderServiceRequest(requestId);
+      setNotice('خدمت با موفقیت تکمیل شد.');
+      await load(workspace?.business?.id);
+    } catch (err) {
+      setError(err?.message || 'ثبت اتمام خدمت ناموفق بود.');
+    } finally { setBusy(false); }
   };
 
   const runOrderAction = async ({ orderId, status, carrier = '', trackingCode = '' }) => {
@@ -160,7 +171,17 @@ export default function BusinessDashboard() {
 
       {isVerified && (business.type === 'shop' || business.type === 'mobile') && (
         <section>
-          <h2>درخواست‌های تعمیر <em>شهر شما</em></h2>
+          <h2>درخواست‌های پذیرفته‌شده <em>و در حال انجام</em></h2>
+          {(workspace.activeServiceRequests || []).length === 0 ? <div className="empty">درخواست فعال و پذیرفته‌شده‌ای ندارید.</div> : workspace.activeServiceRequests.map((request) => (
+            <article className="panel" key={request.id} style={{ marginBottom: 14 }}>
+              <div className="top"><b>{request.vehicle_label}</b><span className="tag wait">{({ accepted: 'پذیرفته‌شده', scheduled: 'زمان‌بندی‌شده', in_progress: 'در حال انجام' })[request.bookingStatus] || request.bookingStatus}</span></div>
+              <p>{request.city} · {request.preferred_time || 'زمان مراجعه تعیین نشده'}</p>
+              <p>{request.description}</p>
+              {business.memberRole === 'owner' && <button className="submit" type="button" disabled={busy} onClick={() => runProviderCompletion(request.id)}>ثبت اتمام خدمت</button>}
+              {business.memberRole !== 'owner' && <p className="tiny-note">ثبت اتمام خدمت در حال حاضر فقط برای مالک کسب‌وکار فعال است.</p>}
+            </article>
+          ))}
+          <h2 style={{ marginTop: 24 }}>درخواست‌های تعمیر <em>جدید شهر شما</em></h2>
           {workspace.requests.length === 0 ? <div className="empty">در حال حاضر درخواست بازی در شهر شما وجود ندارد.</div> : workspace.requests.map((request) => (
             <article className="panel" key={request.id} style={{ marginBottom: 14 }}>
               <div className="top"><b>{request.vehicle_label}</b><span className="tiny-note">{request.city}</span></div>
