@@ -27,7 +27,11 @@ export default function BusinessScreen({
   const [genuine, setGenuine] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [saving, setSaving] = useState(false);
-  const [businessName, setBusinessName] = useState('');\n  const [businessCity, setBusinessCity] = useState('');\n  const [businessPhone, setBusinessPhone] = useState('');\n  const [businessDescription, setBusinessDescription] = useState('');\n  const [creatingBusiness, setCreatingBusiness] = useState(false);
+  const [businessName, setBusinessName] = useState('');
+  const [businessCity, setBusinessCity] = useState('');
+  const [businessPhone, setBusinessPhone] = useState('');
+  const [businessDescription, setBusinessDescription] = useState('');
+  const [creatingBusiness, setCreatingBusiness] = useState(false);
 
   const parts = isParts(role);
   const itemLabel = parts ? 'قطعه' : 'خدمت';
