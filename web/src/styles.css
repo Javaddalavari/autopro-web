@@ -209,3 +209,8 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
 .admin-actions button{font:inherit;cursor:pointer}
 .admin-actions button:disabled,.admin-heading button:disabled{opacity:.55;cursor:not-allowed}
 @media(max-width:640px){.admin-actions .btn{flex:1;text-align:center}.admin-heading{align-items:flex-start}}
+
+.admin-reply{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:8px;background:#fafaf8}
+.admin-reply b{font-size:12px;color:var(--orange-d)}
+.admin-reply p{margin-top:5px;white-space:pre-wrap}
+.admin-reply span{display:block;margin-top:5px;color:var(--muted);font-size:11px}
