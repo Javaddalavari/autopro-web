@@ -89,7 +89,7 @@ async function fetchBusinessWorkspace(userId, role) {
   if (businessError) throw businessError;
   const ownedBusinesses = businesses || [];
   const ids = ownedBusinesses.map((business) => business.id);
-  if (!ids.length) return { businesses: [], listings: [], orders: [] };
+  if (!ids.length) return { businesses: [], listings: [], orders: [], serviceRequests: [] };
 
   const { data: listings, error: listingError } = await supabase
     .from('listings')
@@ -643,10 +643,13 @@ export default function Root() {
         listings={listings}
         businesses={businesses}
         orders={businessOrders}
+        serviceRequests={serviceRequests}
         loading={businessBusy}
         onAdd={saveBusinessListing}
         onUpdate={saveBusinessListing}
         onDelete={deleteBusinessListing}
+        onCreateBusiness={createBusinessProfile}
+        onSubmitOffer={submitServiceOffer}
         onOpenSubscription={() => setScreen('subscription')}
       />
     );
