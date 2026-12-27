@@ -9,16 +9,23 @@ const reviews = [];
 
 export default function Business({ id }) {
   const [business, setBusiness] = useState(undefined);
+  const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
     let cancelled = false;
     getBusinesses().then((list) => {
       if (!cancelled) setBusiness(list.find((b) => b.id === id) || null);
+    }).catch((error) => {
+      if (!cancelled) setLoadError(error?.message || 'دریافت اطلاعات کسب‌وکار ناموفق بود.');
     });
     return () => {
       cancelled = true;
     };
   }, [id]);
+
+  if (loadError) {
+    return <div className="wrap" style={{ padding: '60px 0' }}><p className="form-error" role="alert">{loadError}</p></div>;
+  }
 
   if (business === undefined) {
     return (
@@ -117,14 +124,14 @@ export default function Business({ id }) {
               <div className="row"><span>آدرس</span><b>{business.addr}</b></div>
               <div className="row"><span>ساعت کاری</span><b>{business.hours}</b></div>
               <div className="row"><span>خدمات سیار</span><b>{business.type === 'mobile' ? 'دارد' : 'ندارد'}</b></div>
-              <div className="map">📍 محل تقریبی روی نقشه — {business.city}، {business.addr}</div>
+              <div className="map">نمایش موقعیت روی نقشه پس از ثبت مختصات دقیق کسب‌وکار فعال می‌شود.</div>
             </div>
           </section>
 
           <section>
             <div className="cta">
               <h2>سرویس نیاز دارید؟</h2>
-              <p>مشکل خودرو را ثبت کنید و پیشنهاد قیمت همین کسب‌وکار و چند گزینه دیگر را مقایسه کنید.</p>
+              <p>می‌توانید درخواست سرویس خود را ثبت کنید؛ انتخاب پیشنهاد و رزرو نوبت هنوز فعال نشده است.</p>
               <a className="btn" href="#/request">ثبت درخواست</a>
             </div>
           </section>
