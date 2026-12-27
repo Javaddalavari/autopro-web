@@ -15,7 +15,9 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get('SUPABASE_URL');
   const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
   const merchantId = Deno.env.get('ZARINPAL_MERCHANT_ID');
-  if (!url || !serviceKey || !merchantId) return json({ error: 'payment_gateway_not_configured' }, 503);
+  const gatewayEnabled = Deno.env.get('ZARINPAL_ENABLED') === 'true';
+  if (!url || !serviceKey) return json({ error: 'server_not_configured' }, 503);
+  if (!gatewayEnabled || !merchantId) return json({ error: 'payment_gateway_disabled' }, 503);
 
   const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
   if (!token) return json({ error: 'authentication_required' }, 401);
