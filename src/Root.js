@@ -79,6 +79,39 @@ async function fetchDriverVehicles(userId) {
   }));
 }
 
+async function fetchBusinessWorkspace(userId, role) {
+  const { data: businesses, error: businessError } = await supabase
+    .from('businesses')
+    .select('id, name, business_type, verification_status, is_active, city')
+    .eq('owner_id', userId)
+    .eq('business_type', role)
+    .order('created_at', { ascending: true });
+  if (businessError) throw businessError;
+  const ownedBusinesses = businesses || [];
+  const ids = ownedBusinesses.map((business) => business.id);
+  if (!ids.length) return { businesses: [], listings: [], orders: [] };
+
+  const { data: listings, error: listingError } = await supabase
+    .from('listings')
+    .select('id, business_id, listing_type, title, description, price, currency, stock_quantity, part_number, authenticity_guaranteed, is_active, created_at')
+    .in('business_id', ids)
+    .order('created_at', { ascending: false });
+  if (listingError) throw listingError;
+
+  let orders = [];
+  if (role === 'parts') {
+    const { data, error } = await supabase
+      .from('product_orders')
+      .select('id, status, total, currency, recipient_name, recipient_phone, shipping_city, shipping_address, created_at, product_order_items(listing_title, quantity, unit_price, line_total), product_shipments(carrier, tracking_code, status)')
+      .in('seller_business_id', ids)
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error) throw error;
+    orders = data || [];
+  }
+  return { businesses: ownedBusinesses, listings: listings || [], orders };
+}
+
 async function fetchProfile(userId) {
   const { data, error } = await supabase
     .from('profiles')
@@ -114,7 +147,7 @@ export default function Root() {
   const [lowData, setLowData] = useState(false);
   const [notifications, setNotifications] = useState(sampleNotifications());
   const [subscription, setSubscription] = useState(null);
-  const [listings, setListings] = useState([]);
+  const [listings, setListings] = useState([]);\n  const [businesses, setBusinesses] = useState([]);\n  const [businessOrders, setBusinessOrders] = useState([]);\n  const [businessBusy, setBusinessBusy] = useState(false);
   const [, setSupportRequests] = useState([]);
 
   useEffect(() => {
@@ -181,6 +214,31 @@ export default function Root() {
       .catch((error) => {
         if (active) Alert.alert('دریافت اطلاعات حساب ناموفق بود', error?.message || 'اتصال را بررسی کنید.');
       });
+    return () => { active = false; };
+  }, [role, userId]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || !userId || !['parts', 'shop', 'mobile'].includes(role)) return undefined;
+    let active = true;
+    setBusinessBusy(true);
+    fetchBusinessWorkspace(userId, role)
+      .then((workspace) => {
+        if (!active) return;
+        setBusinesses(workspace.businesses);
+        setListings(workspace.listings.map((item) => ({
+          ...item,
+          name: item.title,
+          price: Number(item.price),
+          stock: item.stock_quantity ?? 0,
+          compat: item.part_number || '',
+          genuine: item.authenticity_guaranteed,
+        })));
+        setBusinessOrders(workspace.orders);
+      })
+      .catch((error) => {
+        if (active) Alert.alert('بارگذاری پنل کسب‌وکار ناموفق بود', error?.message || 'دوباره تلاش کنید.');
+      })
+      .finally(() => { if (active) setBusinessBusy(false); });
     return () => { active = false; };
   }, [role, userId]);
 
@@ -265,6 +323,56 @@ export default function Root() {
     if (!userId || !isSupabaseConfigured) return;
     const rows = await fetchDriverRequests(userId);
     setRequests(rows);
+  };
+
+  const refreshBusinessWorkspace = async () => {
+    if (!userId || !isSupabaseConfigured || !['parts', 'shop', 'mobile'].includes(role)) return;
+    const workspace = await fetchBusinessWorkspace(userId, role);
+    setBusinesses(workspace.businesses);
+    setListings(workspace.listings.map((item) => ({
+      ...item,
+      name: item.title,
+      price: Number(item.price),
+      stock: item.stock_quantity ?? 0,
+      compat: item.part_number || '',
+      genuine: item.authenticity_guaranteed,
+    })));
+    setBusinessOrders(workspace.orders);
+  };
+
+  const saveBusinessListing = async (item) => {
+    if (!userId || !isSupabaseConfigured || !businesses.length) {
+      throw new Error('ابتدا باید کسب‌وکار شما در سامانه ثبت شده باشد.');
+    }
+    const business = businesses[0];
+    const payload = {
+      business_id: business.id,
+      listing_type: role === 'parts' ? 'product' : 'service',
+      title: item.name.trim(),
+      description: item.description?.trim() || null,
+      price: Number(item.price),
+      currency: 'IRT',
+      stock_quantity: role === 'parts' ? Number(item.stock) : null,
+      part_number: role === 'parts' ? (item.compat?.trim() || null) : null,
+      authenticity_guaranteed: role === 'parts' ? Boolean(item.genuine) : false,
+      is_active: true,
+    };
+    if (item.id) {
+      const { error } = await supabase.from('listings').update(payload).eq('id', item.id).eq('business_id', business.id);
+      if (error) throw error;
+    } else {
+      const { error } = await supabase.from('listings').insert(payload);
+      if (error) throw error;
+    }
+    await refreshBusinessWorkspace();
+  };
+
+  const deleteBusinessListing = async (listingId) => {
+    const business = businesses[0];
+    if (!business) throw new Error('کسب‌وکار معتبری یافت نشد.');
+    const { error } = await supabase.from('listings').delete().eq('id', listingId).eq('business_id', business.id);
+    if (error) throw error;
+    await refreshBusinessWorkspace();
   };
 
   const addVehicle = async (vehicle) => {
@@ -478,7 +586,12 @@ export default function Root() {
         role={role}
         subscription={subscription}
         listings={listings}
-        onAdd={(item) => setListings((p) => [...p, item])}
+        businesses={businesses}
+        orders={businessOrders}
+        loading={businessBusy}
+        onAdd={saveBusinessListing}
+        onUpdate={saveBusinessListing}
+        onDelete={deleteBusinessListing}
         onOpenSubscription={() => setScreen('subscription')}
       />
     );
