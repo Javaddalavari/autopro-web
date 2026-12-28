@@ -3,6 +3,7 @@ import { cities, typeLabel } from '../../../data.js';
 import { getBusinesses } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import BusinessCard from '../components/BusinessCard.jsx';
+import { ServiceVisualCard } from '../components/SectionVisual.jsx';
 
 const typeFilters = [
   { key: 'all', label: 'همه' },
@@ -102,6 +103,19 @@ export default function Home() {
         </div>
       </div>
 
+      <section className="service-visual-section">
+        <div className="wrap">
+          <div className="sec-head"><h2>خدمات <em>همراه مکانیک</em></h2><span className="muted-note">بخش‌های اصلی پلتفرم</span></div>
+          <div className="service-visual-grid">
+            <ServiceVisualCard type="workshop" href="#/signup" />
+            <ServiceVisualCard type="mobile" href="#/signup" />
+            <ServiceVisualCard type="parts" href="#/parts-marketplace" />
+            <ServiceVisualCard type="roadside" href="#/signup" />
+            <ServiceVisualCard type="driver" href="#/request" />
+          </div>
+        </div>
+      </section>
+
       <section>
         <div className="wrap">
           <div className="sec-head">
@@ -126,6 +140,21 @@ export default function Home() {
             <div className="step"><div className="n">۳</div><h3>بهترین را انتخاب کنید</h3><p>با مقایسه‌ی قیمت و امتیاز، یکی را تأیید و نوبت رزرو کنید.</p></div>
             <div className="step"><div className="n">۴</div><h3>فاکتور دیجیتال بگیرید</h3><p>پس از اتمام کار، امتیاز دهید و سوابق در پروفایل خودرو ثبت می‌شود.</p></div>
           </div>
+        </div>
+      </section>
+
+      <section id="about" className="info-section">
+        <div className="wrap info-panel">
+          <div><span className="badge">درباره پلتفرم</span><h2>همراه مکانیک؛ ارتباط ساده‌تر در خدمات خودرو</h2></div>
+          <p>همراه مکانیک بستری برای ارتباط رانندگان با تعمیرگاه‌ها، تعمیرکاران سیار، فروشندگان قطعات و امداد خودرو است. هدف این پلتفرم، ساده‌تر کردن جست‌وجو، ثبت درخواست، دریافت پیشنهاد و پیگیری خدمات خودرو در یک فضای یکپارچه است.</p>
+          <div className="info-points"><span>جست‌وجوی خدمات</span><span>ثبت و پیگیری درخواست</span><span>بازار قطعات یدکی</span><span>پنل مجزا برای کسب‌وکارها</span></div>
+        </div>
+      </section>
+
+      <section id="contact" className="info-section">
+        <div className="wrap contact-panel">
+          <div><span className="badge">ارتباط با ما</span><h2>پرسش یا درخواست پشتیبانی دارید؟</h2><p>برای پیگیری حساب کاربری یا درخواست‌های ثبت‌شده، از مسیر ورود و پشتیبانی داخل سامانه استفاده کنید. اطلاعات تماس مستقیم پس از نهایی‌شدن کانال‌های رسمی در همین بخش درج خواهد شد.</p></div>
+          <div className="contact-actions"><a className="btn btn-o" href="#/login">ورود به حساب</a><a className="btn btn-ghost" href="#/signup">ثبت‌نام در سامانه</a></div>
         </div>
       </section>
 
