@@ -7,22 +7,22 @@ const money = (value) => Number(value || 0).toLocaleString('fa-IR');
 const currencyLabel = (currency) => currency === 'IRR' ? 'ریال' : 'تومان';
 
 const partCategories = [
-  { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: 'https://loremflickr.com/640/420/car,engine' },
-  { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'دیسک', 'صفحه', 'دنده'], image: 'https://loremflickr.com/640/420/car,gearbox' },
-  { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر'], image: 'https://loremflickr.com/640/420/car,brake' },
-  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://loremflickr.com/640/420/car,suspension' },
-  { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: 'https://loremflickr.com/640/420/car,electrical' },
-  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://loremflickr.com/640/420/car,battery' },
-  { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر', 'روغن', 'هوا', 'کابین'], image: 'https://loremflickr.com/640/420/car,filter' },
-  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://loremflickr.com/640/420/car,radiator' },
-  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://loremflickr.com/640/420/car,fuel' },
-  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://loremflickr.com/640/420/car,headlight' },
-  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://loremflickr.com/640/420/car,tire' },
-  { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن', 'گریس', 'واسکازین'], image: 'https://loremflickr.com/640/420/motor,oil' },
-  { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: 'https://loremflickr.com/640/420/car,exhaust' },
-  { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://loremflickr.com/640/420/car,belt' },
-  { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: 'https://loremflickr.com/640/420/car,sensor' },
-  { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: 'https://loremflickr.com/640/420/car,spareparts' },
+  { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: 'https://loremflickr.com/640/420/car,engine?lock=410' },
+  { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'دیسک', 'صفحه', 'دنده'], image: 'https://loremflickr.com/640/420/car,gearbox?lock=411' },
+  { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر'], image: 'https://loremflickr.com/640/420/car,brake?lock=412' },
+  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://loremflickr.com/640/420/car,suspension?lock=413' },
+  { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: 'https://loremflickr.com/640/420/car,electrical?lock=414' },
+  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://loremflickr.com/640/420/car,battery?lock=415' },
+  { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر', 'روغن', 'هوا', 'کابین'], image: 'https://loremflickr.com/640/420/car,filter?lock=416' },
+  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://loremflickr.com/640/420/car,radiator?lock=417' },
+  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://loremflickr.com/640/420/car,fuel?lock=418' },
+  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://loremflickr.com/640/420/car,headlight?lock=419' },
+  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://loremflickr.com/640/420/car,tire?lock=420' },
+  { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن', 'گریس', 'واسکازین'], image: 'https://loremflickr.com/640/420/motor,oil?lock=421' },
+  { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: 'https://loremflickr.com/640/420/car,exhaust?lock=422' },
+  { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://loremflickr.com/640/420/car,belt?lock=423' },
+  { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: 'https://loremflickr.com/640/420/car,sensor?lock=424' },
+  { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: 'https://loremflickr.com/640/420/car,spareparts?lock=425' },
 
 ];
 
