@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { View, TextInput, FlatList, Alert, StyleSheet } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
-import { AppText, Button, Card, Tag } from '../ui';
+import { AppText, Button, Card, Tag, Photo } from '../ui';\nimport { photos } from '../media';
 import { colors, fa, font } from '../theme';
 
 export default function VehiclesScreen({ vehicles, onAdd, onOpenVehicle }) {
