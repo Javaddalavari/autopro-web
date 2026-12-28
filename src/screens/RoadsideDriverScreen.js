@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, TextInput, View, Linking } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import { AppText, Button, Card, Chip, Tag, Photo } from '../ui';
 import { photos } from '../media';
 import { colors, font, fa } from '../theme';
@@ -143,7 +143,7 @@ export default function RoadsideDriverScreen() {
         <TextInput value={city} onChangeText={setCity} placeholder="شهر" placeholderTextColor={colors.muted} style={s.input}/>
         <TextInput value={pickupAddress} onChangeText={setPickupAddress} placeholder="نشانی دقیق محل خودرو" placeholderTextColor={colors.muted} style={s.input}/>
         <AppText style={s.label}>انتخاب نقطه دقیق روی نقشه گوگل</AppText>
-        <MapView style={{width:'100%',height:220,borderRadius:12,marginBottom:8}} initialRegion={{...pickupPoint,latitudeDelta:0.035,longitudeDelta:0.035}} onPress={(event)=>{setPickupPoint(event.nativeEvent.coordinate);setPickupPointSelected(true);}}>
+        <MapView provider={PROVIDER_GOOGLE} style={{width:'100%',height:220,borderRadius:12,marginBottom:8}} initialRegion={{...pickupPoint,latitudeDelta:0.035,longitudeDelta:0.035}} onPress={(event)=>{setPickupPoint(event.nativeEvent.coordinate);setPickupPointSelected(true);}}>
           <Marker coordinate={pickupPoint} title="محل خرابی خودرو" draggable onDragEnd={(event)=>{setPickupPoint(event.nativeEvent.coordinate);setPickupPointSelected(true);}}/>
         </MapView>
         <AppText style={s.meta}>{pickupPointSelected ? `${pickupPoint.latitude.toFixed(5)}, ${pickupPoint.longitude.toFixed(5)}` : 'برای تعیین محل خرابی، نقشه را لمس کنید یا نشانگر را جابه‌جا کنید.'}</AppText>
