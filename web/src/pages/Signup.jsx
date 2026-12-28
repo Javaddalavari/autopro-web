@@ -3,6 +3,7 @@ import { cities, typeLabel } from '../../../data.js';
 import { submitBusinessSignup } from '../lib/api.js';
 import { useSession } from '../lib/useSession.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 export default function Signup() {
   const [submitting, setSubmitting] = useState(false);
@@ -43,6 +44,7 @@ export default function Signup() {
     <>
       <div className="hero">
         <div className="wrap" style={{ textAlign: 'center' }}>
+          <div className="signup-visual"><SectionVisual type="workshop" /></div>
           <span className="badge">ثبت اولیهٔ اطلاعات کسب‌وکار</span>
           <h1 style={{ fontSize: 34 }}>کسب‌وکار خود را به <em>همراه مکانیک</em> معرفی کنید</h1>
           <p style={{ maxWidth: 620, margin: '0 auto' }}>
