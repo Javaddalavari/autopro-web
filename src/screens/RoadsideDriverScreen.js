@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import { AppText, Button, Card, Chip, Tag } from '../ui';
+import { AppText, Button, Card, Chip, Tag, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, font, fa } from '../theme';
 import { supabase, isSupabaseConfigured } from '../supabase';
 
@@ -117,7 +118,8 @@ export default function RoadsideDriverScreen() {
   if (loading) return <View style={s.center}><ActivityIndicator color={colors.gold}/></View>;
 
   return (
-    <ScrollView contentContainerStyle={{paddingBottom:24}} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.gold}/>}>
+    <ScrollView contentContainerStyle={{paddingBottom:24}} refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.gold}/> }>
+      <Photo uri={photos.roadside} style={{ width: "100%", height: 135, borderRadius: 12, marginBottom: 12 }} />
       <AppText bold style={s.heading}>امداد خودرو</AppText>
       <AppText style={s.sub}>ثبت درخواست امداد و پیگیری وضعیت اعزام</AppText>
       {!!error && <Card style={{borderColor:'#9b5555'}}><AppText style={{color:'#f0a0a0',fontSize:13}}>{error}</AppText></Card>}
