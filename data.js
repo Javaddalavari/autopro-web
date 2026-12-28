@@ -1,3 +1,9 @@
+import iranLocations from './data/iran-locations.json';
+
+export const provinces = iranLocations.provinces;
+export const citiesByProvince = iranLocations.citiesByProvince;
+export const cities = [...new Set(Object.values(citiesByProvince).flat())].sort((a, b) => a.localeCompare(b, 'fa'));
+
 export const typeLabel = { shop: 'تعمیرگاه', mobile: 'تعمیرکار سیار', parts: 'فروشندهٔ قطعات', roadside: 'امداد خودرو' };
 export const roleLabel = { driver: 'راننده', shop: 'تعمیرگاه', mobile: 'تعمیرکار سیار', parts: 'فروشندهٔ قطعات', roadside: 'امداد خودرو' };
 export const cities = ['تهران', 'مشهد', 'اصفهان', 'شیراز', 'تبریز'];
