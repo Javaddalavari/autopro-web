@@ -56,7 +56,23 @@ export default function RequestPage() {
   const [busyOfferId, setBusyOfferId] = useState(null);
   const [scheduleBusy, setScheduleBusy] = useState(false);
   const [notice, setNotice] = useState('');
+  const [mapPoint, setMapPoint] = useState(null);
+  const [locationAddress, setLocationAddress] = useState('');
+  const [locationError, setLocationError] = useState('');
   const { authenticated, loading } = useSession();
+
+  const locateMe = () => {
+    setLocationError('');
+    if (!navigator.geolocation) {
+      setLocationError('مرورگر شما مکان‌یابی را پشتیبانی نمی‌کند.');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => setMapPoint({ lat: coords.latitude, lng: coords.longitude }),
+      () => setLocationError('دریافت موقعیت ممکن نشد؛ اجازه مکان‌یابی مرورگر را بررسی کنید.'),
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 30000 }
+    );
+  };
 
   const needsLogin = isSupabaseConfigured && !loading && !authenticated;
 
@@ -116,7 +132,11 @@ export default function RequestPage() {
       vehicle_year: el.year.value,
       service: el.service.value,
       time_pref: el.time.value,
-      description: el.description.value,
+      description: [
+        el.description.value,
+        locationAddress ? `نشانی محل خودرو: ${locationAddress}` : '',
+        mapPoint ? `مختصات محل خودرو: ${mapPoint.lat.toFixed(6)}, ${mapPoint.lng.toFixed(6)}` : '',
+      ].filter(Boolean).join('\\n'),
     };
     try {
       const res = await createRequest(payload);
@@ -195,6 +215,25 @@ export default function RequestPage() {
                 <select name="time">{timeSlots.map((t) => <option key={t}>{t}</option>)}</select>
               </div>
             </div>
+            <label>نشانی محل خودرو</label>
+            <input value={locationAddress} onChange={(e) => setLocationAddress(e.target.value)} placeholder="خیابان، کوچه، پلاک یا نشانی نزدیک" />
+            <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 10 }}>
+              <button className="btn btn-o" type="button" onClick={locateMe}>ثبت موقعیت فعلی من</button>
+              {mapPoint && <a className="btn btn-ghost" href={`https://www.google.com/maps?q=${mapPoint.lat},${mapPoint.lng}`} target="_blank" rel="noreferrer">مشاهده در Google Maps</a>}
+            </div>
+            {locationError && <p className="form-error" role="alert">{locationError}</p>}
+            {mapPoint ? (
+              <>
+                <div style={{ marginTop: 12, border: '1px solid var(--line)', borderRadius: 10, overflow: 'hidden' }}>
+                  <iframe title="نقشه محل خودرو" width="100%" height="260" loading="lazy" referrerPolicy="no-referrer-when-downgrade" src={`https://maps.google.com/maps?q=${mapPoint.lat},${mapPoint.lng}&z=16&output=embed`} style={{ border: 0, display: 'block' }} />
+                </div>
+                <p className="tiny-note" dir="ltr">{mapPoint.lat.toFixed(6)}, {mapPoint.lng.toFixed(6)}</p>
+              </>
+            ) : (
+              <div className="map" style={{ height: 190, marginTop: 12 }}>
+                موقعیت خود را ثبت کنید تا نقشه گوگل و مختصات محل خودرو نمایش داده شود.
+              </div>
+            )}
             <label>توضیح مشکل</label>
             <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
             <p className="tiny-note">بارگذاری عکس در این نسخه هنوز فعال نیست.</p>
