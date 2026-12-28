@@ -3,7 +3,7 @@ import { cities, typeLabel } from '../../../data.js';
 import { getBusinesses } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import BusinessCard from '../components/BusinessCard.jsx';
-import { ServiceVisualCard } from '../components/SectionVisual.jsx';
+import { ServiceVisualCard, SectionVisual } from '../components/SectionVisual.jsx';
 
 const typeFilters = [
   { key: 'all', label: 'همه' },
@@ -68,7 +68,8 @@ export default function Home() {
           <p>
             کسب‌وکارهای ثبت‌شده را بر اساس شهر و تخصص جست‌وجو کنید و درخواست سرویس خود را ثبت کنید. دریافت پیشنهاد قیمت، رزرو و فاکتور دیجیتال در مراحل بعدی تکمیل می‌شود.
           </p>
-          {!isSupabaseConfigured && <div className="empty" role="status">اتصال پایگاه داده تنظیم نشده است؛ فهرست فعلی فقط دادهٔ نمونه برای پیش‌نمایش است.</div>}
+          <div className="home-hero-photo"><SectionVisual type="workshop" /></div>
+                    {!isSupabaseConfigured && <div className="empty" role="status">اتصال پایگاه داده تنظیم نشده است؛ فهرست فعلی فقط دادهٔ نمونه برای پیش‌نمایش است.</div>}
           <div className="search">
             <select value={city} onChange={(e) => setCity(e.target.value)}>
               {cities.map((c) => (
