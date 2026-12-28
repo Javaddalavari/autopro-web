@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, TextInput, Alert, StyleSheet } from 'react-native';
-import { AppText, Button, Chip } from '../ui';
+import { AppText, Button, Chip, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, font } from '../theme';
 import { supportCategories } from '../data';
 
@@ -11,6 +12,7 @@ export default function SupportScreen({ onBack, onSubmit, tickets = [] }) {
 
   return (
     <View>
+      <Photo uri={photos.service} style={{ width: "100%", height: 120, borderRadius: 12, marginBottom: 12 }} />
       <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>پشتیبانی و گزارش تخلف</AppText>
 
