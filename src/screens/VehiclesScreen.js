@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, TextInput, FlatList, Alert, StyleSheet } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
-import { AppText, Button, Card, Tag, Photo } from '../ui';\nimport { photos } from '../media';
+import { AppText, Button, Card, Tag, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, fa, font } from '../theme';
 
 export default function VehiclesScreen({ vehicles, onAdd, onOpenVehicle }) {
@@ -11,11 +12,13 @@ export default function VehiclesScreen({ vehicles, onAdd, onOpenVehicle }) {
   return (
     <View style={{ flex: 1 }}>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>خودروهای من</AppText>
+      <Photo uri={photos.vehicle} style={{ width: "100%", height: 125, borderRadius: 12, marginBottom: 10 }} />
       <FlatList
         data={vehicles}
         keyExtractor={(_, i) => String(i)}
         renderItem={({ item: v }) => (
-          <Card onPress={() => onOpenVehicle(v)}>
+          <Card onPress={() => onOpenVehicle(v)} style={{ padding: 10 }}>
+            <Photo uri={photos.vehicle} style={{ width: "100%", height: 95, borderRadius: 9, marginBottom: 8 }} />
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
               <AppText bold style={{ fontSize: 15 }}>{v.name}</AppText>
               <Tag>{v.cls === 'light' ? 'سبک' : 'سنگین'}</Tag>
