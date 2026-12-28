@@ -49,6 +49,7 @@ export default function PartsMarketplace() {
   const { authenticated, loading: sessionLoading } = useSession();
   const [products, setProducts] = useState([]);
   const [activeCategorySlug, setActiveCategorySlug] = useState(() => { const p = window.location.hash.replace(/^#/, '').split('/'); return p[2] === 'category' ? (p[3] || '') : ''; });
+  const [activeProductId, setActiveProductId] = useState(() => { const p = window.location.hash.replace(/^#/, '').split('/'); return p[2] === 'product' ? decodeURIComponent(p[3] || '') : ''; });
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -61,12 +62,14 @@ export default function PartsMarketplace() {
     const syncCategory = () => {
       const p = window.location.hash.replace(/^#/, '').split('/');
       setActiveCategorySlug(p[2] === 'category' ? (p[3] || '') : '');
+      setActiveProductId(p[2] === 'product' ? decodeURIComponent(p[3] || '') : '');
     };
     window.addEventListener('hashchange', syncCategory);
     return () => window.removeEventListener('hashchange', syncCategory);
   }, []);
 
   const activeCategory = partCategories.find((category) => category.slug === activeCategorySlug) || null;
+  const activeProduct = products.find((product) => String(product.id) === activeProductId) || null;
   const visibleProducts = activeCategory
     ? products.filter((product) => activeCategory.keywords.some((word) => (product.title + ' ' + (product.description || '') + ' ' + (product.part_number || '')).toLowerCase().includes(word.toLowerCase())))
     : products;
@@ -160,8 +163,8 @@ export default function PartsMarketplace() {
       <h1 className="page-title">بازار <em>قطعات خودرو</em></h1>
       <p className="page-sub">قطعات را از فروشگاه‌های تأییدشده انتخاب کنید. قیمت و موجودی نهایی هنگام ثبت سفارش در سرور کنترل می‌شود.</p>
       <div className="parts-intro"><SectionVisual type="parts" /><div><h2>دسته‌بندی قطعات یدکی خودرو</h2><p>از قطعات موتوری تا بدنه، برق و لوازم مصرفی؛ دسته موردنظر خود را پیدا کنید.</p></div></div>
-      <div className="parts-category-grid" hidden={Boolean(activeCategory)}>{partCategories.map((category) => <a className="parts-category" key={category.slug} href={'#/parts-marketplace/category/' + category.slug}><img src={category.image} alt={category.name} loading="lazy" /><span>{category.name}</span><small>ورود به صفحه دسته ←</small></a>)}</div>
-      {activeCategory && <section className="parts-category-detail" aria-labelledby="parts-category-title"><div className="parts-category-detail-image"><img src={activeCategory.image} alt={activeCategory.name} /></div><div className="parts-category-detail-copy"><span className="muted-note">راهنمای دسته‌بندی قطعات</span><h2 id="parts-category-title">{activeCategory.name}</h2><p>{categoryDetails[activeCategory.slug]?.intro}</p><h3>قطعات این گروه</h3><div className="parts-subpart-list">{(categoryDetails[activeCategory.slug]?.items || []).map((item) => <span key={item}>{item}</span>)}</div><a className="btn btn-ghost" href="#/parts-marketplace">← بازگشت به همه دسته‌ها</a></div></section>}
+      <div className="parts-category-grid" hidden={Boolean(activeCategory || activeProductId)}>{partCategories.map((category) => <a className="parts-category" key={category.slug} href={'#/parts-marketplace/category/' + category.slug}><img src={category.image} alt={category.name} loading="lazy" /><span>{category.name}</span><small>ورود به صفحه دسته ←</small></a>)}</div>
+      {activeCategory && !activeProductId && <section className="parts-category-detail" aria-labelledby="parts-category-title"><div className="parts-category-detail-image"><img src={activeCategory.image} alt={activeCategory.name} /></div><div className="parts-category-detail-copy"><span className="muted-note">راهنمای دسته‌بندی قطعات</span><h2 id="parts-category-title">{activeCategory.name}</h2><p>{categoryDetails[activeCategory.slug]?.intro}</p><h3>قطعات این گروه</h3><div className="parts-subpart-list">{(categoryDetails[activeCategory.slug]?.items || []).map((item) => <span key={item}>{item}</span>)}</div><a className="btn btn-ghost" href="#/parts-marketplace">← بازگشت به همه دسته‌ها</a></div></section>}
       {!isSupabaseConfigured && <div className="empty">برای استفاده از بازار قطعات، اتصال امن Supabase باید تنظیم شود.</div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <div className="note" role="status">{notice}</div>}
@@ -174,7 +177,24 @@ export default function PartsMarketplace() {
         </div>
       )}
 
-      <section style={{ paddingTop: 10 }}>
+      {activeProduct && <section className="parts-product-detail" aria-labelledby="parts-product-title">
+        <a className="btn btn-ghost" href={activeCategory ? '#/parts-marketplace/category/' + activeCategory.slug : '#/parts-marketplace'}>← بازگشت به فهرست قطعات</a>
+        <div className="parts-product-detail-grid">
+          <img src={productImage(activeProduct)} alt={activeProduct.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = 'https://placehold.co/900x650/e8eef0/31515e?text=Auto+Part'; }} />
+          <div className="parts-product-detail-copy">
+            <span className="type">{activeProduct.businesses?.name || 'فروشگاه قطعات'}</span>
+            <h2 id="parts-product-title">{activeProduct.title}</h2>
+            <p>{activeProduct.description || 'اطلاعات تکمیلی این قطعه توسط فروشنده ثبت نشده است.'}</p>
+            {activeProduct.part_number && <p>کد فنی: <b dir="ltr">{activeProduct.part_number}</b></p>}
+            <p>شهر فروشنده: {activeProduct.businesses?.city || 'ثبت نشده'}</p>
+            <p>موجودی: {money(activeProduct.stock_quantity)}</p>
+            {activeProduct.authenticity_guaranteed && <p className="tiny-note">✓ اصالت کالا توسط فروشنده تضمین شده است.</p>}
+            <h3 className="price">{money(activeProduct.price)} {currencyLabel(activeProduct.currency)}</h3>
+            <button className="submit" type="button" onClick={() => addToCart(activeProduct)}>افزودن به سبد خرید</button>
+          </div>
+        </div>
+      </section>}
+      <section style={{ paddingTop: 10 }} hidden={Boolean(activeProductId)}>
         <div className="sec-head"><h2>{activeCategory ? <>قطعات <em>{activeCategory.name}</em></> : <>قطعات <em>موجود</em></>}</h2><span className="muted-note">{visibleProducts.length.toLocaleString('fa-IR')} کالا</span></div>
         {loading ? <div className="empty">در حال دریافت فهرست قطعات…</div> : visibleProducts.length === 0 ? (
           <div className="empty">{activeCategory ? 'در این دسته هنوز کالای فعال و موجود ثبت نشده است.' : 'در حال حاضر قطعه فعال و موجودی در فروشگاه‌های تأییدشده ثبت نشده است.'}</div>
@@ -182,9 +202,9 @@ export default function PartsMarketplace() {
           <div className="cards">
             {visibleProducts.map((product) => (
               <article className="card parts-product-card" key={product.id}>
-                <img className="parts-product-image" src={productImage(product)} alt={product.title} loading="lazy" />
+                <a className="parts-product-open" href={'#/parts-marketplace/product/' + encodeURIComponent(product.id)} aria-label={'مشاهده جزئیات ' + product.title}><img className="parts-product-image" src={productImage(product)} alt={product.title} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = 'https://placehold.co/640x420/e8eef0/31515e?text=Auto+Part'; }} /></a>
                 <span className="type">{product.businesses?.name || 'فروشگاه قطعات'}</span>
-                <h3>{product.title}</h3>
+                <h3><a href={'#/parts-marketplace/product/' + encodeURIComponent(product.id)}>{product.title}</a></h3>
                 <p className="spec">{product.businesses?.city || ''}{product.part_number ? ' · کد فنی: ' + product.part_number : ''}</p>
                 {product.description && <p style={{ marginTop: 8, fontSize: 13 }}>{product.description}</p>}
                 {product.authenticity_guaranteed && <p className="tiny-note">✓ اصالت کالا توسط فروشنده تضمین شده است.</p>}
