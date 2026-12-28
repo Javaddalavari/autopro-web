@@ -42,7 +42,7 @@ export default function HomeScreen({ role, city, setCity, onOpenBusiness, onOpen
         </View>
       )}
       <View style={s.topRow}>
-        <AppText bold style={{ fontSize: 22, color: colors.gold }}>کاراه</AppText>
+        <AppText bold style={{ fontSize: 22, color: colors.gold }}>همراه مکانیک</AppText>
         <View style={{ flexDirection: 'row-reverse', alignItems: 'center' }}>
           <TouchableOpacity onPress={onOpenNotifications} style={s.bell}>
             <AppText style={{ color: colors.gold2 }}>{unreadCount > 0 ? `🔔 ${fa(unreadCount)}` : '🔔'}</AppText>

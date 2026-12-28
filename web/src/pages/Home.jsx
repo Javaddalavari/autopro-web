@@ -60,16 +60,16 @@ export default function Home() {
     <>
       <div className="hero">
         <div className="wrap">
-          <span className="badge">پلتفرم خدمات خودرو — پیش‌نمایش نسخهٔ وب</span>
+          <span className="badge">همراه مکانیک | سامانه خدمات و قطعات خودرو</span>
           <h1>
             خدمات خودرو را <em>شفاف‌تر</em>
             <br />و درخواست سرویس را ثبت کنید
           </h1>
           <p>
-            کسب‌وکارهای ثبت‌شده را بر اساس شهر و تخصص جست‌وجو کنید و درخواست سرویس خود را ثبت کنید. دریافت پیشنهاد قیمت، رزرو و فاکتور دیجیتال در مراحل بعدی تکمیل می‌شود.
+            تعمیرگاه‌ها، تعمیرکاران سیار، فروشندگان قطعات و امداد خودرو را بر اساس شهر و تخصص پیدا کنید؛ درخواست سرویس ثبت کنید و دسته‌بندی‌های قطعات یدکی را بررسی کنید.
           </p>
           <div className="home-hero-photo"><SectionVisual type="workshop" /></div>
-                    {!isSupabaseConfigured && <div className="empty" role="status">اتصال پایگاه داده تنظیم نشده است؛ فهرست فعلی فقط دادهٔ نمونه برای پیش‌نمایش است.</div>}
+                    {!isSupabaseConfigured && <div className="empty" role="status">اتصال پایگاه داده تنظیم نشده است؛ برای نمایش اطلاعات واقعی، تنظیمات اتصال سامانه باید تکمیل شود.</div>}
           <div className="search">
             <select value={city} onChange={(e) => setCity(e.target.value)}>
               {cities.map((c) => (
@@ -99,7 +99,7 @@ export default function Home() {
             <div className="stat"><b>{allBusinesses.length.toLocaleString('fa-IR')}</b><span>رکورد کسب‌وکار در فهرست</span></div>
             <div className="stat"><b>{list.length.toLocaleString('fa-IR')}</b><span>نتیجه در شهر انتخابی</span></div>
             <div className="stat"><b>{cities.length.toLocaleString('fa-IR')}</b><span>شهر در فهرست انتخاب</span></div>
-            <div className="stat"><b>نسخهٔ اولیه</b><span>وضعیت محصول</span></div>
+            <div className="stat"><b>۴ گروه</b><span>خدمات اصلی خودرو</span></div>
           </div>
         </div>
       </div>
@@ -136,10 +136,10 @@ export default function Home() {
         <div className="wrap">
           <div className="sec-head"><h2>چطور کار <em>می‌کند؟</em></h2></div>
           <div className="steps">
-            <div className="step"><div className="n">۱</div><h3>درخواست ثبت کنید</h3><p>مشکل خودرو و عکس آن را همراه زمان ترجیحی نوبت بفرستید.</p></div>
-            <div className="step"><div className="n">۲</div><h3>پیشنهاد قیمت بگیرید</h3><p>چند تعمیرکار و فروشنده پیشنهاد قیمت خود را ثبت می‌کنند.</p></div>
-            <div className="step"><div className="n">۳</div><h3>بهترین را انتخاب کنید</h3><p>با مقایسه‌ی قیمت و امتیاز، یکی را تأیید و نوبت رزرو کنید.</p></div>
-            <div className="step"><div className="n">۴</div><h3>فاکتور دیجیتال بگیرید</h3><p>پس از اتمام کار، امتیاز دهید و سوابق در پروفایل خودرو ثبت می‌شود.</p></div>
+            <div className="step"><div className="n">۱</div><h3>خدمت موردنیاز را انتخاب کنید</h3><p>شهر و دستهٔ خدمت را مشخص کنید تا گزینه‌های مرتبط را ببینید.</p></div>
+            <div className="step"><div className="n">۲</div><h3>درخواست سرویس ثبت کنید</h3><p>شرح مشکل خودرو و اطلاعات لازم را در فرم درخواست وارد کنید.</p></div>
+            <div className="step"><div className="n">۳</div><h3>کسب‌وکارهای تأییدشده را بررسی کنید</h3><p>تخصص و اطلاعات کسب‌وکارهای ثبت‌شده را مشاهده کنید.</p></div>
+            <div className="step"><div className="n">۴</div><h3>درخواست را پیگیری کنید</h3><p>وضعیت درخواست‌ها و اطلاعات حساب را از پنل کاربری دنبال کنید.</p></div>
           </div>
         </div>
       </section>
@@ -154,7 +154,7 @@ export default function Home() {
 
       <section id="contact" className="info-section">
         <div className="wrap contact-panel">
-          <div><span className="badge">ارتباط با ما</span><h2>پرسش یا درخواست پشتیبانی دارید؟</h2><p>برای پیگیری حساب کاربری یا درخواست‌های ثبت‌شده، از مسیر ورود و پشتیبانی داخل سامانه استفاده کنید. اطلاعات تماس مستقیم پس از نهایی‌شدن کانال‌های رسمی در همین بخش درج خواهد شد.</p></div>
+          <div><span className="badge">ارتباط با ما</span><h2>پرسش یا درخواست پشتیبانی دارید؟</h2><p>برای پیگیری حساب کاربری یا درخواست‌های ثبت‌شده، وارد حساب شوید و از بخش پشتیبانی پیام ارسال کنید.</p></div>
           <div className="contact-actions"><a className="btn btn-o" href="#/login">ورود به حساب</a><a className="btn btn-ghost" href="#/signup">ثبت‌نام در سامانه</a></div>
         </div>
       </section>

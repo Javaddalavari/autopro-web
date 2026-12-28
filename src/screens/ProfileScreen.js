@@ -110,7 +110,7 @@ export default function ProfileScreen({
 
       <Card onPress={onOpenSupport}>
         <AppText bold style={{ marginBottom: 6 }}>پشتیبانی و گزارش تخلف</AppText>
-        <AppText style={{ color: colors.muted }}>برای ارسال پیام به تیم کاراه لمس کنید.</AppText>
+        <AppText style={{ color: colors.muted }}>برای ارسال پیام به تیم همراه مکانیک لمس کنید.</AppText>
       </Card>
 
       {onOpenAdmin ? <Button title="ورود به پنل مدیریت" variant="ghost" style={{ marginBottom: 12 }} onPress={onOpenAdmin} /> : null}

@@ -20,15 +20,15 @@ export default function App() {
 
   if (!fontsLoaded) {
     return (
-      <View style={{ flex: 1, backgroundColor: '#0c0c0c', alignItems: 'center', justifyContent: 'center' }}>
-        <ActivityIndicator color="#d4a73a" />
+      <View style={{ flex: 1, backgroundColor: '#f5f7fa', alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator color="#075985" />
       </View>
     );
   }
 
   return (
     <>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <Root />
     </>
   );

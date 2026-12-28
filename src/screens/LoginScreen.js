@@ -79,7 +79,7 @@ export default function LoginScreen({ onVerified }) {
   if (isDemoAuthEnabled) {
     return (
       <View style={{ paddingTop: 60 }}>
-        <AppText bold style={{ fontSize: 28, color: colors.gold }}>کاراه</AppText>
+        <AppText bold style={{ fontSize: 28, color: colors.gold }}>همراه مکانیک</AppText>
         <AppText style={{ color: colors.muted, marginTop: 6, marginBottom: 14 }}>
           تعمیرکار، امداد و قطعهٔ خودرو، نزدیک شما
         </AppText>
@@ -115,7 +115,7 @@ export default function LoginScreen({ onVerified }) {
   if (!isSupabaseConfigured) {
     return (
       <View style={{ paddingTop: 60 }}>
-        <AppText bold style={{ fontSize: 28, color: colors.gold }}>کاراه</AppText>
+        <AppText bold style={{ fontSize: 28, color: colors.gold }}>همراه مکانیک</AppText>
         <View style={s.demoBanner}>
           <AppText style={{ color: colors.gold2, fontSize: 13 }}>
             احراز هویت پیکربندی نشده است.
@@ -131,7 +131,7 @@ export default function LoginScreen({ onVerified }) {
   if (step === 0) {
     return (
       <View style={{ paddingTop: 60 }}>
-        <AppText bold style={{ fontSize: 28, color: colors.gold }}>کاراه</AppText>
+        <AppText bold style={{ fontSize: 28, color: colors.gold }}>همراه مکانیک</AppText>
         <AppText style={{ color: colors.muted, marginTop: 6, marginBottom: 30 }}>
           تعمیرکار، امداد و قطعهٔ خودرو، نزدیک شما
         </AppText>
