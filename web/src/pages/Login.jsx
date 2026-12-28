@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { describeError, normalizePhone, sendOtp, verifyOtp, toLatinDigits } from '../lib/auth.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const RESEND_COOLDOWN_SECONDS = 90;
 
@@ -61,7 +62,8 @@ export default function Login() {
   };
 
   return (
-    <div className="wrap" style={{ maxWidth: 480 }}>
+    <div className="wrap login-wrap" style={{ maxWidth: 480 }}>
+      <div className="login-visual"><SectionVisual type="driver" /></div>
       <h1 className="page-title" style={{ textAlign: 'center' }}>
         ورود / ثبت‌نام
       </h1>
