@@ -61,18 +61,6 @@ const categoryDetails = {
  service: { intro: 'لوازم مصرفی و قطعات دوره‌ای موردنیاز برای سرویس و نگهداری خودرو.', items: ['شمع موتور','وایر شمع','تیغه برف‌پاک‌کن','لامپ','ضدیخ'] }
 };
 
-async function functionErrorMessage(error) {
-  if (error?.context && typeof error.context.json === 'function') {
-    try {
-      const payload = await error.context.json();
-      if (payload?.error) return payload.error;
-    } catch {
-      // Use the generic SDK message below.
-    }
-  }
-  return error?.message || 'ارتباط با سرویس سرور ناموفق بود.';
-}
-
 export default function PartsMarketplace() {
   const { authenticated, loading: sessionLoading } = useSession();
   const [products, setProducts] = useState([]);
@@ -85,8 +73,6 @@ export default function PartsMarketplace() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [order, setOrder] = useState(null);
-  const [invoice, setInvoice] = useState(null);
-  const [paymentBusy, setPaymentBusy] = useState(false);
   const [shipping, setShipping] = useState({ recipient_name: '', recipient_phone: '', shipping_city: 'تهران', shipping_address: '', postal_code: '', buyer_note: '' });
 
   useEffect(() => {
@@ -178,7 +164,6 @@ export default function PartsMarketplace() {
     setBusy(true);
     setError('');
     setNotice('');
-    setInvoice(null);
     try {
       const { data, error: invokeError } = await supabase.functions.invoke('create-product-order', {
         body: {
@@ -186,75 +171,15 @@ export default function PartsMarketplace() {
           ...shipping,
         },
       });
-      if (invokeError) throw new Error(await functionErrorMessage(invokeError));
+      if (invokeError) throw invokeError;
       if (data?.error) throw new Error(data.error);
-      if (!data?.order?.order_id) throw new Error('شناسه سفارش از سرور دریافت نشد.');
-      setOrder(data.order);
+      setOrder(data?.order || null);
       setCart([]);
-      try {
-        const { data: invoiceData, error: invoiceError } = await supabase.functions.invoke('create-product-order-invoice', {
-          body: { order_id: data.order.order_id },
-        });
-        if (invoiceError) throw new Error(await functionErrorMessage(invoiceError));
-        if (invoiceData?.error || !invoiceData?.invoice?.id) {
-          throw new Error(invoiceData?.error || 'فاکتور از سرور دریافت نشد.');
-        }
-        setInvoice(invoiceData.invoice);
-        setNotice('سفارش و فاکتور ثبت شد. موجودی برای مدت محدود رزرو شده است؛ برای پرداخت آنلاین، دکمه زیر را بزنید.');
-      } catch (invoiceError) {
-        setError('سفارش ثبت شد، اما ساخت فاکتور کامل نشد. می‌توانید دریافت فاکتور را دوباره امتحان کنید. ' + (invoiceError?.message || ''));
-      }
+      setNotice('سفارش و فاکتور با موفقیت ایجاد شد. موجودی برای مدت محدود رزرو شده است؛ پرداخت آنلاین هنوز در این نسخه فعال نیست.');
     } catch (err) {
       setError(err?.message || 'ثبت سفارش انجام نشد. موجودی و اطلاعات ارسال را بررسی کنید.');
     } finally {
       setBusy(false);
-    }
-  };
-
-  const retryInvoice = async () => {
-    if (!order?.order_id) return;
-    setPaymentBusy(true);
-    setError('');
-    try {
-      const { data, error: invokeError } = await supabase.functions.invoke('create-product-order-invoice', {
-        body: { order_id: order.order_id },
-      });
-      if (invokeError) throw new Error(await functionErrorMessage(invokeError));
-      if (data?.error || !data?.invoice?.id) throw new Error(data?.error || 'فاکتور از سرور دریافت نشد.');
-      setInvoice(data.invoice);
-      setNotice('فاکتور آماده شد. اکنون می‌توانید پرداخت را انجام دهید.');
-    } catch (err) {
-      setError(err?.message || 'ساخت فاکتور ناموفق بود.');
-    } finally {
-      setPaymentBusy(false);
-    }
-  };
-
-  const startPayment = async () => {
-    if (!invoice?.id) return;
-    setPaymentBusy(true);
-    setError('');
-    try {
-      const { data, error: invokeError } = await supabase.functions.invoke('zarinpal-create-payment', {
-        body: { invoice_id: invoice.id },
-      });
-      if (invokeError) throw new Error(await functionErrorMessage(invokeError));
-      if (data?.error) throw new Error(data.error);
-      if (!data?.payment_url) throw new Error('نشانی درگاه پرداخت از سرور دریافت نشد.');
-      window.location.assign(data.payment_url);
-    } catch (err) {
-      const messages = {
-        payment_gateway_disabled: 'درگاه پرداخت هنوز در تنظیمات سرور فعال نشده است.',
-        server_not_configured: 'تنظیمات سرور پرداخت کامل نیست.',
-        authentication_required: 'برای پرداخت دوباره وارد حساب شوید.',
-        invoice_not_found: 'فاکتور پیدا نشد.',
-        invoice_not_payable: 'این فاکتور دیگر قابل پرداخت نیست.',
-        product_order_reservation_expired: 'مهلت رزرو موجودی تمام شده است؛ سفارش جدید ثبت کنید.',
-      };
-      const code = err?.message || '';
-      setError(messages[code] || ('شروع پرداخت انجام نشد: ' + code));
-    } finally {
-      setPaymentBusy(false);
     }
   };
 
@@ -274,17 +199,7 @@ export default function PartsMarketplace() {
           <h2>سفارش <em>ثبت شد</em></h2>
           <p>کد سفارش: <b dir="ltr">{order.order_id}</b></p>
           <p>مبلغ: {money(order.total)} {currencyLabel(order.currency)}</p>
-          <p className="tiny-note">وضعیت: در انتظار پرداخت · موجودی تا پایان مهلت رزرو نگه داشته می‌شود.</p>
-          {invoice?.id ? (
-            <button className="submit" type="button" disabled={paymentBusy} onClick={startPayment}>
-              {paymentBusy ? 'در حال اتصال به درگاه…' : 'پرداخت آنلاین با زرین‌پال'}
-            </button>
-          ) : (
-            <button className="submit" type="button" disabled={paymentBusy} onClick={retryInvoice}>
-              {paymentBusy ? 'در حال آماده‌سازی فاکتور…' : 'آماده‌سازی فاکتور پرداخت'}
-            </button>
-          )}
-          <p className="tiny-note">پرداخت فقط پس از انتخاب دکمه بالا آغاز می‌شود. در صورت غیرفعال‌بودن درگاه، تنظیمات سمت سرور باید تکمیل شود.</p>
+          <p className="tiny-note">وضعیت: در انتظار پرداخت — پرداخت اینترنتی هنوز فعال نشده است.</p>
         </div>
       )}
 
