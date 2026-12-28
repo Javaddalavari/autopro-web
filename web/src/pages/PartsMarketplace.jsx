@@ -1,9 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const money = (value) => Number(value || 0).toLocaleString('fa-IR');
 const currencyLabel = (currency) => currency === 'IRR' ? 'ریال' : 'تومان';
+
+const partCategories = [
+  'موتور و متعلقات', 'گیربکس و کلاچ', 'سیستم ترمز', 'جلوبندی و تعلیق',
+  'برق و الکترونیک', 'باتری و دینام', 'فیلتر روغن، هوا و کابین', 'سیستم خنک‌کننده',
+  'سوخت‌رسانی و انژکتور', 'بدنه و چراغ‌ها', 'لاستیک و رینگ', 'روغن و روانکارها',
+  'اگزوز و کاتالیزور', 'تسمه و زنجیر', 'سنسورها و ECU', 'لوازم مصرفی و سرویس'
+];
 
 export default function PartsMarketplace() {
   const { authenticated, loading: sessionLoading } = useSession();
@@ -100,6 +108,8 @@ export default function PartsMarketplace() {
     <div className="wrap">
       <h1 className="page-title">بازار <em>قطعات خودرو</em></h1>
       <p className="page-sub">قطعات را از فروشگاه‌های تأییدشده انتخاب کنید. قیمت و موجودی نهایی هنگام ثبت سفارش در سرور کنترل می‌شود.</p>
+      <div className="parts-intro"><SectionVisual type="parts" /><div><h2>دسته‌بندی قطعات یدکی خودرو</h2><p>از قطعات موتوری تا بدنه، برق و لوازم مصرفی؛ دسته موردنظر خود را پیدا کنید.</p></div></div>
+      <div className="parts-category-grid">{partCategories.map((name) => <div className="parts-category" key={name}><span className="parts-category-mark">⚙</span>{name}</div>)}</div>
       {!isSupabaseConfigured && <div className="empty">برای استفاده از بازار قطعات، اتصال امن Supabase باید تنظیم شود.</div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <div className="note" role="status">{notice}</div>}
