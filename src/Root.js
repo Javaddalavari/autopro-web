@@ -716,7 +716,7 @@ export default function Root() {
     }
   };
 
-  const submitRequest = async ({ vehicle, vehicleId, desc, photo, time }) => {
+  const submitRequest = async ({ vehicle, vehicleId, desc, photo, time, location }) => {
     if (!isSupabaseConfigured || !userId || role !== 'driver') {
       Alert.alert('نیاز به ورود', 'برای ثبت درخواست باید با حساب راننده وارد شوید.');
       return;
@@ -732,7 +732,7 @@ export default function Root() {
         vehicle_id: vehicleId || null,
         vehicle_label: vehicle.trim(),
         city,
-        description: desc.trim(),
+        description: [desc.trim(), location ? `مختصات محل خودرو: ${location.latitude.toFixed(6)}, ${location.longitude.toFixed(6)}` : ''].filter(Boolean).join('\\n'),
         preferred_time: time || null,
         status: 'open',
       });
