@@ -3,6 +3,7 @@ import { getDriverWorkspace } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 export default function DriverDashboard() {
   const { authenticated, loading } = useSession();
@@ -24,6 +25,7 @@ export default function DriverDashboard() {
 
   return (
     <div className="wrap">
+      <div className="dashboard-visual"><SectionVisual type="driver" /></div>
       <h1 className="page-title">پنل <em>راننده</em></h1>
       <p className="page-sub">خودروها، درخواست‌های تعمیر، امداد و سفارش‌های قطعات شما در یک حساب نمایش داده می‌شوند.</p>
       {error && <p className="form-error" role="alert">{error}</p>}
