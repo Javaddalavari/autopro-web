@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { cities, timeSlots, typeLabel } from '../../../data.js';
+import { provinces, citiesByProvince, timeSlots, typeLabel } from '../../../data.js';
 import { acceptServiceOffer, createRequest, getOffers, scheduleServiceBooking } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
@@ -12,7 +12,8 @@ const serviceOptions = ['برق و انژکتور', 'موتور و گیربکس'
 const steps = ['۱ ثبت درخواست', '۲ دریافت پیشنهاد', '۳ انتخاب و رزرو نوبت', '۴ فاکتور دیجیتال'];
 
 export default function RequestPage() {
-  const [city, setCity] = useState(cities[0]);
+  const [province, setProvince] = useState('تهران');
+  const [city, setCity] = useState(citiesByProvince['تهران']?.[0] || 'تهران');
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -77,7 +78,7 @@ export default function RequestPage() {
     setError('');
     const el = e.target.elements;
     const payload = {
-      city,
+      city: `${city}، ${province}`,
       vehicle: el.vehicle.value,
       vehicle_year: el.year.value,
       service: el.service.value,
@@ -112,10 +113,25 @@ export default function RequestPage() {
         <div className="panel">
           <h2>مشخصات <em>درخواست</em></h2>
           <form onSubmit={submit}>
-            <label>شهر</label>
-            <select name="city" value={city} onChange={(e) => { setCity(e.target.value); setResult(null); }}>
-              {cities.map((c) => <option key={c}>{c}</option>)}
-            </select>
+            <div className="two">
+              <div>
+                <label>استان</label>
+                <select name="province" value={province} onChange={(e) => {
+                  const nextProvince = e.target.value;
+                  setProvince(nextProvince);
+                  setCity(citiesByProvince[nextProvince]?.[0] || '');
+                  setResult(null);
+                }}>
+                  {provinces.map((p) => <option key={p}>{p}</option>)}
+                </select>
+              </div>
+              <div>
+                <label>شهر</label>
+                <select name="city" value={city} onChange={(e) => { setCity(e.target.value); setResult(null); }}>
+                  {(citiesByProvince[province] || []).map((c) => <option key={c}>{c}</option>)}
+                </select>
+              </div>
+            </div>
             <div className="two">
               <div>
                 <label>نوع خودرو</label>
