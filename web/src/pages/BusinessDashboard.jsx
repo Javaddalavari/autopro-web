@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import { typeLabel } from '../../../data.js';
-import { completeProviderServiceRequest, dispatchRoadsideRequest, getBusinessWorkspace, submitBusinessOffer, updateRoadsideAssignmentStatus, updateProductOrderFulfillment } from '../lib/api.js';
+import { completeProviderServiceRequest, createBusinessProductListing, dispatchRoadsideRequest, getBusinessWorkspace, submitBusinessOffer, updateRoadsideAssignmentStatus, updateProductOrderFulfillment } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
+
+const productCategories = ['موتور و متعلقات', 'گیربکس و کلاچ', 'سیستم ترمز', 'جلوبندی و تعلیق', 'برق و الکترونیک', 'باتری و دینام', 'فیلتر روغن، هوا و کابین', 'سیستم خنک‌کننده', 'سوخت‌رسانی و انژکتور', 'بدنه و چراغ‌ها', 'لاستیک و رینگ', 'روغن و روانکارها', 'اگزوز و کاتالیزور', 'تسمه و زنجیر', 'سنسورها و ECU', 'لوازم مصرفی و سرویس'];
 
 const memberLabels = {
   owner: 'مالک',
@@ -25,6 +27,7 @@ export default function BusinessDashboard() {
   const [prices, setPrices] = useState({});
   const [etas, setEtas] = useState({});
   const [shippingDetails, setShippingDetails] = useState({});
+  const [productDraft, setProductDraft] = useState({ title: '', category: productCategories[0], description: '', price: '', stockQuantity: '1', partNumber: '', brand: '', authenticityGuaranteed: false });
 
   const load = useCallback(async (businessId = selectedBusinessId || null) => {
     setBusy(true);
@@ -84,6 +87,20 @@ export default function BusinessDashboard() {
       await load(workspace?.business?.id);
     } catch (err) {
       setError(err?.message || 'به‌روزرسانی سفارش انجام نشد.');
+    } finally { setBusy(false); }
+  };
+
+  const createProduct = async (event) => {
+    event.preventDefault();
+    if (!workspace?.business || workspace.business.memberRole !== 'owner') return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      await createBusinessProductListing({ businessId: workspace.business.id, ...productDraft });
+      setNotice('قطعه ثبت شد و پس از تأیید فعال‌بودن کسب‌وکار در بازار قطعات نمایش داده می‌شود.');
+      setProductDraft({ title: '', category: productCategories[0], description: '', price: '', stockQuantity: '1', partNumber: '', brand: '', authenticityGuaranteed: false });
+      await load(workspace.business.id);
+    } catch (err) {
+      setError(err?.message || 'ثبت قطعه انجام نشد.');
     } finally { setBusy(false); }
   };
 
@@ -201,13 +218,35 @@ export default function BusinessDashboard() {
         </section>
       )}
 
-      {isVerified && business.type === 'parts' && (
+      {isVerified && ['parts', 'shop', 'mobile'].includes(business.type) && (
         <section>
-          <h2>مدیریت <em>قطعات و موجودی</em></h2>
-          {workspace.listings.length === 0 ? <div className="empty">هنوز کالایی برای این فروشگاه ثبت نشده است.</div> : workspace.listings.map((item) => (
+          <h2>فروش قطعات و <em>مدیریت موجودی</em></h2>
+          {business.memberRole === 'owner' && <form className="panel" onSubmit={createProduct} style={{ marginBottom: 18 }}>
+            <h3>افزودن قطعه به بازار همراه مکانیک</h3>
+            <p className="tiny-note">تعمیرگاه و تعمیرکار سیار هم می‌توانند قطعات و لوازم یدکی خود را کنار خدمات تعمیر عرضه کنند.</p>
+            <label htmlFor="product-title">نام قطعه</label>
+            <input id="product-title" required maxLength="180" value={productDraft.title} onChange={(e) => setProductDraft((old) => ({ ...old, title: e.target.value }))} placeholder="مثلاً لنت ترمز جلو پژو ۲۰۶" />
+            <div className="two">
+              <div><label htmlFor="product-category">دسته‌بندی قطعه</label><select id="product-category" value={productDraft.category} onChange={(e) => setProductDraft((old) => ({ ...old, category: e.target.value }))}>{productCategories.map((category) => <option key={category} value={category}>{category}</option>)}</select></div>
+              <div><label htmlFor="product-brand">برند</label><input id="product-brand" maxLength="100" value={productDraft.brand} onChange={(e) => setProductDraft((old) => ({ ...old, brand: e.target.value }))} placeholder="نام برند" /></div>
+            </div>
+            <label htmlFor="product-description">توضیحات و سازگاری خودرو</label>
+            <textarea id="product-description" maxLength="1800" value={productDraft.description} onChange={(e) => setProductDraft((old) => ({ ...old, description: e.target.value }))} placeholder="مدل‌های سازگار، وضعیت و مشخصات قطعه" />
+            <div className="two">
+              <div><label htmlFor="product-price">قیمت (تومان)</label><input id="product-price" required inputMode="numeric" value={productDraft.price} onChange={(e) => setProductDraft((old) => ({ ...old, price: e.target.value.replace(/[^0-9۰-۹٠-٩]/g, '') }))} /></div>
+              <div><label htmlFor="product-stock">موجودی</label><input id="product-stock" required type="number" min="0" step="1" value={productDraft.stockQuantity} onChange={(e) => setProductDraft((old) => ({ ...old, stockQuantity: e.target.value }))} /></div>
+            </div>
+            <label htmlFor="product-part-number">کد فنی (اختیاری)</label><input id="product-part-number" maxLength="100" value={productDraft.partNumber} onChange={(e) => setProductDraft((old) => ({ ...old, partNumber: e.target.value }))} />
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, margin: '12px 0' }}><input type="checkbox" checked={productDraft.authenticityGuaranteed} onChange={(e) => setProductDraft((old) => ({ ...old, authenticityGuaranteed: e.target.checked }))} /> تضمین اصالت کالا</label>
+            <button className="submit" type="submit" disabled={busy}>{busy ? 'در حال ثبت…' : 'ثبت قطعه در بازار'}</button>
+          </form>}
+          {business.memberRole !== 'owner' && <p className="tiny-note">ثبت و ویرایش قطعات در حال حاضر برای مالک فضای کسب‌وکار فعال است.</p>}
+          {workspace.listings.filter((item) => item.listing_type === 'product').length === 0 ? <div className="empty">هنوز قطعه‌ای برای این کسب‌وکار ثبت نشده است.</div> : workspace.listings.filter((item) => item.listing_type === 'product').map((item) => (
             <article className="panel" key={item.id} style={{ marginBottom: 12 }}>
               <div className="top"><b>{item.title}</b><span className={item.is_active ? 'verified' : 'tag wait'}>{item.is_active ? 'فعال' : 'غیرفعال'}</span></div>
               <p>{toman(Number(item.price))} {item.currency === 'IRR' ? 'ریال' : 'تومان'} · موجودی: {item.stock_quantity ?? 'نامحدود'}</p>
+              {item.part_number && <p className="tiny-note">کد فنی: {item.part_number}</p>}
+              {item.brand && <p className="tiny-note">برند: {item.brand}</p>}
             </article>
           ))}
           <h2 style={{ marginTop: 28 }}>سفارش‌های <em>دریافتی</em></h2>
