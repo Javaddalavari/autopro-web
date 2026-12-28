@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, FlatList, TextInput, StyleSheet } from 'react-native';
-import { AppText, Card, Chip, Tag, Button } from '../ui';
+import { AppText, Card, Chip, Tag, Button, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, fa, font } from '../theme';
 import { timeSlots } from '../data';
 
@@ -119,6 +120,7 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
 export default function RequestsScreen({ requests, onAccept, onSchedule, onComplete, onRate, onOpenChat, onOpenInvoice }) {
   return (
     <View style={{ flex: 1 }}>
+      <Photo uri={photos.service} style={{ width: "100%", height: 125, borderRadius: 12, marginBottom: 12 }} />
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>درخواست‌های من</AppText>
       <FlatList
         data={requests}
