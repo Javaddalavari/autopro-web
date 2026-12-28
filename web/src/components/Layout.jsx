@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { signOut } from '../lib/auth.js';
 import { useSession } from '../lib/useSession.js';
 import { useHashRoute } from '../router.js';
@@ -7,11 +8,19 @@ const links = [
   { href: '#/request', label: 'ثبت درخواست', match: (p) => p.startsWith('/request') },
   { href: '#/parts-marketplace', label: 'بازار قطعات', match: (p) => p.startsWith('/parts-marketplace') },
   { href: '#/signup', label: 'ثبت‌نام کسب‌وکار', match: (p) => p.startsWith('/signup') },
+  { href: '#/about', label: 'درباره ما', match: (p) => p === '/about' },
+  { href: '#/contact', label: 'تماس با ما', match: (p) => p === '/contact' },
 ];
 
 export default function Layout({ children }) {
   const path = useHashRoute();
   const { phone, authenticated } = useSession();
+
+  useEffect(() => {
+    if (path === '/about' || path === '/contact') {
+      window.setTimeout(() => document.getElementById(path.slice(1))?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
+    }
+  }, [path]);
 
   const logout = async () => {
     await signOut();
@@ -51,7 +60,7 @@ export default function Layout({ children }) {
       <footer>
         <div className="wrap foot">
           <div>© همراه مکانیک — نسخه‌ی وب</div>
-          <div><a href="#/">قوانین</a> · <a href="#/">پشتیبانی</a> · <a href="#/">درباره ما</a></div>
+          <div><a href="#/about">درباره ما</a> · <a href="#/contact">تماس با ما</a> · <a href="#/login">پشتیبانی</a></div>
         </div>
       </footer>
     </>
