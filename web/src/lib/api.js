@@ -388,16 +388,18 @@ function demoOffers({ city }) {
 
 export async function dispatchRoadsideRequest({ businessId, requestId }) {
   if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
-  const user = await requireUser();
-  const { data, error } = await supabase.rpc('dispatch_roadside_request', {
-    p_request_id: requestId,
-    p_business_id: businessId,
-    p_actor_id: user.id,
-    p_fleet_unit_id: null,
-    p_assigned_user_id: null,
+  await requireUser();
+  const { data, error } = await supabase.functions.invoke('assign-roadside-request', {
+    body: {
+      request_id: requestId,
+      business_id: businessId,
+      fleet_unit_id: null,
+      assigned_user_id: null,
+    },
   });
   if (error) throw error;
-  return data;
+  if (data?.error) throw new Error(data.error);
+  return data?.assignment_id ?? null;
 }
 
 export async function updateRoadsideAssignmentStatus({ assignmentId, nextStatus, note = '' }) {
