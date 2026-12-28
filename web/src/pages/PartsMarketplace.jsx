@@ -23,7 +23,27 @@ const partCategories = [
   { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://loremflickr.com/640/420/car,belt' },
   { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: 'https://loremflickr.com/640/420/car,sensor' },
   { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: 'https://loremflickr.com/640/420/car,spareparts' },
+
 ];
+
+const categoryDetails = {
+ engine: { intro: 'قطعات اصلی تولید نیرو و عملکرد موتور؛ از اجزای داخلی تا متعلقات و آب‌بندی.', items: ['پیستون و رینگ','سرسیلندر و واشر','سوپاپ و میل‌سوپاپ','اویل‌پمپ','دسته‌موتور'] },
+ gearbox: { intro: 'قطعات انتقال قدرت برای گیربکس دستی و اتوماتیک و مجموعه کلاچ.', items: ['دیسک و صفحه کلاچ','بلبرینگ کلاچ','دنده و ماهک','کیت تعمیر گیربکس','پلوس'] },
+ brakes: { intro: 'قطعات سیستم ترمز برای کنترل و توقف ایمن خودرو.', items: ['لنت جلو و عقب','دیسک ترمز','کالیپر و سیلندر','پمپ ترمز','بوستر ترمز'] },
+ suspension: { intro: 'اجزای فرمان‌پذیری، تعلیق و اتصال چرخ‌ها به بدنه خودرو.', items: ['کمک‌فنر','طبق و بوش','سیبک و قرقری','میل موج‌گیر','توپی چرخ'] },
+ electrical: { intro: 'قطعات الکتریکی و الکترونیکی برای روشنایی، سیم‌کشی و مدارهای خودرو.', items: ['دسته‌سیم','چراغ جلو و عقب','فیوز و رله','کلید و سوئیچ','موتور برف‌پاک‌کن'] },
+ battery: { intro: 'قطعات تأمین و شارژ انرژی الکتریکی خودرو.', items: ['باتری','دینام','استارت','آفتامات','کابل و بست باتری'] },
+ filters: { intro: 'فیلترهای موردنیاز برای پاک‌سازی روغن، هوای ورودی موتور و هوای کابین.', items: ['فیلتر روغن','فیلتر هوا','فیلتر کابین','فیلتر سوخت','هوزینگ فیلتر'] },
+ cooling: { intro: 'قطعات کنترل دمای موتور و گردش مایع خنک‌کننده.', items: ['رادیاتور','واترپمپ','ترموستات','فن و موتور فن','منبع انبساط'] },
+ fuel: { intro: 'قطعات رساندن و پاشش دقیق سوخت در موتور.', items: ['پمپ بنزین','انژکتور','ریل سوخت','صافی بنزین','دریچه گاز'] },
+ body: { intro: 'قطعات بدنه، روشنایی و اجزای ظاهری و محافظتی خودرو.', items: ['سپر','گلگیر','آینه جانبی','چراغ جلو','جلوپنجره'] },
+ tires: { intro: 'لاستیک و رینگ متناسب با مشخصات فنی و اندازه استاندارد خودرو.', items: ['لاستیک','رینگ فولادی','رینگ آلومینیومی','والو','مهره چرخ'] },
+ lubricants: { intro: 'روغن‌ها و روانکارهای موردنیاز موتور، گیربکس و بخش‌های متحرک.', items: ['روغن موتور','روغن گیربکس','واسکازین','گریس','روغن ترمز'] },
+ exhaust: { intro: 'قطعات هدایت و کاهش آلایندگی گازهای خروجی موتور.', items: ['منیفولد دود','لوله اگزوز','کاتالیزور','منبع اگزوز','واشر و بست اگزوز'] },
+ belts: { intro: 'تسمه‌ها و زنجیرهای انتقال حرکت در مجموعه‌های مختلف خودرو.', items: ['تسمه تایم','تسمه دینام','تسمه کولر','هرزگرد','سفت‌کن تسمه'] },
+ sensors: { intro: 'حسگرها و واحدهای کنترل الکترونیکی برای پایش و مدیریت عملکرد خودرو.', items: ['ECU','سنسور اکسیژن','سنسور دور موتور','سنسور دما','سنسور فشار'] },
+ service: { intro: 'لوازم مصرفی و قطعات دوره‌ای موردنیاز برای سرویس و نگهداری خودرو.', items: ['شمع موتور','وایر شمع','تیغه برف‌پاک‌کن','لامپ','ضدیخ'] }
+};
 
 export default function PartsMarketplace() {
   const { authenticated, loading: sessionLoading } = useSession();
@@ -140,8 +160,8 @@ export default function PartsMarketplace() {
       <h1 className="page-title">بازار <em>قطعات خودرو</em></h1>
       <p className="page-sub">قطعات را از فروشگاه‌های تأییدشده انتخاب کنید. قیمت و موجودی نهایی هنگام ثبت سفارش در سرور کنترل می‌شود.</p>
       <div className="parts-intro"><SectionVisual type="parts" /><div><h2>دسته‌بندی قطعات یدکی خودرو</h2><p>از قطعات موتوری تا بدنه، برق و لوازم مصرفی؛ دسته موردنظر خود را پیدا کنید.</p></div></div>
-      <div className="parts-category-grid">{partCategories.map((category) => <a className="parts-category" key={category.slug} href={`#/parts-marketplace/category/${category.slug}`} aria-current={activeCategorySlug === category.slug ? 'page' : undefined}><img src={category.image} alt={category.name} loading="lazy" /><span>{category.name}</span><small>مشاهده قطعات ←</small></a>)}</div>
-      {activeCategory && <div className="parts-active-category"><div><span className="muted-note">دسته انتخاب‌شده</span><h2>{activeCategory.name}</h2></div><a className="btn btn-ghost" href="#/parts-marketplace">نمایش همه قطعات</a></div>}
+      <div className="parts-category-grid" hidden={Boolean(activeCategory)}>{partCategories.map((category) => <a className="parts-category" key={category.slug} href={'#/parts-marketplace/category/' + category.slug}><img src={category.image} alt={category.name} loading="lazy" /><span>{category.name}</span><small>ورود به صفحه دسته ←</small></a>)}</div>
+      {activeCategory && <section className="parts-category-detail" aria-labelledby="parts-category-title"><div className="parts-category-detail-image"><img src={activeCategory.image} alt={activeCategory.name} /></div><div className="parts-category-detail-copy"><span className="muted-note">راهنمای دسته‌بندی قطعات</span><h2 id="parts-category-title">{activeCategory.name}</h2><p>{categoryDetails[activeCategory.slug]?.intro}</p><h3>قطعات این گروه</h3><div className="parts-subpart-list">{(categoryDetails[activeCategory.slug]?.items || []).map((item) => <span key={item}>{item}</span>)}</div><a className="btn btn-ghost" href="#/parts-marketplace">← بازگشت به همه دسته‌ها</a></div></section>}
       {!isSupabaseConfigured && <div className="empty">برای استفاده از بازار قطعات، اتصال امن Supabase باید تنظیم شود.</div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <div className="note" role="status">{notice}</div>}
