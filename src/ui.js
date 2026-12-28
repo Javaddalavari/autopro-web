@@ -3,7 +3,9 @@ import { Text, TouchableOpacity, View, StyleSheet, Image } from 'react-native';
 import { colors, font } from './theme';
 
 export function Photo({ uri, style, resizeMode = 'cover' }) {
-  return <Image source={{ uri }} resizeMode={resizeMode} style={[{ backgroundColor: colors.surface2 }, style]} />;
+  const [failed, setFailed] = React.useState(false);
+  const fallbackUri = 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1000&q=80';
+  return <Image source={{ uri: failed ? fallbackUri : uri }} onError={() => setFailed(true)} resizeMode={resizeMode} style={[{ backgroundColor: colors.surface2 }, style]} />;
 }
 
 export function AppText({ style, bold, children, ...rest }) {
