@@ -8,7 +8,7 @@ begin
     join pg_namespace n on n.oid = t.typnamespace
     where n.nspname = 'public' and t.typname = 'account_type'
   ) then
-    create type public.account_type as enum ('driver', 'shop', 'mobile', 'parts');
+    create type public.account_type as enum ('driver', 'shop', 'mobile', 'parts', 'roadside');
   end if;
 end
 $$;
@@ -68,7 +68,10 @@ begin
     language plpgsql
     as $function$
     begin
-      if current_setting('app.allow_account_type_change', true) is distinct from 'on' then
+      -- Trusted server-side operations have no end-user auth.uid(); retain their
+      -- ability to provision profiles while protecting browser/mobile callers.
+      if auth.uid() is not null
+         and current_setting('app.allow_account_type_change', true) is distinct from 'on' then
         if tg_op = 'INSERT' and (
           new.account_type <> 'driver' or new.onboarding_completed
         ) then
