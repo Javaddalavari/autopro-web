@@ -9,6 +9,8 @@ export default function Signup() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null);
   const [error, setError] = useState('');
+  const [province, setProvince] = useState('تهران');
+  const [city, setCity] = useState(citiesByProvince['تهران']?.[0] || 'تهران');
   const { authenticated, loading } = useSession();
   const needsLogin = isSupabaseConfigured && !loading && !authenticated;
 
@@ -26,7 +28,7 @@ export default function Signup() {
       const result = await submitBusinessSignup({
         name: el.name.value.trim(),
         type: el.type.value,
-        city: `${el.city.value}، ${el.province.value}`,
+        city: `${city}، ${province}`,
         spec: el.spec.value.trim(),
         addr: el.addr.value.trim(),
         hours: el.hours.value.trim(),
@@ -86,14 +88,18 @@ export default function Signup() {
                 </div>
                 <div>
                   <label>استان</label>
-                  <select name="province" required defaultValue="تهران">
-                    {provinces.map((province) => <option key={province}>{province}</option>)}
+                  <select name="province" required value={province} onChange={(e) => {
+                    const nextProvince = e.target.value;
+                    setProvince(nextProvince);
+                    setCity(citiesByProvince[nextProvince]?.[0] || '');
+                  }}>
+                    {provinces.map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </div>
               </div>
               <label>شهر</label>
-              <select name="city" required>
-                {(citiesByProvince['تهران'] || []).map((city) => <option key={city}>{city}</option>)}
+              <select name="city" required value={city} onChange={(e) => setCity(e.target.value)}>
+                {(citiesByProvince[province] || []).map((item) => <option key={item}>{item}</option>)}
               </select>
               <div className="two">
                 <div>
