@@ -392,6 +392,7 @@ export default function BusinessScreen({
 
   return (
     <View style={{ flex: 1 }}>
+      <Photo uri={role === "parts" ? photos.parts : role === "roadside" ? photos.roadside : photos.workshop} style={{ width: "100%", height: 130, borderRadius: 12, marginBottom: 10 }} />
       {loading ? <ActivityIndicator color={colors.gold} style={{ marginBottom: 8 }} /> : null}
       <FlatList
         data={parts ? productListings : serviceListings}
