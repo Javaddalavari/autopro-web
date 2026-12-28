@@ -293,3 +293,11 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
 .login-visual .section-visual,.signup-visual .section-visual,.request-visual .section-visual{aspect-ratio:16/6;min-height:150px}
 .card .section-visual.compact{max-width:none;width:100%;aspect-ratio:16/9;border-radius:8px;margin-bottom:12px}
 @media(max-width:640px){.home-hero-photo .section-visual{aspect-ratio:16/9}.business-cover .section-visual{aspect-ratio:16/8;min-height:140px}.dashboard-visual .section-visual{aspect-ratio:16/8;min-height:130px}.login-visual .section-visual,.signup-visual .section-visual,.request-visual .section-visual{aspect-ratio:16/8;min-height:130px}}
+
+/* Local 4x4 automotive parts sprite: category-specific, offline-stable thumbnails */
+.parts-category-image{display:block;width:100%;height:112px;background-color:#e8eef0;background-repeat:no-repeat}
+.parts-category-detail-image-fill{display:block;width:100%;height:100%;min-height:320px;background-color:#e8eef0;background-repeat:no-repeat}
+.parts-product-image{display:block;width:100%;height:180px;background-color:#edf1f2;background-repeat:no-repeat;border-radius:8px;margin-bottom:14px}
+.parts-product-detail-grid>.parts-product-detail-image{display:block;width:100%;height:360px;background-color:#e8eef0;background-repeat:no-repeat;border-radius:12px}
+@media(max-width:560px){.parts-category-image{height:100px}.parts-product-image{height:150px}}
+@media(max-width:680px){.parts-product-detail-grid>.parts-product-detail-image{height:240px}}

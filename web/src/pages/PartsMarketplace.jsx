@@ -5,24 +5,32 @@ import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const money = (value) => Number(value || 0).toLocaleString('fa-IR');
 const currencyLabel = (currency) => currency === 'IRR' ? 'ریال' : 'تومان';
+function PartCategoryImage({ category, alt, className = '' }) {
+  return <div className={className} role="img" aria-label={alt} style={{
+    backgroundImage: `url(${category.image})`,
+    backgroundSize: '400% 400%',
+    backgroundPosition: category.imagePosition,
+    backgroundRepeat: 'no-repeat',
+  }} />;
+}
 
 const partCategories = [
-  { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: 'https://sfvauto.s3-us-west-1.amazonaws.com/sfv/category/223_engines-and-engine-parts-iaSFcP7ORa.png' },
-  { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'صفحه کلاچ', 'دنده', 'پلوس'], image: 'https://media.euautoteile.de/360_photos/14356779/preview.jpg' },
-  { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر', 'بوستر ترمز', 'پمپ ترمز'], image: 'https://idealautoimportsgy.com/assets/Brake_system_components_81af3df2-C12Q7wiH.png' },
-  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://modernautoparts.co.za/cdn/shop/collections/b9afba60fb527c38167cae9386b9beab_da23fa4e-5534-46a6-9581-aa6aa0364d05_600x600_crop_center.jpg?v=1751901139' },
-  { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: 'https://ironvaultindustries.com/cdn/shop/collections/Electrical_6d7e76d4-7bab-4a92-8b6a-cf77b1715935.png?v=1779149483' },
-  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://img.evetech.co.za/repository/ez/top-reasons-your-car-won-t-start-battery-alternato-banner.webp' },
-  { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر روغن', 'فیلتر هوا', 'فیلتر کابین', 'فیلتر سوخت', 'هوزینگ فیلتر'], image: 'https://ix-cdn.brightedge.com/images/27094/27094_64f064db089b431fb5edb0d696b3ee39_1539205525.jpeg' },
-  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://sfvauto.s3-us-west-1.amazonaws.com/sfv/category/127_engine-cooling-components-4EQdbHCBaH.png' },
-  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://www.hyundaispares.co.za/images/heroes/hero-fuel-system.webp' },
-  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://maracars.cl/cdn/shop/collections/CATEGORIA_CARROCERIAS.png?v=1774587176' },
-  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://i5.walmartimages.com/asr/600ccdc3-d9c6-4eb5-b46c-3a9ec4a68b69.e919b2e5b6ed07062779241175f0be65.jpeg?odnBg=FFFFFF&odnHeight=612&odnWidth=612' },
-  { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن موتور', 'روغن گیربکس', 'واسکازین', 'گریس', 'روغن ترمز'], image: 'https://www.inhong.tw/archive/product/group/p1.jpg' },
-  { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: 'https://i.ebayimg.com/images/g/HtIAAeSwBf9pvk5c/s-l1200.webp' },
-  { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://cdn.euautoteile.de/uploads/custom-catalog/eu/categories/500x500/10116.png' },
-  { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: 'https://usaautopartsexport.com/parts/sistema-electrico.png' },
-  { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: 'https://ucpstatic.ebay.com/static-assets/images/2022/11/NoCompatibilita_1200x992.jpg?crafterSite=sellercenter-it' },
+  { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: '/images/parts-sprite.webp', imagePosition: '0% 0%' },
+  { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'صفحه کلاچ', 'دنده', 'پلوس'], image: '/images/parts-sprite.webp', imagePosition: '33.333% 0%' },
+  { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر', 'بوستر ترمز', 'پمپ ترمز'], image: '/images/parts-sprite.webp', imagePosition: '66.667% 0%' },
+  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: '/images/parts-sprite.webp', imagePosition: '100% 0%' },
+  { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: '/images/parts-sprite.webp', imagePosition: '0% 33.333%' },
+  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: '/images/parts-sprite.webp', imagePosition: '33.333% 33.333%' },
+  { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر روغن', 'فیلتر هوا', 'فیلتر کابین', 'فیلتر سوخت', 'هوزینگ فیلتر'], image: '/images/parts-sprite.webp', imagePosition: '66.667% 33.333%' },
+  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: '/images/parts-sprite.webp', imagePosition: '100% 33.333%' },
+  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: '/images/parts-sprite.webp', imagePosition: '0% 66.667%' },
+  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: '/images/parts-sprite.webp', imagePosition: '33.333% 66.667%' },
+  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: '/images/parts-sprite.webp', imagePosition: '66.667% 66.667%' },
+  { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن موتور', 'روغن گیربکس', 'واسکازین', 'گریس', 'روغن ترمز'], image: '/images/parts-sprite.webp', imagePosition: '100% 66.667%' },
+  { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: '/images/parts-sprite.webp', imagePosition: '0% 100%' },
+  { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: '/images/parts-sprite.webp', imagePosition: '33.333% 100%' },
+  { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: '/images/parts-sprite.webp', imagePosition: '66.667% 100%' },
+  { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: '/images/parts-sprite.webp', imagePosition: '100% 100%' },
 
 ];
 
@@ -172,8 +180,8 @@ export default function PartsMarketplace() {
       <h1 className="page-title">بازار <em>قطعات خودرو</em></h1>
       <p className="page-sub">قطعات را از فروشگاه‌های تأییدشده انتخاب کنید. قیمت و موجودی نهایی هنگام ثبت سفارش در سرور کنترل می‌شود.</p>
       <div className="parts-intro"><SectionVisual type="parts" /><div><h2>دسته‌بندی قطعات یدکی خودرو</h2><p>از قطعات موتوری تا بدنه، برق و لوازم مصرفی؛ دسته موردنظر خود را پیدا کنید.</p></div></div>
-      <div className="parts-category-grid" hidden={Boolean(activeCategory || activeProductId)}>{partCategories.map((category) => <a className="parts-category" key={category.slug} href={'#/parts-marketplace/category/' + category.slug}><img src={category.image} alt={category.name} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "https://www.inhong.tw/archive/product/group/p1.jpg"; }} /><span>{category.name}</span><small>ورود به صفحه دسته ←</small></a>)}</div>
-      {activeCategory && !activeProductId && <section className="parts-category-detail" aria-labelledby="parts-category-title"><div className="parts-category-detail-image"><img src={activeCategory.image} alt={activeCategory.name} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = "https://www.inhong.tw/archive/product/group/p1.jpg"; }} /></div><div className="parts-category-detail-copy"><span className="muted-note">راهنمای دسته‌بندی قطعات</span><h2 id="parts-category-title">{activeCategory.name}</h2><p>{categoryDetails[activeCategory.slug]?.intro}</p><h3>قطعات این گروه</h3><div className="parts-subpart-list">{(categoryDetails[activeCategory.slug]?.items || []).map((item) => <button key={item} type="button" className={selectedSubpart === item ? 'btn btn-o' : 'btn btn-ghost'} aria-pressed={selectedSubpart === item} onClick={() => setSelectedSubpart((current) => current === item ? '' : item)}>{item}</button>)}</div>
+      <div className="parts-category-grid" hidden={Boolean(activeCategory || activeProductId)}>{partCategories.map((category) => <a className="parts-category" key={category.slug} href={'#/parts-marketplace/category/' + category.slug}><PartCategoryImage category={category} alt={category.name} className="parts-category-image" /><span>{category.name}</span><small>ورود به صفحه دسته ←</small></a>)}</div>
+      {activeCategory && !activeProductId && <section className="parts-category-detail" aria-labelledby="parts-category-title"><div className="parts-category-detail-image"><PartCategoryImage category={activeCategory} alt={activeCategory.name} className="parts-category-detail-image-fill" /></div><div className="parts-category-detail-copy"><span className="muted-note">راهنمای دسته‌بندی قطعات</span><h2 id="parts-category-title">{activeCategory.name}</h2><p>{categoryDetails[activeCategory.slug]?.intro}</p><h3>قطعات این گروه</h3><div className="parts-subpart-list">{(categoryDetails[activeCategory.slug]?.items || []).map((item) => <button key={item} type="button" className={selectedSubpart === item ? 'btn btn-o' : 'btn btn-ghost'} aria-pressed={selectedSubpart === item} onClick={() => setSelectedSubpart((current) => current === item ? '' : item)}>{item}</button>)}</div>
       {selectedSubpart && <p className="tiny-note">فیلتر فعال: {selectedSubpart} — <button type="button" className="btn btn-ghost" onClick={() => setSelectedSubpart('')}>نمایش همه قطعات این دسته</button></p>}<a className="btn btn-ghost" href="#/parts-marketplace">← بازگشت به همه دسته‌ها</a></div></section>}
       {!isSupabaseConfigured && <div className="empty">برای استفاده از بازار قطعات، اتصال امن Supabase باید تنظیم شود.</div>}
       {error && <p className="form-error" role="alert">{error}</p>}
@@ -190,7 +198,7 @@ export default function PartsMarketplace() {
       {activeProduct && <section className="parts-product-detail" aria-labelledby="parts-product-title">
         <a className="btn btn-ghost" href={activeCategory ? '#/parts-marketplace/category/' + activeCategory.slug : '#/parts-marketplace'}>← بازگشت به فهرست قطعات</a>
         <div className="parts-product-detail-grid">
-          <img src={productImage(activeProduct)} alt={activeProduct.title} onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = 'https://placehold.co/900x650/e8eef0/31515e?text=Auto+Part'; }} />
+          <PartCategoryImage category={productCategory(activeProduct)} alt={activeProduct.title} className="parts-product-detail-image" />
           <div className="parts-product-detail-copy">
             <span className="type">{activeProduct.businesses?.name || 'فروشگاه قطعات'}</span>
             <h2 id="parts-product-title">{activeProduct.title}</h2>
@@ -212,7 +220,7 @@ export default function PartsMarketplace() {
           <div className="cards">
             {visibleProducts.map((product) => (
               <article className="card parts-product-card" key={product.id}>
-                <a className="parts-product-open" href={'#/parts-marketplace/product/' + encodeURIComponent(product.id)} aria-label={'مشاهده جزئیات ' + product.title}><img className="parts-product-image" src={productImage(product)} alt={product.title} loading="lazy" onError={(event) => { event.currentTarget.onerror = null; event.currentTarget.src = 'https://placehold.co/640x420/e8eef0/31515e?text=Auto+Part'; }} /></a>
+                <a className="parts-product-open" href={'#/parts-marketplace/product/' + encodeURIComponent(product.id)} aria-label={'مشاهده جزئیات ' + product.title}><PartCategoryImage category={productCategory(product)} alt={product.title} className="parts-product-image" /></a>
                 <span className="type">{product.businesses?.name || 'فروشگاه قطعات'}</span>
                 <h3><a href={'#/parts-marketplace/product/' + encodeURIComponent(product.id)}>{product.title}</a></h3>
                 <p className="spec">{product.businesses?.city || ''}{product.part_number ? ' · کد فنی: ' + product.part_number : ''}</p>
