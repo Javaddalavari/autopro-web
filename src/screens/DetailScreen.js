@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Linking, ScrollView } from 'react-native';
-import { AppText, Button, Card, Tag } from '../ui';
+import { AppText, Button, Card, Tag, Photo } from '../ui';
+import { businessPhoto } from '../media';
 import { colors, fa } from '../theme';
 import { typeLabel } from '../data';
 
@@ -8,6 +9,7 @@ export default function DetailScreen({ business: b, onBack, onRequest }) {
   return (
     <ScrollView>
       <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <Photo uri={businessPhoto(b.type)} style={{ width: '100%', height: 180, borderRadius: 14, marginBottom: 12 }} />
       <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center' }}>
         <AppText bold style={{ fontSize: 18 }}>{b.name}</AppText>
         <Tag>{typeLabel[b.type]}</Tag>

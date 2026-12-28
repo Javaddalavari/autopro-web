@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { View, TextInput, Alert, StyleSheet, Image } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
-import { AppText, Button, Chip } from '../ui';
+import { AppText, Button, Chip, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, font } from '../theme';
 import { timeSlots } from '../data';
 
-export default function RequestFormScreen({ business, vehicles, onBack, onSubmit }) {
+export default function RequestFormScreen({ business, vehicles, onBack, onSubmit, submitting = false }) {
   const [vehicle, setVehicle] = useState(vehicles[0]?.name || '');
   const [desc, setDesc] = useState('');
   const [photo, setPhoto] = useState(null);
@@ -23,6 +24,7 @@ export default function RequestFormScreen({ business, vehicles, onBack, onSubmit
 
   return (
     <View>
+      <Photo uri={photos.service} style={{ width: "100%", height: 130, borderRadius: 12, marginBottom: 12 }} />
       <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>درخواست از {business.name}</AppText>
 
@@ -51,7 +53,7 @@ export default function RequestFormScreen({ business, vehicles, onBack, onSubmit
         ))}
       </View>
 
-      <Button title="ارسال درخواست" onPress={() => onSubmit({ vehicle, desc, photo, time })} />
+      <Button title={submitting ? "در حال ثبت..." : "ارسال درخواست"} disabled={submitting || !vehicle.trim() || !desc.trim()} onPress={() => onSubmit({ vehicle, vehicleId: vehicles.find((item) => item.name === vehicle)?.id || null, desc, photo, time })} />
     </View>
   );
 }

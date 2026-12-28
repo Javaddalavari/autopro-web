@@ -1,12 +1,14 @@
 import React from 'react';
 import { View, FlatList } from 'react-native';
-import { AppText, Card, Tag, Button } from '../ui';
+import { AppText, Card, Tag, Button, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, fa } from '../theme';
 
 export default function VehicleDetailScreen({ vehicle, history, onBack, onOpenInvoice }) {
   return (
     <View style={{ flex: 1 }}>
       <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
+      <Photo uri={photos.vehicle} style={{ width: '100%', height: 170, borderRadius: 14, marginBottom: 12 }} />
       <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
         <AppText bold style={{ fontSize: 18 }}>{vehicle.name}</AppText>
         <Tag>{vehicle.cls === 'light' ? 'سبک' : 'سنگین'}</Tag>

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, FlatList, TextInput, StyleSheet } from 'react-native';
-import { AppText, Card, Chip, Tag, Button } from '../ui';
+import { AppText, Card, Chip, Tag, Button, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, fa, font } from '../theme';
 import { timeSlots } from '../data';
 
@@ -49,6 +50,10 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
       </View>
       <AppText style={{ color: colors.muted, marginVertical: 6 }}>{r.desc || 'بدون توضیح'}</AppText>
 
+      {r.offers.length === 0 && (
+        <AppText style={{ color: colors.muted, fontSize: 12, marginTop: 8 }}>در انتظار ثبت پیشنهاد از تعمیرکاران و مراکز خدماتی شهر شما.</AppText>
+      )}
+
       {r.offers.map((o, j) =>
         !accepted || r.pick === j ? (
           <OfferRow key={j} o={o} isMin={o.price === min} status={r.status} onAccept={() => onAccept(index, j)} />
@@ -66,10 +71,14 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
         </View>
       )}
 
+      {r.status === 'در حال انجام' && (
+        <AppText style={{ color: colors.gold2, marginTop: 8 }}>خدمات در حال انجام است.</AppText>
+      )}
+
       {r.status === 'زمان‌بندی شد' && (
         <View style={{ marginTop: 6 }}>
           <AppText style={{ color: colors.muted, marginBottom: 8 }}>نوبت: {r.scheduledTime}</AppText>
-          <Button title="اعلام اتمام کار" onPress={() => onComplete(index)} />
+          <AppText style={{ color: colors.muted, fontSize: 12 }}>پس از انجام سرویس، مرکز خدمات وضعیت درخواست را تکمیل می‌کند.</AppText>
         </View>
       )}
 
@@ -111,6 +120,7 @@ function RequestCard({ r, index, onAccept, onSchedule, onComplete, onRate, onOpe
 export default function RequestsScreen({ requests, onAccept, onSchedule, onComplete, onRate, onOpenChat, onOpenInvoice }) {
   return (
     <View style={{ flex: 1 }}>
+      <Photo uri={photos.service} style={{ width: "100%", height: 125, borderRadius: 12, marginBottom: 12 }} />
       <AppText bold style={{ fontSize: 18, marginBottom: 10 }}>درخواست‌های من</AppText>
       <FlatList
         data={requests}

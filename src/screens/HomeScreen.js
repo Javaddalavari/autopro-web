@@ -2,7 +2,8 @@ import React, { useMemo, useState } from 'react';
 import { View, TextInput, FlatList, StyleSheet, Platform, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import { AppText, Chip, Card, Tag } from '../ui';
+import { AppText, Chip, Card, Tag, Photo } from '../ui';
+import { photos, businessPhoto } from '../media';
 import { colors, fa, font } from '../theme';
 import { businesses, cities, typeLabel, cityCenters, latLngOf } from '../data';
 
@@ -60,6 +61,8 @@ export default function HomeScreen({ role, city, setCity, onOpenBusiness, onOpen
         </View>
         </View>
       </View>
+
+      <Photo uri={photos.hero} style={{ width: '100%', height: 132, borderRadius: 12, marginBottom: 10 }} />
 
       <TextInput
         value={q}
@@ -127,7 +130,8 @@ export default function HomeScreen({ role, city, setCity, onOpenBusiness, onOpen
           </AppText>
         }
         renderItem={({ item: b }) => (
-          <Card onPress={() => onOpenBusiness(b)}>
+          <Card onPress={() => onOpenBusiness(b)} style={{ padding: 10 }}>
+            <Photo uri={businessPhoto(b.type)} style={{ width: '100%', height: 104, borderRadius: 9, marginBottom: 9 }} />
             <View style={s.rowSp}>
               <AppText bold style={{ fontSize: 15 }}>{b.name}</AppText>
               <Tag>{typeLabel[b.type]}</Tag>

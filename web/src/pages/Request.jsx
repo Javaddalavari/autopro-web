@@ -1,0 +1,199 @@
+import { useEffect, useState } from 'react';
+import { cities, timeSlots, typeLabel } from '../../../data.js';
+import { acceptServiceOffer, createRequest, getOffers, scheduleServiceBooking } from '../lib/api.js';
+import { isSupabaseConfigured } from '../lib/supabase.js';
+import { useSession } from '../lib/useSession.js';
+import { toman } from '../format.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
+
+const vehicleOptions = ['پژو ۲۰۶', 'سمند', 'پراید', 'تیبا', 'کمپرسور / سنگین'];
+const serviceOptions = ['برق و انژکتور', 'موتور و گیربکس', 'جلوبندی و ترمز', 'قطعات'];
+
+const steps = ['۱ ثبت درخواست', '۲ دریافت پیشنهاد', '۳ انتخاب و رزرو نوبت', '۴ فاکتور دیجیتال'];
+
+export default function RequestPage() {
+  const [city, setCity] = useState(cities[0]);
+  const [submitting, setSubmitting] = useState(false);
+  const [result, setResult] = useState(null);
+  const [error, setError] = useState('');
+  const [acceptedOfferId, setAcceptedOfferId] = useState(null);
+  const [acceptedBookingId, setAcceptedBookingId] = useState(null);
+  const [scheduledTime, setScheduledTime] = useState('');
+  const [busyOfferId, setBusyOfferId] = useState(null);
+  const [scheduleBusy, setScheduleBusy] = useState(false);
+  const [notice, setNotice] = useState('');
+  const { authenticated, loading } = useSession();
+
+  const needsLogin = isSupabaseConfigured && !loading && !authenticated;
+
+  useEffect(() => {
+    if (!result?.requestId || acceptedOfferId) return undefined;
+    let active = true;
+    const refreshOffers = async () => {
+      try {
+        const offers = await getOffers(result.requestId);
+        if (active) setResult((current) => current?.requestId === result.requestId ? { ...current, offers } : current);
+      } catch (err) {
+        if (active) setError(err?.message || 'به‌روزرسانی پیشنهادها ناموفق بود.');
+      }
+    };
+    const timer = window.setInterval(refreshOffers, 8000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [result?.requestId, acceptedOfferId]);
+
+  const chooseOffer = async (offer) => {
+    setBusyOfferId(offer.id); setError(''); setNotice('');
+    try {
+      const bookingId = await acceptServiceOffer(offer.id);
+      setAcceptedOfferId(offer.id);
+      setAcceptedBookingId(bookingId);
+      setResult((current) => current ? { ...current, offers: current.offers.map((item) => ({ ...item, status: item.id === offer.id ? 'accepted' : 'rejected' })) } : current);
+      setNotice('پیشنهاد انتخاب شد. اکنون زمان مراجعه را رزرو کنید.');
+    } catch (err) {
+      setError(err?.message || 'پذیرش پیشنهاد انجام نشد. ممکن است درخواست قبلاً تعیین تکلیف شده باشد.');
+    } finally { setBusyOfferId(null); }
+  };
+
+  const bookTime = async (time) => {
+    if (!result?.requestId || !acceptedOfferId) return;
+    setScheduleBusy(true); setError(''); setNotice('');
+    try {
+      await scheduleServiceBooking(result.requestId, time);
+      setScheduledTime(time);
+      setNotice('زمان مراجعه با موفقیت رزرو شد.');
+    } catch (err) {
+      setError(err?.message || 'رزرو زمان مراجعه انجام نشد.');
+    } finally { setScheduleBusy(false); }
+  };
+
+  const submit = async (e) => {
+    e.preventDefault();
+    if (loading) return;
+    if (needsLogin) {
+      window.location.hash = '#/login';
+      return;
+    }
+    setSubmitting(true);
+    setError('');
+    const el = e.target.elements;
+    const payload = {
+      city,
+      vehicle: el.vehicle.value,
+      vehicle_year: el.year.value,
+      service: el.service.value,
+      time_pref: el.time.value,
+      description: el.description.value,
+    };
+    try {
+      const res = await createRequest(payload);
+      setResult(res);
+      setAcceptedOfferId(null); setAcceptedBookingId(null); setScheduledTime(''); setNotice('');
+    } catch (err) {
+      setError(err?.message || 'ثبت درخواست انجام نشد. دوباره تلاش کنید.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="wrap">
+      <div className="request-visual"><SectionVisual type="driver" /></div>
+      <h1 className="page-title">ثبت درخواست <em>سرویس</em></h1>
+      <p className="page-sub">اطلاعات خودرو و مشکل را ثبت کنید، پیشنهاد تعمیرکاران را مقایسه کنید و زمان مراجعه را رزرو کنید.</p>
+      {!isSupabaseConfigured && <div className="empty" role="status">حالت نمایشی فعال است؛ درخواست و پیشنهادهای نمونه به پایگاه داده ارسال نمی‌شوند.</div>}
+
+      <div className="status">
+        {steps.map((s, i) => (
+          <div key={s} className={i === 0 ? 'done' : i === 1 && result ? 'now' : i === 2 && acceptedOfferId ? 'now' : i === 3 && scheduledTime ? 'done' : ''}>{s}</div>
+        ))}
+      </div>
+
+      <div className="grid">
+        <div className="panel">
+          <h2>مشخصات <em>درخواست</em></h2>
+          <form onSubmit={submit}>
+            <label>شهر</label>
+            <select name="city" value={city} onChange={(e) => { setCity(e.target.value); setResult(null); }}>
+              {cities.map((c) => <option key={c}>{c}</option>)}
+            </select>
+            <div className="two">
+              <div>
+                <label>نوع خودرو</label>
+                <select name="vehicle">{vehicleOptions.map((v) => <option key={v}>{v}</option>)}</select>
+              </div>
+              <div>
+                <label>سال ساخت</label>
+                <input name="year" defaultValue="۱۴۰۲" />
+              </div>
+            </div>
+            <div className="two">
+              <div>
+                <label>نوع سرویس</label>
+                <select name="service">{serviceOptions.map((s) => <option key={s}>{s}</option>)}</select>
+              </div>
+              <div>
+                <label>زمان ترجیحی</label>
+                <select name="time">{timeSlots.map((t) => <option key={t}>{t}</option>)}</select>
+              </div>
+            </div>
+            <label>توضیح مشکل</label>
+            <textarea name="description" placeholder="مثلاً: موتور در دور آرام لرزش دارد و چراغ چک روشن شده..." />
+            <p className="tiny-note">بارگذاری عکس در این نسخه هنوز فعال نیست.</p>
+            {error && <p className="form-error" role="alert">{error}</p>}
+            {notice && <p className="note" role="status">{notice}</p>}
+            <button className="submit" type="submit" disabled={submitting || loading}>
+              {submitting
+                ? (loading ? 'در حال بررسی ورود…' : 'در حال ارسال…')
+                : needsLogin
+                  ? 'برای ثبت درخواست وارد شوید'
+                  : result
+                    ? 'درخواست شما ثبت شد ✓'
+                    : 'ثبت درخواست و دریافت پیشنهاد'}
+            </button>
+            <div className="note">پرداخت آنلاین و دریافت وجه در این نسخه فعال نیست.</div>
+          </form>
+        </div>
+
+        <div>
+          {result === null ? (
+            <div className="empty">
+              پس از ثبت درخواست، پیشنهادهای قیمت کسب‌وکارهای {city} اینجا نمایش داده می‌شود.
+            </div>
+          ) : result.offers.length === 0 ? (
+            <div className="empty">
+              <p>درخواست شما ثبت شد؛ منتظر پیشنهاد تعمیرکاران هستیم. این بخش به‌صورت خودکار هر چند ثانیه به‌روزرسانی می‌شود.</p>
+              {result.requestId && <p className="tiny-note">کد پیگیری: <b dir="ltr">{result.requestId}</b></p>}
+            </div>
+          ) : (
+            <div className="panel">
+              <h2>پیشنهادهای <em>قیمت</em> ({result.offers.length.toLocaleString('fa-IR')})</h2>
+              {result.offers.filter((offer) => !acceptedOfferId || offer.id === acceptedOfferId).map(({ id, business, price, eta, status }, i) => (
+                <div className="quote" key={id || business.id}>
+                  <div className="top">
+                    <div>
+                      <div className="name">{business.name}</div>
+                      <div className="meta">{business.city} · <span className="star">★ {business.rating.toLocaleString('fa-IR')}</span> · {typeLabel[business.type]}</div>
+                    </div>
+                    <div className="price">{toman(price)} تومان</div>
+                  </div>
+                  <div className="row2">
+                    <span className={status === 'accepted' ? 'tag' : 'tag wait'}>{status === 'accepted' ? 'پذیرفته‌شده' : eta}</span>
+                    {!acceptedOfferId && <button className="btn btn-o" type="button" disabled={Boolean(busyOfferId)} onClick={() => chooseOffer({ id, business, price, eta, status })}>{busyOfferId === id ? 'در حال ثبت…' : 'انتخاب و پذیرش'}</button>}
+                  </div>
+                </div>
+              ))}
+              {acceptedOfferId && !scheduledTime && (
+                <div style={{ marginTop: 18 }}>
+                  <h3>رزرو زمان مراجعه</h3>
+                  <p className="tiny-note">شناسه رزرو: <b dir="ltr">{acceptedBookingId}</b></p>
+                  <div className="chips">{timeSlots.map((time) => <button key={time} className="chip" type="button" disabled={scheduleBusy} onClick={() => bookTime(time)}>{time}</button>)}</div>
+                </div>
+              )}
+              {scheduledTime && <p className="note" style={{ marginTop: 14 }}>زمان مراجعه رزرو شد: <b>{scheduledTime}</b></p>}
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

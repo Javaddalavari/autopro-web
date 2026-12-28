@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, TextInput, Alert, StyleSheet, ActivityIndicator } from 'react-native';
-import { AppText, Button } from '../ui';
+import { AppText, Button, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, font } from '../theme';
 import { supabase, isSupabaseConfigured, isDemoAuthEnabled } from '../supabase';
 
@@ -153,7 +154,8 @@ export default function LoginScreen({ onVerified }) {
   }
 
   return (
-    <View style={{ paddingTop: 60 }}>
+    <View style={{ paddingTop: 20 }}>
+      <Photo uri={photos.hero} style={{ width: "100%", height: 150, borderRadius: 12, marginBottom: 16 }} />
       <AppText bold style={{ fontSize: 18, marginBottom: 8 }}>کد تأیید را وارد کنید</AppText>
       <AppText style={{ color: colors.muted }}>کد پیامک‌شده به {phone} را وارد کنید.</AppText>
       <TextInput
