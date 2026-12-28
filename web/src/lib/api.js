@@ -221,6 +221,21 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
     return { business, businesses, requests: [], listings: [], orders: [], roadsideRequests: [], roadsideAssignments: [], source: 'supabase' };
   }
 
+  const { data: listings, error: listingError } = await supabase
+    .from('listings')
+    .select('id,title,description,price,currency,stock_quantity,part_number,brand,authenticity_guaranteed,listing_type,is_active,created_at')
+    .eq('business_id', business.id)
+    .order('created_at', { ascending: false });
+  if (listingError) throw listingError;
+
+  const { data: orders, error: orderError } = await supabase
+    .from('product_orders')
+    .select('id,status,total,currency,recipient_name,recipient_phone,shipping_city,shipping_address,postal_code,buyer_note,created_at,product_order_items(listing_title,quantity,unit_price,line_total),product_shipments(carrier,tracking_code,status)')
+    .eq('seller_business_id', business.id)
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (orderError) throw orderError;
+
   if (business.type === 'roadside') {
     const [requestsResult, assignmentsResult] = await Promise.all([
       supabase.from('roadside_requests')
@@ -253,20 +268,7 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
   }
 
   if (business.type === 'parts') {
-    const { data, error } = await supabase
-      .from('listings')
-      .select('id,title,price,currency,stock_quantity,is_active,created_at')
-      .eq('business_id', business.id)
-      .order('created_at', { ascending: false });
-    if (error) throw error;
-    const { data: orders, error: orderError } = await supabase
-      .from('product_orders')
-      .select('id,status,total,currency,recipient_name,recipient_phone,shipping_city,shipping_address,postal_code,buyer_note,created_at,product_order_items(listing_title,quantity,unit_price,line_total),product_shipments(carrier,tracking_code,status)')
-      .eq('seller_business_id', business.id)
-      .order('created_at', { ascending: false })
-      .limit(100);
-    if (orderError) throw orderError;
-    return { business, businesses, requests: [], listings: data ?? [], orders: orders ?? [], roadsideRequests: [], source: 'supabase' };
+    return { business, businesses, requests: [], listings: listings ?? [], orders: orders ?? [], roadsideRequests: [], source: 'supabase' };
   }
 
   const { data, error } = await supabase
@@ -295,7 +297,7 @@ export async function getBusinessWorkspace(selectedBusinessId = null) {
     const byRequest = new Map(bookings.map((item) => [item.request_id, item]));
     activeServiceRequests = (activeRows || []).map((item) => ({ ...item, bookingStatus: byRequest.get(item.id)?.status, scheduledAt: byRequest.get(item.id)?.scheduled_at }));
   }
-  return { business, businesses, requests: data ?? [], activeServiceRequests, listings: [], roadsideRequests: [], source: 'supabase' };
+  return { business, businesses, requests: data ?? [], activeServiceRequests, listings: listings ?? [], orders: orders ?? [], roadsideRequests: [], source: 'supabase' };
 }
 
 export async function completeProviderServiceRequest(requestId) {
@@ -304,6 +306,38 @@ export async function completeProviderServiceRequest(requestId) {
   const { data, error } = await supabase.rpc('provider_complete_service_request', { p_request_id: requestId });
   if (error) throw error;
   if (data !== true) throw new Error('تکمیل درخواست تأیید نشد.');
+  return data;
+}
+
+
+export async function createBusinessProductListing({
+  businessId, title, description, category, price, stockQuantity,
+  partNumber = '', brand = '', authenticityGuaranteed = false,
+}) {
+  if (!isSupabaseConfigured) throw new Error('اتصال پایگاه داده فعال نیست.');
+  await requireUser();
+  const numericPrice = Number(latinDigits(price).replace(/[^0-9.]/g, ''));
+  const numericStock = Number(latinDigits(stockQuantity).replace(/[^0-9]/g, ''));
+  if (!businessId) throw new Error('فضای کسب‌وکار انتخاب نشده است.');
+  if (!String(title || '').trim()) throw new Error('نام قطعه را وارد کنید.');
+  if (!Number.isFinite(numericPrice) || numericPrice <= 0) throw new Error('قیمت باید بیشتر از صفر باشد.');
+  if (!Number.isInteger(numericStock) || numericStock < 0) throw new Error('موجودی باید عدد صفر یا بیشتر باشد.');
+  const detail = [category ? `دسته قطعه: ${category}` : '', String(description || '').trim()]
+    .filter(Boolean).join(' — ').slice(0, 2000);
+  const { data, error } = await supabase.from('listings').insert({
+    business_id: businessId,
+    listing_type: 'product',
+    title: String(title).trim().slice(0, 180),
+    description: detail || null,
+    price: numericPrice,
+    currency: 'IRT',
+    stock_quantity: numericStock,
+    part_number: String(partNumber || '').trim().slice(0, 100) || null,
+    brand: String(brand || '').trim().slice(0, 100) || null,
+    authenticity_guaranteed: Boolean(authenticityGuaranteed),
+    is_active: true,
+  }).select('id').single();
+  if (error) throw error;
   return data;
 }
 
