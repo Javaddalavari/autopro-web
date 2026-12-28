@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, ScrollView, ActivityIndicator, Alert, TextInput } from 'react-native';
-import { AppText, Button, Card, Chip, Tag } from '../ui';
+import { AppText, Button, Card, Chip, Tag, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, fa } from '../theme';
 
 const SECTIONS = [
@@ -153,6 +154,7 @@ export default function AdminScreen({ workspace, loading, onRefresh, onReviewBus
 
   return (
     <View style={{ flex: 1 }}>
+      <Photo uri={photos.workshop} style={{ width: "100%", height: 120, borderRadius: 12, marginBottom: 10 }} />
       <AppText onPress={onBack} style={{ color: colors.gold2, marginBottom: 10 }}>بازگشت</AppText>
       <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
         <AppText bold style={{ fontSize: 18 }}>پنل مدیریت</AppText>
