@@ -5,8 +5,8 @@ const scenes = {
   workshop: {
     title: 'تعمیرگاه',
     body: 'تعمیر تخصصی و سرویس دوره‌ای',
-    image: 'https://satsetflow.com/bengkel-mobil.webp',
-    alt: 'تعمیرکار حرفه‌ای در حال بررسی موتور خودرو در تعمیرگاه مدرن',
+    image: 'https://bestmotors.co.in/assets/images/car-service-main.webp',
+    alt: 'نمای عریض تعمیرگاه مدرن با خودروی روی جک و تعمیرکاران متخصص',
   },
   shop: {
     title: 'تعمیرکاران و تعمیرگاه‌ها',
