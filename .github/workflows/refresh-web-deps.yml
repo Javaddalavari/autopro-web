@@ -1,0 +1,47 @@
+name: Refresh web dependency lockfile
+
+on:
+  push:
+    branches: ["work/vite-security-update"]
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    if: "!contains(github.event.head_commit.message, 'fix(web): update Vite to patched 6.4.6')"
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Upgrade Vite to patched release
+        run: |
+          npm install --save-dev vite@6.4.6
+          npm audit fix || true
+      - name: Commit refreshed lockfile
+        working-directory: .
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/package.json web/package-lock.json
+          if git diff --cached --quiet; then
+            echo "No dependency changes to commit."
+          else
+            git commit -m "fix(web): update Vite to patched 6.4.6"
+            git push
+          fi
+      - name: Verify dependency audit
+        run: npm audit --audit-level=low
+      - name: Build web app
+        run: npm run build
