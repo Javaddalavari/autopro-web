@@ -78,7 +78,7 @@ export default function PartsMarketplace() {
   const visibleProducts = selectedSubpart
     ? categoryProducts.filter((product) => {
         const searchable = (product.title + ' ' + (product.description || '') + ' ' + (product.part_number || '')).toLowerCase();
-        const terms = selectedSubpart.split(/[،\\s]+/).filter((term) => term.length > 1 && term !== 'و');
+        const terms = selectedSubpart.split(/[،\s]+/).filter((term) => term.length > 1 && term !== 'و');
         return terms.some((term) => searchable.includes(term.toLowerCase()));
       })
     : categoryProducts;
