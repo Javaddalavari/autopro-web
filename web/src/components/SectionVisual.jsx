@@ -1,42 +1,42 @@
 import React from 'react';
 
-// Automotive photography: each service role receives a matching, distinct image.
+// Distinct, role-matched automotive photography for every public service area.
 const scenes = {
   workshop: {
     title: 'تعمیرگاه',
     body: 'تعمیر تخصصی و سرویس دوره‌ای',
-    image: 'https://images.unsplash.com/photo-1792793178803-455e5a544867?auto=format&fit=crop&fm=jpg&q=85&w=1400',
-    alt: 'تعمیرکار حرفه‌ای در حال کار روی موتور خودرو در تعمیرگاه مجهز',
+    image: 'https://satsetflow.com/bengkel-mobil.webp',
+    alt: 'تعمیرکار حرفه‌ای در حال بررسی موتور خودرو در تعمیرگاه مدرن',
   },
   shop: {
     title: 'تعمیرکاران و تعمیرگاه‌ها',
     body: 'معرفی متخصصان و مراکز تعمیر خودرو',
-    image: 'https://images.unsplash.com/photo-1792793178803-455e5a544867?auto=format&fit=crop&fm=jpg&q=85&w=1400',
-    alt: 'تعمیرکار خودرو با لباس کار در حال تعمیر موتور خودرو',
+    image: 'https://autowerksrepairs.com/cdn/shop/files/please-dont-include-any-signs-or-logos.png?v=1767724346&width=1800',
+    alt: 'تعمیرکار متخصص در حال سرویس موتور خودرو در کارگاه مجهز',
   },
   mobile: {
     title: 'تعمیرکار سیار',
     body: 'اعزام متخصص برای خدمات در محل',
-    image: 'https://images.unsplash.com/photo-1753496065273-9637a3788b48?auto=format&fit=crop&fm=jpg&q=85&w=1400',
-    alt: 'تکنسین خودرو در حال تعمیر و سرویس چرخ در محیط تعمیرگاهی',
+    image: 'https://i.postimg.cc/k4mnrnys/Chat-GPT-Image-24-abryl-2026-02-36-25-m.png',
+    alt: 'تعمیرکار سیار در حال سرویس خودرو در محل با تجهیزات همراه',
   },
   parts: {
     title: 'فروش قطعات',
     body: 'دسترسی به قطعات و لوازم یدکی',
-    image: 'https://images.unsplash.com/photo-1677230017871-f19937f21a8c?auto=format&fit=crop&fm=jpg&q=85&w=1400',
-    alt: 'قطعات و تجهیزات فنی خودرو در حال بررسی و سرویس',
+    image: 'https://cdn-images.motor.es/image/m/1320w/fotos-noticias/2026/04/stellantis-ebay-2026113530-1775661526_1.jpg',
+    alt: 'انبار تخصصی قطعات یدکی خودرو با قفسه‌بندی منظم',
   },
   roadside: {
     title: 'امداد خودرو',
     body: 'کمک‌رسانی و حمل خودرو',
-    image: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=1400&q=85',
-    alt: 'خودرو در محیط خدمات و تعمیرات جاده‌ای',
+    image: 'https://intercar.co/public/img/services/towing/flatbed-loading.png',
+    alt: 'خودروی امدادبر در حال حمل ایمن یک خودرو روی جاده',
   },
   driver: {
     title: 'رانندگان',
     body: 'ثبت درخواست و پیگیری خدمات',
-    image: 'https://file.carisyou.com/upload/2019/02/18/EDITOR_201902181122471480.jpg',
-    alt: 'نمای داخل خودرو از دید راننده',
+    image: 'https://www.segurosmundial.com.co/media/hombre_manejando.webp',
+    alt: 'راننده پشت فرمان خودروی مدرن در حال رانندگی',
   },
 };
 
@@ -51,6 +51,7 @@ export function SectionVisual({ type = 'workshop', compact = false }) {
         alt={item.alt}
         loading="lazy"
         decoding="async"
+        referrerPolicy="no-referrer"
         onError={(event) => {
           if (event.currentTarget.dataset.fallbackApplied) return;
           event.currentTarget.dataset.fallbackApplied = 'true';
