@@ -4,6 +4,7 @@ import { completeProviderServiceRequest, createBusinessProductListing, dispatchR
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const productCategories = ['موتور و متعلقات', 'گیربکس و کلاچ', 'سیستم ترمز', 'جلوبندی و تعلیق', 'برق و الکترونیک', 'باتری و دینام', 'فیلتر روغن، هوا و کابین', 'سیستم خنک‌کننده', 'سوخت‌رسانی و انژکتور', 'بدنه و چراغ‌ها', 'لاستیک و رینگ', 'روغن و روانکارها', 'اگزوز و کاتالیزور', 'تسمه و زنجیر', 'سنسورها و ECU', 'لوازم مصرفی و سرویس'];
 
@@ -152,6 +153,7 @@ export default function BusinessDashboard() {
 
   return (
     <div className="wrap">
+      <div className="dashboard-visual"><SectionVisual type={workspace?.business?.type === "parts" ? "parts" : workspace?.business?.type === "roadside" ? "roadside" : "workshop"} /></div>
       <h1 className="page-title">پنل اختصاصی <em>کسب‌وکار</em></h1>
       <p className="page-sub">اطلاعات و عملیات هر کسب‌وکار بر اساس مالکیت و عضویت فعال از پایگاه داده دریافت می‌شود.</p>
       {error && <p className="form-error" role="alert">{error}</p>}
