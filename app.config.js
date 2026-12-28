@@ -31,5 +31,6 @@ module.exports = ({ config }) => ({
   },
   ios: {
     bundleIdentifier: 'ir.karah.app',
+    ...(mapsApiKey ? { config: { googleMapsApiKey: mapsApiKey } } : {}),
   },
 });
