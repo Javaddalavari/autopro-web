@@ -1,0 +1,2 @@
+-- Already applied on Supabase Production before the current source tree was synchronized.
+-- The current privilege hardening is reaffirmed by 20261228063459_revoke_unsafe_table_privileges_from_api_roles.sql.

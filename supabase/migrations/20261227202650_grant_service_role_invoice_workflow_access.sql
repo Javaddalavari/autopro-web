@@ -1,0 +1,2 @@
+-- Already applied on Supabase Production before the current source tree was synchronized.
+-- The equivalent grant set is reaffirmed by 20261228063241_grant_service_role_invoice_access.sql.

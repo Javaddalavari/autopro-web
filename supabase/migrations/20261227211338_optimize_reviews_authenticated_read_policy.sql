@@ -1,0 +1,2 @@
+-- Already applied on Supabase Production before the current source tree was synchronized.
+-- Review-read policy hardening is also covered by the baseline review policy migration.
