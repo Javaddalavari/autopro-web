@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const sections = [
   ['businesses', 'کسب‌وکارها'],
@@ -143,6 +144,7 @@ export default function AdminDashboard() {
   ];
 
   return <div className="wrap admin-wrap">
+    <div className="dashboard-visual"><SectionVisual type="workshop" /></div>
     <div className="admin-heading"><div><h1 className="page-title">پنل <em>مدیریت سامانه</em></h1><p className="page-sub">مدیریت کسب‌وکارها، مدارک، پشتیبانی و کاربران با کنترل دسترسی سمت سرور.</p></div><button className="btn btn-ghost" type="button" disabled={Boolean(busyId)} onClick={() => runAction('refresh', async () => {}, 'اطلاعات به‌روزرسانی شد.')}>به‌روزرسانی</button></div>
     {error && <p className="form-error" role="alert">{error}</p>}
     {notice && <p className="note" role="status">{notice}</p>}
