@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, TextInput, Alert, StyleSheet, Image, Linking } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
+import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
 import * as ImagePicker from 'expo-image-picker';
 import { AppText, Button, Chip, Photo } from '../ui';
 import { photos } from '../media';
@@ -46,7 +46,7 @@ export default function RequestFormScreen({ business, vehicles, onBack, onSubmit
       />
 
       <AppText style={{ color: colors.muted, fontSize: 13, marginBottom: 6 }}>موقعیت خودرو روی نقشه گوگل</AppText>
-      <MapView style={{ width: '100%', height: 220, borderRadius: 12, marginBottom: 8 }} initialRegion={{ ...location, latitudeDelta: 0.035, longitudeDelta: 0.035 }} onPress={(event) => { setLocation(event.nativeEvent.coordinate); setLocationSelected(true); }}>
+      <MapView provider={PROVIDER_GOOGLE} style={{ width: '100%', height: 220, borderRadius: 12, marginBottom: 8 }} initialRegion={{ ...location, latitudeDelta: 0.035, longitudeDelta: 0.035 }} onPress={(event) => { setLocation(event.nativeEvent.coordinate); setLocationSelected(true); }}>
         <Marker coordinate={location} title="محل خودرو" draggable onDragEnd={(event) => { setLocation(event.nativeEvent.coordinate); setLocationSelected(true); }} />
       </MapView>
       <AppText style={{ color: colors.muted, fontSize: 11, marginBottom: 8 }}>{locationSelected ? `مختصات انتخاب‌شده: ${location.latitude.toFixed(5)}, ${location.longitude.toFixed(5)}` : 'برای تعیین محل، نقشه را لمس کنید یا نشانگر را جابه‌جا کنید.'}</AppText>
