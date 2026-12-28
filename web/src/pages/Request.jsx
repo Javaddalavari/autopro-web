@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
-import { provinces, citiesByProvince, timeSlots, typeLabel } from '../../../data.js';
+import { provinces, citiesByProvince, timeSlots, typeLabel, vehicleCatalog } from '../../../data.js';
 import { acceptServiceOffer, createRequest, getOffers, scheduleServiceBooking } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
 import { SectionVisual } from '../components/SectionVisual.jsx';
 
-const vehicleOptions = ['پژو ۲۰۶', 'سمند', 'پراید', 'تیبا', 'کمپرسور / سنگین'];
 const serviceOptions = ['برق و انژکتور', 'موتور و گیربکس', 'جلوبندی و ترمز', 'قطعات'];
 
 const steps = ['۱ ثبت درخواست', '۲ دریافت پیشنهاد', '۳ انتخاب و رزرو نوبت', '۴ فاکتور دیجیتال'];
@@ -14,6 +13,8 @@ const steps = ['۱ ثبت درخواست', '۲ دریافت پیشنهاد', '۳
 export default function RequestPage() {
   const [province, setProvince] = useState('تهران');
   const [city, setCity] = useState(citiesByProvince['تهران']?.[0] || 'تهران');
+  const [vehicleMake, setVehicleMake] = useState('ایران‌خودرو');
+  const [vehicleModel, setVehicleModel] = useState(vehicleCatalog['ایران‌خودرو'][0]);
   const [submitting, setSubmitting] = useState(false);
   const [result, setResult] = useState(null);
   const [error, setError] = useState('');
@@ -79,7 +80,7 @@ export default function RequestPage() {
     const el = e.target.elements;
     const payload = {
       city: `${city}، ${province}`,
-      vehicle: el.vehicle.value,
+      vehicle: `${vehicleMake} ${vehicleModel}`,
       vehicle_year: el.year.value,
       service: el.service.value,
       time_pref: el.time.value,
@@ -134,14 +135,24 @@ export default function RequestPage() {
             </div>
             <div className="two">
               <div>
-                <label>نوع خودرو</label>
-                <select name="vehicle">{vehicleOptions.map((v) => <option key={v}>{v}</option>)}</select>
+                <label>برند / سازنده خودرو</label>
+                <select name="vehicleMake" value={vehicleMake} onChange={(e) => {
+                  const nextMake = e.target.value;
+                  setVehicleMake(nextMake);
+                  setVehicleModel(vehicleCatalog[nextMake]?.[0] || '');
+                }}>
+                  {Object.keys(vehicleCatalog).map((make) => <option key={make} value={make}>{make}</option>)}
+                </select>
               </div>
               <div>
-                <label>سال ساخت</label>
-                <input name="year" defaultValue="۱۴۰۲" />
+                <label>مدل خودرو</label>
+                <select name="vehicle" value={vehicleModel} onChange={(e) => setVehicleModel(e.target.value)}>
+                  {(vehicleCatalog[vehicleMake] || []).map((model) => <option key={model} value={model}>{model}</option>)}
+                </select>
               </div>
             </div>
+            <label>سال ساخت</label>
+            <input name="year" defaultValue="۱۴۰۲" />
             <div className="two">
               <div>
                 <label>نوع سرویس</label>
