@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { View, TextInput, FlatList, Alert, StyleSheet, Switch, ActivityIndicator } from 'react-native';
+import { Picker } from '@react-native-picker/picker';
 import { AppText, Button, Card, Tag } from '../ui';
 import { colors, fa, font } from '../theme';
 
@@ -139,10 +140,32 @@ export default function BusinessScreen({
   const [businessPhone, setBusinessPhone] = useState('');
   const [businessDescription, setBusinessDescription] = useState('');
   const [creatingBusiness, setCreatingBusiness] = useState(false);
+  const [productForm, setProductForm] = useState({ id: null, name: '', category: 'موتور و متعلقات', description: '', price: '', stock: '1', compat: '', genuine: false });
+  const [savingProduct, setSavingProduct] = useState(false);
 
   const parts = isParts(role);
   const itemLabel = parts ? 'قطعه' : 'خدمت';
   const business = businesses[0];
+  const productListings = listings.filter((item) => item.listing_type === 'product');
+  const serviceListings = listings.filter((item) => item.listing_type !== 'product');
+  const productCategories = ['موتور و متعلقات', 'گیربکس و کلاچ', 'سیستم ترمز', 'جلوبندی و تعلیق', 'برق و الکترونیک', 'باتری و دینام', 'فیلتر روغن، هوا و کابین', 'سیستم خنک‌کننده', 'سوخت‌رسانی و انژکتور', 'بدنه و چراغ‌ها', 'لاستیک و رینگ', 'روغن و روانکارها', 'اگزوز و کاتالیزور', 'تسمه و زنجیر', 'سنسورها و ECU', 'لوازم مصرفی و سرویس'];
+
+  const resetProductForm = () => setProductForm({ id: null, name: '', category: productCategories[0], description: '', price: '', stock: '1', compat: '', genuine: false });
+  const saveProduct = async () => {
+    if (!productForm.name.trim() || !Number.isFinite(Number(productForm.price)) || Number(productForm.price) <= 0 || !Number.isInteger(Number(productForm.stock)) || Number(productForm.stock) < 0) {
+      Alert.alert('اطلاعات قطعه ناقص است', 'نام، قیمت معتبر و موجودی صحیح را وارد کنید.');
+      return;
+    }
+    setSavingProduct(true);
+    try {
+      const payload = { ...productForm, listingType: 'product' };
+      if (productForm.id) await onUpdate(payload); else await onAdd(payload);
+      resetProductForm();
+      Alert.alert('قطعه ثبت شد', 'اطلاعات قطعه در بازار مشترک ذخیره شد.');
+    } catch (error) {
+      Alert.alert('ثبت قطعه ناموفق بود', error?.message || 'اتصال و دسترسی کسب‌وکار را بررسی کنید.');
+    } finally { setSavingProduct(false); }
+  };
 
   const resetForm = () => {
     setName(''); setDescription(''); setCompat(''); setPrice('');
@@ -257,6 +280,31 @@ export default function BusinessScreen({
         </View>
       </Card>
 
+      {!parts && business?.verification_status === 'verified' && business?.is_active ? (
+        <Card>
+          <AppText bold style={{ marginBottom: 8 }}>فروش قطعات یدکی در کنار خدمات تعمیر</AppText>
+          <AppText style={{ color: colors.muted, marginBottom: 8, lineHeight: 21 }}>تعمیرگاه و تعمیرکار سیار می‌توانند قطعات خود را در همان بازار مشترک همراه مکانیک عرضه کنند.</AppText>
+          {productListings.map((item) => (
+            <View key={item.id} style={{ borderTopWidth: 1, borderTopColor: colors.line, paddingVertical: 8 }}>
+              <AppText bold>{item.title || item.name}</AppText>
+              <AppText style={{ color: colors.muted, marginTop: 4 }}>{fa(item.price)} تومان · موجودی: {fa(item.stock_quantity ?? item.stock ?? 0)}</AppText>
+              <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 6 }}>
+                <Button title="ویرایش" variant="ghost" style={{ flex: 1 }} onPress={() => setProductForm({ id: item.id, name: item.title || item.name || '', category: productCategories.find((category) => (item.description || '').includes(category)) || productCategories[0], description: item.description || '', price: String(item.price ?? ''), stock: String(item.stock_quantity ?? item.stock ?? 0), compat: item.part_number || item.compat || '', genuine: Boolean(item.authenticity_guaranteed ?? item.genuine) })} />
+                <Button title="حذف" variant="ghost" style={{ flex: 1 }} onPress={() => Alert.alert('حذف قطعه', 'این قطعه از بازار حذف شود؟', [{ text: 'انصراف', style: 'cancel' }, { text: 'حذف', style: 'destructive', onPress: () => onDelete(item.id).catch((error) => Alert.alert('حذف ناموفق', error?.message || 'دوباره تلاش کنید.')) }])} />
+              </View>
+            </View>
+          ))}
+          <TextInput value={productForm.name} onChangeText={(value) => setProductForm((old) => ({ ...old, name: value }))} placeholder="نام قطعه، مثلاً لنت ترمز جلو" placeholderTextColor={colors.muted} style={s.input} />
+          <Picker selectedValue={productForm.category} onValueChange={(value) => setProductForm((old) => ({ ...old, category: value }))} style={{ color: colors.text, marginBottom: 8 }}>{productCategories.map((category) => <Picker.Item key={category} label={category} value={category} />)}</Picker>
+          <TextInput value={productForm.description} onChangeText={(value) => setProductForm((old) => ({ ...old, description: value }))} placeholder="توضیحات و مدل‌های سازگار" placeholderTextColor={colors.muted} multiline style={[s.input, { minHeight: 70 }]} />
+          <TextInput value={productForm.price} onChangeText={(value) => setProductForm((old) => ({ ...old, price: value.replace(/[^0-9]/g, '') }))} placeholder="قیمت به تومان" placeholderTextColor={colors.muted} keyboardType="number-pad" style={s.input} />
+          <TextInput value={productForm.stock} onChangeText={(value) => setProductForm((old) => ({ ...old, stock: value.replace(/[^0-9]/g, '') }))} placeholder="موجودی" placeholderTextColor={colors.muted} keyboardType="number-pad" style={s.input} />
+          <TextInput value={productForm.compat} onChangeText={(value) => setProductForm((old) => ({ ...old, compat: value }))} placeholder="کد فنی (اختیاری)" placeholderTextColor={colors.muted} style={s.input} />
+          <View style={{ flexDirection: 'row-reverse', alignItems: 'center', marginBottom: 10 }}><AppText style={{ marginLeft: 8 }}>تضمین اصالت کالا</AppText><Switch value={productForm.genuine} onValueChange={(value) => setProductForm((old) => ({ ...old, genuine: value }))} trackColor={{ true: colors.gold }} /></View>
+          <Button title={savingProduct ? 'در حال ذخیره...' : productForm.id ? 'ذخیره تغییرات قطعه' : 'ثبت قطعه در بازار'} disabled={savingProduct} onPress={saveProduct} />
+          {productForm.id ? <Button title="لغو ویرایش قطعه" variant="ghost" onPress={resetProductForm} /> : null}
+        </Card>
+      ) : null}
       <AppText bold style={{ marginTop: 8, marginBottom: 8 }}>
         {parts ? 'کالاها و موجودی ثبت‌شده' : 'خدمات ثبت‌شده'}
       </AppText>
@@ -305,9 +353,9 @@ export default function BusinessScreen({
 
   const footer = (
     <View>
-      {parts ? (
+      {(parts || orders.length > 0) ? (
         <View>
-          <AppText bold style={{ marginTop: 12, marginBottom: 8 }}>سفارش‌های دریافتی</AppText>
+          <AppText bold style={{ marginTop: 12, marginBottom: 8 }}>سفارش‌های دریافتی قطعات</AppText>
           {orders.length === 0 ? (
             <Card><AppText style={{ color: colors.muted }}>هنوز سفارشی برای این کسب‌وکار ثبت نشده است.</AppText></Card>
           ) : orders.map((order) => (
@@ -345,7 +393,7 @@ export default function BusinessScreen({
     <View style={{ flex: 1 }}>
       {loading ? <ActivityIndicator color={colors.gold} style={{ marginBottom: 8 }} /> : null}
       <FlatList
-        data={listings}
+        data={parts ? productListings : serviceListings}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}
         ListEmptyComponent={<AppText style={{ color: colors.muted, textAlign: 'center', paddingVertical: 10 }}>هنوز {itemLabel}ی ثبت نکرده‌اید.</AppText>}
