@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, TextInput, Alert, StyleSheet, ActivityIndicator } from 'react-native';
-import { AppText, Button, Photo } from '../ui';\nimport { photos } from '../media';
+import { AppText, Button, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, font } from '../theme';
 import { supabase, isSupabaseConfigured, isDemoAuthEnabled } from '../supabase';
 
