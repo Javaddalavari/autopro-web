@@ -147,16 +147,16 @@ async function fetchBusinessWorkspace(userId, role) {
   let orders = [];
   let serviceRequests = [];
   let activeServiceRequests = [];
-  if (role === 'parts') {
-    const { data, error } = await supabase
-      .from('product_orders')
-      .select('id, status, total, currency, recipient_name, recipient_phone, shipping_city, shipping_address, created_at, product_order_items(listing_title, quantity, unit_price, line_total), product_shipments(carrier, tracking_code, status)')
-      .in('seller_business_id', ids)
-      .order('created_at', { ascending: false })
-      .limit(50);
-    if (error) throw error;
-    orders = data || [];
-  } else {
+  const { data: productOrders, error: productOrdersError } = await supabase
+    .from('product_orders')
+    .select('id, status, total, currency, recipient_name, recipient_phone, shipping_city, shipping_address, created_at, product_order_items(listing_title, quantity, unit_price, line_total), product_shipments(carrier, tracking_code, status)')
+    .in('seller_business_id', ids)
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (productOrdersError) throw productOrdersError;
+  orders = productOrders || [];
+
+  if (role !== 'parts') {
     const city = ownedBusinesses[0]?.city;
     if (city) {
       const { data, error } = await supabase
@@ -570,14 +570,14 @@ export default function Root() {
     const business = businesses[0];
     const payload = {
       business_id: business.id,
-      listing_type: role === 'parts' ? 'product' : 'service',
+      listing_type: item.listingType || (role === 'parts' ? 'product' : 'service'),
       title: item.name.trim(),
-      description: item.description?.trim() || null,
+      description: [item.category ? `دسته قطعه: ${item.category}` : '', item.description?.trim() || ''].filter(Boolean).join(' — ') || null,
       price: Number(item.price),
       currency: 'IRT',
-      stock_quantity: role === 'parts' ? Number(item.stock) : null,
-      part_number: role === 'parts' ? (item.compat?.trim() || null) : null,
-      authenticity_guaranteed: role === 'parts' ? Boolean(item.genuine) : false,
+      stock_quantity: (item.listingType === 'product' || role === 'parts') ? Number(item.stock) : null,
+      part_number: (item.listingType === 'product' || role === 'parts') ? (item.compat?.trim() || null) : null,
+      authenticity_guaranteed: (item.listingType === 'product' || role === 'parts') ? Boolean(item.genuine) : false,
       is_active: true,
     };
     if (item.id) {
