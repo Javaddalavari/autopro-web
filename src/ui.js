@@ -2,7 +2,11 @@ import React from 'react';
 import { Text, TouchableOpacity, View, StyleSheet, Image } from 'react-native';
 import { colors, font } from './theme';
 
-export function Photo({ uri, style, resizeMode = 'cover' }) {\n  return <Image source={{ uri }} resizeMode={resizeMode} style={[{ backgroundColor: colors.surface2 }, style]} />;\n}\n\nexport function AppText({ style, bold, children, ...rest }) {
+export function Photo({ uri, style, resizeMode = 'cover' }) {
+  return <Image source={{ uri }} resizeMode={resizeMode} style={[{ backgroundColor: colors.surface2 }, style]} />;
+}
+
+export function AppText({ style, bold, children, ...rest }) {
   return (
     <Text
       {...rest}
