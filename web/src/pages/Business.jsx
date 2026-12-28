@@ -3,6 +3,7 @@ import { typeLabel } from '../../../data.js';
 import { getBusinesses } from '../lib/api.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { toman } from '../format.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const servicesOf = { shop: [], mobile: [], parts: [], roadside: [] };
 const reviews = [];
@@ -53,6 +54,7 @@ export default function Business({ id }) {
   return (
     <div className="wrap">
       <div className="crumbs"><a href="#/">جست‌وجوی کسب‌وکار</a> / {business.city} / {business.name}</div>
+      <div className="business-cover"><SectionVisual type={business.type} /></div>
 
       <div className="head">
         <div>
