@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { cities, typeLabel } from '../../../data.js';
+import { provinces, citiesByProvince, typeLabel } from '../../../data.js';
 import { submitBusinessSignup } from '../lib/api.js';
 import { useSession } from '../lib/useSession.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
@@ -26,7 +26,7 @@ export default function Signup() {
       const result = await submitBusinessSignup({
         name: el.name.value.trim(),
         type: el.type.value,
-        city: el.city.value,
+        city: `${el.city.value}، ${el.province.value}`,
         spec: el.spec.value.trim(),
         addr: el.addr.value.trim(),
         hours: el.hours.value.trim(),
@@ -85,10 +85,16 @@ export default function Signup() {
                   <input name="name" placeholder="نام تعمیرگاه یا فروشگاه" required />
                 </div>
                 <div>
-                  <label>شهر</label>
-                  <select name="city">{cities.map((city) => <option key={city}>{city}</option>)}</select>
+                  <label>استان</label>
+                  <select name="province" required defaultValue="تهران">
+                    {provinces.map((province) => <option key={province}>{province}</option>)}
+                  </select>
                 </div>
               </div>
+              <label>شهر</label>
+              <select name="city" required>
+                {(citiesByProvince['تهران'] || []).map((city) => <option key={city}>{city}</option>)}
+              </select>
               <div className="two">
                 <div>
                   <label>تخصص اصلی</label>
