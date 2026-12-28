@@ -8,9 +8,6 @@ ALTER FUNCTION public.create_roadside_request(
 ALTER FUNCTION public.assign_roadside_request(uuid, uuid, uuid, boolean, uuid, uuid)
   RENAME TO assign_roadside_request_untrusted_actor;
 
-ALTER FUNCTION public.dispatch_roadside_request(uuid, uuid, uuid, uuid, uuid)
-  RENAME TO dispatch_roadside_request_untrusted_actor;
-
 ALTER FUNCTION public.update_roadside_assignment_status(uuid, uuid, boolean, text, text)
   RENAME TO update_roadside_assignment_status_untrusted_actor;
 
@@ -18,8 +15,6 @@ REVOKE EXECUTE ON FUNCTION public.create_roadside_request_untrusted_actor(
   uuid, uuid, text, text, text, text, text, text, text, double precision, double precision, text
 ) FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.assign_roadside_request_untrusted_actor(uuid, uuid, uuid, boolean, uuid, uuid)
-  FROM PUBLIC, anon, authenticated;
-REVOKE EXECUTE ON FUNCTION public.dispatch_roadside_request_untrusted_actor(uuid, uuid, uuid, uuid, uuid)
   FROM PUBLIC, anon, authenticated;
 REVOKE EXECUTE ON FUNCTION public.update_roadside_assignment_status_untrusted_actor(uuid, uuid, boolean, text, text)
   FROM PUBLIC, anon, authenticated;
@@ -77,27 +72,6 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION public.dispatch_roadside_request(
-  p_request_id uuid,
-  p_business_id uuid,
-  p_actor_id uuid,
-  p_fleet_unit_id uuid,
-  p_assigned_user_id uuid
-) RETURNS uuid
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = ''
-AS $$
-BEGIN
-  IF auth.uid() IS NULL OR p_actor_id IS DISTINCT FROM auth.uid() THEN
-    RAISE EXCEPTION 'actor_mismatch';
-  END IF;
-  RETURN public.dispatch_roadside_request_untrusted_actor(
-    p_request_id, p_business_id, auth.uid(), p_fleet_unit_id, p_assigned_user_id
-  );
-END;
-$$;
-
 CREATE FUNCTION public.update_roadside_assignment_status(
   p_assignment_id uuid,
   p_actor_id uuid,
@@ -123,12 +97,10 @@ REVOKE EXECUTE ON FUNCTION public.create_roadside_request(
   uuid, uuid, text, text, text, text, text, text, text, double precision, double precision, text
 ) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.assign_roadside_request(uuid, uuid, uuid, boolean, uuid, uuid) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.dispatch_roadside_request(uuid, uuid, uuid, uuid, uuid) FROM PUBLIC, anon;
 REVOKE EXECUTE ON FUNCTION public.update_roadside_assignment_status(uuid, uuid, boolean, text, text) FROM PUBLIC, anon;
 
 GRANT EXECUTE ON FUNCTION public.create_roadside_request(
   uuid, uuid, text, text, text, text, text, text, text, double precision, double precision, text
 ) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.assign_roadside_request(uuid, uuid, uuid, boolean, uuid, uuid) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.dispatch_roadside_request(uuid, uuid, uuid, uuid, uuid) TO authenticated;
 GRANT EXECUTE ON FUNCTION public.update_roadside_assignment_status(uuid, uuid, boolean, text, text) TO authenticated;
