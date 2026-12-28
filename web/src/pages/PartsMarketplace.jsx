@@ -76,7 +76,11 @@ export default function PartsMarketplace() {
     ? products.filter((product) => activeCategory.keywords.some((word) => (product.title + ' ' + (product.description || '') + ' ' + (product.part_number || '')).toLowerCase().includes(word.toLowerCase())))
     : products;
   const visibleProducts = selectedSubpart
-    ? categoryProducts.filter((product) => (product.title + ' ' + (product.description || '') + ' ' + (product.part_number || '')).toLowerCase().includes(selectedSubpart.toLowerCase()))
+    ? categoryProducts.filter((product) => {
+        const searchable = (product.title + ' ' + (product.description || '') + ' ' + (product.part_number || '')).toLowerCase();
+        const terms = selectedSubpart.split(/[،\\s]+/).filter((term) => term.length > 1 && term !== 'و');
+        return terms.some((term) => searchable.includes(term.toLowerCase()));
+      })
     : categoryProducts;
   const productImage = (product) => {
     const text = (product.title + ' ' + (product.description || '')).toLowerCase();
