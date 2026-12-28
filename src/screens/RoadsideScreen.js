@@ -307,9 +307,9 @@ export default function RoadsideScreen({ allowRegistration = true }) {
   return (
     <ScrollView
       contentContainerStyle={{ paddingBottom: 24 }}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.gold} />
-      <Photo uri={photos.roadside} style={{ width: '100%', height: 135, borderRadius: 12, marginBottom: 12 }} />}
+      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={colors.gold} />}
     >
+      <Photo uri={photos.roadside} style={{ width: '100%', height: 135, borderRadius: 12, marginBottom: 12 }} />
       <AppText bold style={s.heading}>پنل امداد خودرو</AppText>
       <AppText style={s.subheading}>مدیریت کسب‌وکار، ناوگان و مأموریت‌های تخصیص‌یافته</AppText>
 
