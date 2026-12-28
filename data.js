@@ -6,7 +6,6 @@ export const cities = [...new Set(Object.values(citiesByProvince).flat())].sort(
 
 export const typeLabel = { shop: 'تعمیرگاه', mobile: 'تعمیرکار سیار', parts: 'فروشندهٔ قطعات', roadside: 'امداد خودرو' };
 export const roleLabel = { driver: 'راننده', shop: 'تعمیرگاه', mobile: 'تعمیرکار سیار', parts: 'فروشندهٔ قطعات', roadside: 'امداد خودرو' };
-export const cities = ['تهران', 'مشهد', 'اصفهان', 'شیراز', 'تبریز'];
 
 export const cityCenters = {
   'تهران': { lat: 35.6892, lng: 51.3890 },
