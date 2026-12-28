@@ -2,7 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { View, TextInput, FlatList, StyleSheet, Platform, TouchableOpacity } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
 import MapView, { Marker, PROVIDER_GOOGLE } from 'react-native-maps';
-import { AppText, Chip, Card, Tag } from '../ui';
+import { AppText, Chip, Card, Tag, Photo } from '../ui';\nimport { photos, businessPhoto } from '../media';
 import { colors, fa, font } from '../theme';
 import { businesses, cities, typeLabel, cityCenters, latLngOf } from '../data';
 
