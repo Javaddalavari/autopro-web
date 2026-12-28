@@ -5,7 +5,7 @@ import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const money = (value) => Number(value || 0).toLocaleString('fa-IR');
 const currencyLabel = (currency) => currency === 'IRR' ? 'ریال' : 'تومان';
-const fallbackPartImage = 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=900&q=80';
+const fallbackPartImage = 'https://sfvauto.s3-us-west-1.amazonaws.com/sfv/category/223_engines-and-engine-parts-iaSFcP7ORa.png';
 
 function PartCategoryImage({ category, alt, className = '' }) {
   return (
@@ -27,14 +27,14 @@ const partCategories = [
   { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: 'https://sfvauto.s3-us-west-1.amazonaws.com/sfv/category/223_engines-and-engine-parts-iaSFcP7ORa.png' },
   { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'صفحه کلاچ', 'دنده', 'پلوس'], image: 'https://media.euautoteile.de/360_photos/14356779/preview.jpg' },
   { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر', 'بوستر ترمز', 'پمپ ترمز'], image: 'https://idealautoimportsgy.com/assets/Brake_system_components_81af3df2-C12Q7wiH.png' },
-  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://modernautoparts.co.za/cdn/shop/collections/b9afba60fb527c38167cae9386b9beab_da23fa4e-5534-46a6-9581-aa6aa0364d05_600x600_crop_center.jpg?v=1751901139' },
+  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://autos-pctr.c.yimg.jp/E8AMlYWU4zGKe4isosZ0gb2D0DgzZwi7cGz3rEpAawZd0w9sDng3FBYcwuJPD-TziDrijKpQ74cgh1Rs7DOA_MN8JnYGRJj7qvNUaP84n7lfIM1TnC0t8qUatFGyQho4sTyiQXqcHVlsg2u6rcfGmN2ce5JqnV296cAHcX159PWgx4knKfcq7jktuuIb--TO' },
   { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: 'https://ironvaultindustries.com/cdn/shop/collections/Electrical_6d7e76d4-7bab-4a92-8b6a-cf77b1715935.png?v=1779149483' },
-  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://www.uazparts.com/cdn/shop/collections/electrical-instruments-2674084_1200x1200.png?v=1751533742' },
+  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://img.evetech.co.za/repository/ez/top-reasons-your-car-wont-start-battery-alternato-banner.webp' },
   { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر روغن', 'فیلتر هوا', 'فیلتر کابین', 'فیلتر سوخت', 'هوزینگ فیلتر'], image: 'https://cdn.autodoc.de/thumb?id=23880591&lng=en&m=0&n=0&rev=94077936' },
-  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://kabliautoparts.com/cdn/shop/collections/Cooling_System.png?v=1762516126' },
-  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://www.hyundaispares.co.za/images/heroes/hero-fuel-system.webp' },
-  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://maracars.cl/cdn/shop/collections/CATEGORIA_CARROCERIAS.png?v=1774587176' },
-  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://images.pexels.com/photos/12862492/pexels-photo-12862492.jpeg?cs=srgb&dl=pexels-juan-montes-92812630-12862492.jpg&fm=jpg' },
+  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://sfvauto.s3-us-west-1.amazonaws.com/sfv/category/127_engine-cooling-components-4EQdbHCBaH.png' },
+  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://mbfaq.ru/upload/000/u1/6/d/6d6e636c.jpg' },
+  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://media.zid.store/b77df21c-d77d-4794-b16a-175593104927/87bfea2b-ddf6-4aa3-9c5f-35560b9e30c3.png' },
+  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://www.zotgarages.re/assets/logo-pneu-6295f09a.png' },
   { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن موتور', 'روغن گیربکس', 'واسکازین', 'گریس', 'روغن ترمز'], image: 'https://homeandcleaning.co.uk/cdn/shop/files/AA10W-403x1L_126mmx68mm_Jul2025YELLOWblackbottle.jpg?v=1767620257&width=3334' },
   { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: 'https://i.ebayimg.com/images/g/HtIAAeSwBf9pvk5c/s-l1200.webp' },
   { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://cdn.euautoteile.de/uploads/custom-catalog/eu/categories/500x500/10116.png' },
