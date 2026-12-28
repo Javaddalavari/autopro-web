@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { View, ActivityIndicator } from 'react-native';
-import { AppText, Card } from '../ui';
+import { AppText, Card, Photo } from '../ui';\nimport { photos } from '../media';
 import { colors } from '../theme';
 
 const ROLES = [
