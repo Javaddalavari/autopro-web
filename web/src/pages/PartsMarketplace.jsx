@@ -7,15 +7,28 @@ const money = (value) => Number(value || 0).toLocaleString('fa-IR');
 const currencyLabel = (currency) => currency === 'IRR' ? 'ریال' : 'تومان';
 
 const partCategories = [
-  'موتور و متعلقات', 'گیربکس و کلاچ', 'سیستم ترمز', 'جلوبندی و تعلیق',
-  'برق و الکترونیک', 'باتری و دینام', 'فیلتر روغن، هوا و کابین', 'سیستم خنک‌کننده',
-  'سوخت‌رسانی و انژکتور', 'بدنه و چراغ‌ها', 'لاستیک و رینگ', 'روغن و روانکارها',
-  'اگزوز و کاتالیزور', 'تسمه و زنجیر', 'سنسورها و ECU', 'لوازم مصرفی و سرویس'
+  { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: 'https://loremflickr.com/640/420/car,engine' },
+  { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'دیسک', 'صفحه', 'دنده'], image: 'https://loremflickr.com/640/420/car,gearbox' },
+  { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر'], image: 'https://loremflickr.com/640/420/car,brake' },
+  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://loremflickr.com/640/420/car,suspension' },
+  { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: 'https://loremflickr.com/640/420/car,electrical' },
+  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://loremflickr.com/640/420/car,battery' },
+  { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر', 'روغن', 'هوا', 'کابین'], image: 'https://loremflickr.com/640/420/car,filter' },
+  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://loremflickr.com/640/420/car,radiator' },
+  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://loremflickr.com/640/420/car,fuel' },
+  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://loremflickr.com/640/420/car,headlight' },
+  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://loremflickr.com/640/420/car,tire' },
+  { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن', 'گریس', 'واسکازین'], image: 'https://loremflickr.com/640/420/motor,oil' },
+  { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: 'https://loremflickr.com/640/420/car,exhaust' },
+  { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://loremflickr.com/640/420/car,belt' },
+  { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: 'https://loremflickr.com/640/420/car,sensor' },
+  { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: 'https://loremflickr.com/640/420/car,spareparts' },
 ];
 
 export default function PartsMarketplace() {
   const { authenticated, loading: sessionLoading } = useSession();
   const [products, setProducts] = useState([]);
+  const [activeCategorySlug, setActiveCategorySlug] = useState(() => { const p = window.location.hash.replace(/^#/, '').split('/'); return p[2] === 'category' ? (p[3] || '') : ''; });
   const [cart, setCart] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -23,6 +36,24 @@ export default function PartsMarketplace() {
   const [notice, setNotice] = useState('');
   const [order, setOrder] = useState(null);
   const [shipping, setShipping] = useState({ recipient_name: '', recipient_phone: '', shipping_city: 'تهران', shipping_address: '', postal_code: '', buyer_note: '' });
+
+  useEffect(() => {
+    const syncCategory = () => {
+      const p = window.location.hash.replace(/^#/, '').split('/');
+      setActiveCategorySlug(p[2] === 'category' ? (p[3] || '') : '');
+    };
+    window.addEventListener('hashchange', syncCategory);
+    return () => window.removeEventListener('hashchange', syncCategory);
+  }, []);
+
+  const activeCategory = partCategories.find((category) => category.slug === activeCategorySlug) || null;
+  const visibleProducts = activeCategory
+    ? products.filter((product) => activeCategory.keywords.some((word) => (product.title + ' ' + (product.description || '') + ' ' + (product.part_number || '')).toLowerCase().includes(word.toLowerCase())))
+    : products;
+  const productImage = (product) => {
+    const text = (product.title + ' ' + (product.description || '')).toLowerCase();
+    return (partCategories.find((category) => category.keywords.some((word) => text.includes(word.toLowerCase()))) || partCategories[0]).image;
+  };
 
   useEffect(() => {
     let active = true;
@@ -109,7 +140,8 @@ export default function PartsMarketplace() {
       <h1 className="page-title">بازار <em>قطعات خودرو</em></h1>
       <p className="page-sub">قطعات را از فروشگاه‌های تأییدشده انتخاب کنید. قیمت و موجودی نهایی هنگام ثبت سفارش در سرور کنترل می‌شود.</p>
       <div className="parts-intro"><SectionVisual type="parts" /><div><h2>دسته‌بندی قطعات یدکی خودرو</h2><p>از قطعات موتوری تا بدنه، برق و لوازم مصرفی؛ دسته موردنظر خود را پیدا کنید.</p></div></div>
-      <div className="parts-category-grid">{partCategories.map((name) => <div className="parts-category" key={name}><span className="parts-category-mark">⚙</span>{name}</div>)}</div>
+      <div className="parts-category-grid">{partCategories.map((category) => <a className="parts-category" key={category.slug} href={`#/parts-marketplace/category/${category.slug}`} aria-current={activeCategorySlug === category.slug ? 'page' : undefined}><img src={category.image} alt={category.name} loading="lazy" /><span>{category.name}</span><small>مشاهده قطعات ←</small></a>)}</div>
+      {activeCategory && <div className="parts-active-category"><div><span className="muted-note">دسته انتخاب‌شده</span><h2>{activeCategory.name}</h2></div><a className="btn btn-ghost" href="#/parts-marketplace">نمایش همه قطعات</a></div>}
       {!isSupabaseConfigured && <div className="empty">برای استفاده از بازار قطعات، اتصال امن Supabase باید تنظیم شود.</div>}
       {error && <p className="form-error" role="alert">{error}</p>}
       {notice && <div className="note" role="status">{notice}</div>}
@@ -123,13 +155,14 @@ export default function PartsMarketplace() {
       )}
 
       <section style={{ paddingTop: 10 }}>
-        <div className="sec-head"><h2>قطعات <em>موجود</em></h2><span className="muted-note">{products.length.toLocaleString('fa-IR')} کالا</span></div>
-        {loading ? <div className="empty">در حال دریافت فهرست قطعات…</div> : products.length === 0 ? (
-          <div className="empty">در حال حاضر قطعه فعال و موجودی در فروشگاه‌های تأییدشده ثبت نشده است.</div>
+        <div className="sec-head"><h2>{activeCategory ? <>قطعات <em>{activeCategory.name}</em></> : <>قطعات <em>موجود</em></>}</h2><span className="muted-note">{visibleProducts.length.toLocaleString('fa-IR')} کالا</span></div>
+        {loading ? <div className="empty">در حال دریافت فهرست قطعات…</div> : visibleProducts.length === 0 ? (
+          <div className="empty">{activeCategory ? 'در این دسته هنوز کالای فعال و موجود ثبت نشده است.' : 'در حال حاضر قطعه فعال و موجودی در فروشگاه‌های تأییدشده ثبت نشده است.'}</div>
         ) : (
           <div className="cards">
-            {products.map((product) => (
-              <article className="card" key={product.id}>
+            {visibleProducts.map((product) => (
+              <article className="card parts-product-card" key={product.id}>
+                <img className="parts-product-image" src={productImage(product)} alt={product.title} loading="lazy" />
                 <span className="type">{product.businesses?.name || 'فروشگاه قطعات'}</span>
                 <h3>{product.title}</h3>
                 <p className="spec">{product.businesses?.city || ''}{product.part_number ? ' · کد فنی: ' + product.part_number : ''}</p>
