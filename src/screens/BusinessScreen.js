@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { View, TextInput, FlatList, Alert, StyleSheet, Switch, ActivityIndicator } from 'react-native';
 import { Picker } from '@react-native-picker/picker';
-import { AppText, Button, Card, Tag } from '../ui';
+import { AppText, Button, Card, Tag, Photo } from '../ui';
+import { photos } from '../media';
 import { colors, fa, font } from '../theme';
 
 const isParts = (role) => role === 'parts';
@@ -398,7 +399,10 @@ export default function BusinessScreen({
         ListHeaderComponent={header}
         ListEmptyComponent={<AppText style={{ color: colors.muted, textAlign: 'center', paddingVertical: 10 }}>هنوز {itemLabel}ی ثبت نکرده‌اید.</AppText>}
         renderItem={({ item }) => (
-          <Card>
+          <Card style={{ padding: 10 }}>
+            <View style={{ flexDirection: 'row-reverse', alignItems: 'center', gap: 12 }}>
+              <Photo uri={parts ? photos.engine : photos.service} style={{ width: 88, height: 78, borderRadius: 9 }} />
+              <View style={{ flex: 1 }}>
             <View style={{ flexDirection: 'row-reverse', justifyContent: 'space-between' }}>
               <AppText bold>{item.name || item.title}</AppText>
               {parts && item.genuine && <Tag>اصالت تضمین‌شده</Tag>}
@@ -412,6 +416,8 @@ export default function BusinessScreen({
             <View style={{ flexDirection: 'row-reverse', gap: 8, marginTop: 10 }}>
               <Button title="ویرایش" variant="ghost" style={{ flex: 1 }} onPress={() => startEdit(item)} />
               <Button title="حذف" variant="ghost" style={{ flex: 1 }} onPress={() => confirmDelete(item)} />
+            </View>
+              </View>
             </View>
           </Card>
         )}
