@@ -282,3 +282,14 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
 .parts-product-card h3 a{color:inherit;text-decoration:none}
 .parts-product-card h3 a:hover{color:var(--petrol,#15566a)}
 @media(max-width:680px){.parts-product-detail-grid{grid-template-columns:1fr;gap:16px}.parts-product-detail-grid>img{height:240px}.parts-product-detail{padding:12px}}
+
+/* Responsive photo treatments shared by the homepage and all workspaces */
+.home-hero-photo{max-width:760px;margin:22px 0 10px;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 32px rgba(24,42,48,.09)}
+.home-hero-photo .section-visual{aspect-ratio:16/7}
+.business-cover{margin:18px 0 0;border-radius:16px;overflow:hidden;border:1px solid var(--line)}
+.business-cover .section-visual{aspect-ratio:16/5;min-height:180px}
+.dashboard-visual,.login-visual,.signup-visual,.request-visual{border-radius:14px;overflow:hidden;border:1px solid var(--line);margin:18px 0}
+.dashboard-visual .section-visual{aspect-ratio:16/4;min-height:145px}
+.login-visual .section-visual,.signup-visual .section-visual,.request-visual .section-visual{aspect-ratio:16/6;min-height:150px}
+.card .section-visual.compact{max-width:none;width:100%;aspect-ratio:16/9;border-radius:8px;margin-bottom:12px}
+@media(max-width:640px){.home-hero-photo .section-visual{aspect-ratio:16/9}.business-cover .section-visual{aspect-ratio:16/8;min-height:140px}.dashboard-visual .section-visual{aspect-ratio:16/8;min-height:130px}.login-visual .section-visual,.signup-visual .section-visual,.request-visual .section-visual{aspect-ratio:16/8;min-height:130px}}
