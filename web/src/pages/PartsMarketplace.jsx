@@ -7,22 +7,22 @@ const money = (value) => Number(value || 0).toLocaleString('fa-IR');
 const currencyLabel = (currency) => currency === 'IRR' ? 'ریال' : 'تومان';
 
 const partCategories = [
-  { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: 'https://loremflickr.com/640/420/car,engine?lock=410' },
-  { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'دیسک', 'صفحه', 'دنده'], image: 'https://loremflickr.com/640/420/car,gearbox?lock=411' },
-  { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر'], image: 'https://loremflickr.com/640/420/car,brake?lock=412' },
-  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://loremflickr.com/640/420/car,suspension?lock=413' },
-  { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: 'https://loremflickr.com/640/420/car,electrical?lock=414' },
-  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://loremflickr.com/640/420/car,battery?lock=415' },
-  { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر', 'روغن', 'هوا', 'کابین'], image: 'https://loremflickr.com/640/420/car,filter?lock=416' },
-  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://loremflickr.com/640/420/car,radiator?lock=417' },
-  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://loremflickr.com/640/420/car,fuel?lock=418' },
-  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://loremflickr.com/640/420/car,headlight?lock=419' },
-  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://loremflickr.com/640/420/car,tire?lock=420' },
-  { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن', 'گریس', 'واسکازین'], image: 'https://loremflickr.com/640/420/motor,oil?lock=421' },
-  { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: 'https://loremflickr.com/640/420/car,exhaust?lock=422' },
-  { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://loremflickr.com/640/420/car,belt?lock=423' },
-  { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: 'https://loremflickr.com/640/420/car,sensor?lock=424' },
-  { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: 'https://loremflickr.com/640/420/car,spareparts?lock=425' },
+  { slug: 'engine', name: 'موتور و متعلقات', keywords: ['موتور', 'پیستون', 'سیلندر', 'سوپاپ'], image: 'https://sfvauto.s3-us-west-1.amazonaws.com/sfv/category/223_engines-and-engine-parts-iaSFcP7ORa.png' },
+  { slug: 'gearbox', name: 'گیربکس و کلاچ', keywords: ['گیربکس', 'کلاچ', 'صفحه کلاچ', 'دنده', 'پلوس'], image: 'https://media.euautoteile.de/360_photos/14356779/preview.jpg' },
+  { slug: 'brakes', name: 'سیستم ترمز', keywords: ['ترمز', 'لنت', 'دیسک ترمز', 'کالیپر', 'بوستر ترمز', 'پمپ ترمز'], image: 'https://idealautoimportsgy.com/assets/Brake_system_components_81af3df2-C12Q7wiH.png' },
+  { slug: 'suspension', name: 'جلوبندی و تعلیق', keywords: ['جلوبندی', 'کمک فنر', 'سیبک', 'طبق'], image: 'https://modernautoparts.co.za/cdn/shop/collections/b9afba60fb527c38167cae9386b9beab_da23fa4e-5534-46a6-9581-aa6aa0364d05_600x600_crop_center.jpg?v=1751901139' },
+  { slug: 'electrical', name: 'برق و الکترونیک', keywords: ['برق', 'سیم کشی', 'چراغ', 'رله', 'فیوز'], image: 'https://ironvaultindustries.com/cdn/shop/collections/Electrical_6d7e76d4-7bab-4a92-8b6a-cf77b1715935.png?v=1779149483' },
+  { slug: 'battery', name: 'باتری و دینام', keywords: ['باتری', 'دینام', 'استارت'], image: 'https://www.uazparts.com/cdn/shop/collections/electrical-instruments-2674084_1200x1200.png?v=1751533742' },
+  { slug: 'filters', name: 'فیلتر روغن، هوا و کابین', keywords: ['فیلتر روغن', 'فیلتر هوا', 'فیلتر کابین', 'فیلتر سوخت', 'هوزینگ فیلتر'], image: 'https://cdn.autodoc.de/thumb?id=23880591&lng=en&m=0&n=0&rev=94077936' },
+  { slug: 'cooling', name: 'سیستم خنک‌کننده', keywords: ['رادیاتور', 'واترپمپ', 'خنک', 'ترموستات'], image: 'https://kabliautoparts.com/cdn/shop/collections/Cooling_System.png?v=1762516126' },
+  { slug: 'fuel', name: 'سوخت‌رسانی و انژکتور', keywords: ['سوخت', 'انژکتور', 'پمپ بنزین', 'سوزن'], image: 'https://www.hyundaispares.co.za/images/heroes/hero-fuel-system.webp' },
+  { slug: 'body', name: 'بدنه و چراغ‌ها', keywords: ['بدنه', 'سپر', 'گلگیر', 'چراغ', 'آینه'], image: 'https://maracars.cl/cdn/shop/collections/CATEGORIA_CARROCERIAS.png?v=1774587176' },
+  { slug: 'tires', name: 'لاستیک و رینگ', keywords: ['لاستیک', 'رینگ', 'تایر'], image: 'https://image.made-in-china.com/365f3j00wukVRbezOGgY/Resina-termopl-stica-de-hidrocarburo-de-petr-leo-para-neum-ticos-caucho-y-pl-sticos-C5.webp' },
+  { slug: 'lubricants', name: 'روغن و روانکارها', keywords: ['روغن موتور', 'روغن گیربکس', 'واسکازین', 'گریس', 'روغن ترمز'], image: 'https://homeandcleaning.co.uk/cdn/shop/files/AA10W-403x1L_126mmx68mm_Jul2025YELLOWblackbottle.jpg?v=1767620257&width=3334' },
+  { slug: 'exhaust', name: 'اگزوز و کاتالیزور', keywords: ['اگزوز', 'کاتالیزور', 'منبع'], image: 'https://i.ebayimg.com/images/g/uIUAAOSww-JnRpas/s-l1200.jpg' },
+  { slug: 'belts', name: 'تسمه و زنجیر', keywords: ['تسمه', 'زنجیر', 'تایم'], image: 'https://cdn.euautoteile.de/uploads/custom-catalog/eu/categories/500x500/10116.png' },
+  { slug: 'sensors', name: 'سنسورها و ECU', keywords: ['سنسور', 'ecu', 'کامپیوتر', 'ماژول'], image: 'https://usaautopartsexport.com/parts/sistema-electrico.png' },
+  { slug: 'service', name: 'لوازم مصرفی و سرویس', keywords: ['مصرفی', 'شمع', 'وایر', 'سرویس'], image: 'https://ucpstatic.ebay.com/static-assets/images/2022/11/NoCompatibilita_1200x992.jpg?crafterSite=sellercenter-it' },
 
 ];
 
