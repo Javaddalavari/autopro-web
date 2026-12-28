@@ -1,35 +1,36 @@
 import React from 'react';
 
+// Curated automotive photography for the main service categories.
 const scenes = {
   workshop: {
     title: 'تعمیرگاه',
     body: 'تعمیر تخصصی و سرویس دوره‌ای',
-    image: 'https://images.unsplash.com/photo-1792793178803-455e5a544867?auto=format&fit=crop&w=1100&q=85',
-    alt: 'تعمیرکار در حال بررسی موتور خودرو در تعمیرگاه حرفه‌ای',
+    image: 'https://satsetflow.com/bengkel-mobil.webp',
+    alt: 'تعمیرکار در حال بررسی موتور خودرو در تعمیرگاه مدرن',
   },
   mobile: {
     title: 'تعمیرکار سیار',
     body: 'اعزام متخصص برای خدمات در محل',
-    image: 'https://images.unsplash.com/photo-1763377278900-0ce8242c5005?auto=format&fit=crop&w=1100&q=85',
-    alt: 'خودروی خدمات سیار تعمیر و تعویض لاستیک',
+    image: 'https://slevomat.sgcdn.cz/images/t/2000/1e/96/019d23e3-ba6c-7132-9461-8a509e27961e-r6ajwvxpmm.webp',
+    alt: 'تکنسین در حال سرویس چرخ خودرو در محیط تعمیرگاهی',
   },
   parts: {
     title: 'فروش قطعات',
     body: 'دسترسی به قطعات و لوازم یدکی',
-    image: 'https://images.unsplash.com/photo-1777213003360-0419fd2fbfdf?auto=format&fit=crop&w=1100&q=85',
-    alt: 'مجموعه‌ای از قطعات و چراغ‌های خودرو در فروشگاه قطعات',
+    image: 'https://images.squarespace-cdn.com/content/v1/5fc11205e5c7695ca99c9a91/1609434273812-XMXR85T34VFBKDME2FH5/iStock-1034249292.jpg',
+    alt: 'مجموعه قطعات خودرو شامل دیسک ترمز، باتری، فیلتر و تایر',
   },
   roadside: {
     title: 'امداد خودرو',
     body: 'کمک‌رسانی و حمل خودرو',
-    image: 'https://images.unsplash.com/photo-1730514784243-f0e7f09c9f50?auto=format&fit=crop&w=1100&q=85',
-    alt: 'خودروی امداد در حال حمل یک خودرو در جاده',
+    image: 'https://immagini.alvolante.it/sites/default/files/styles/image_gallery_big/public/news_anteprima/2017/04/assistenza-stradale-europ-assistance.jpg',
+    alt: 'تکنسین امداد خودرو در حال بررسی خودروی متوقف‌شده در جاده',
   },
   driver: {
     title: 'رانندگان',
     body: 'ثبت درخواست و پیگیری خدمات',
-    image: 'https://images.unsplash.com/photo-1642167177659-4ae9ff6eaec3?auto=format&fit=crop&w=1100&q=85',
-    alt: 'نمای داخل خودرو و راننده پشت فرمان',
+    image: 'https://jfgconduite.com/images/posts/cours-de-conduite-pas-cher.webp',
+    alt: 'نمای داخل خودروی مدرن از دید راننده و فرمان خودرو',
   },
 };
 
