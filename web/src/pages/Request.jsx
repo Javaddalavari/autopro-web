@@ -4,6 +4,7 @@ import { acceptServiceOffer, createRequest, getOffers, scheduleServiceBooking } 
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { useSession } from '../lib/useSession.js';
 import { toman } from '../format.js';
+import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const vehicleOptions = ['پژو ۲۰۶', 'سمند', 'پراید', 'تیبا', 'کمپرسور / سنگین'];
 const serviceOptions = ['برق و انژکتور', 'موتور و گیربکس', 'جلوبندی و ترمز', 'قطعات'];
@@ -96,6 +97,7 @@ export default function RequestPage() {
 
   return (
     <div className="wrap">
+      <div className="request-visual"><SectionVisual type="driver" /></div>
       <h1 className="page-title">ثبت درخواست <em>سرویس</em></h1>
       <p className="page-sub">اطلاعات خودرو و مشکل را ثبت کنید، پیشنهاد تعمیرکاران را مقایسه کنید و زمان مراجعه را رزرو کنید.</p>
       {!isSupabaseConfigured && <div className="empty" role="status">حالت نمایشی فعال است؛ درخواست و پیشنهادهای نمونه به پایگاه داده ارسال نمی‌شوند.</div>}
