@@ -51,3 +51,20 @@ jobs:
         run: npm ci
       - name: Build web app
         run: npm run build
+
+  source-archive:
+    name: Package complete source ZIP
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: [expo, web]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout tested source
+        uses: actions/checkout@v4
+      - name: Create complete source archive
+        run: git archive --format=zip --output=hamrah-mechanic-main-source.zip HEAD
+      - name: Upload source ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: hamrah-mechanic-main-source
+          path: hamrah-mechanic-main-source.zip
+          retention-days: 30
