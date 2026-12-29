@@ -1,91 +1,185 @@
 import { useState } from 'react';
-import { provinces, citiesByProvince, typeLabel } from '../../../data.js';
-import { submitBusinessSignup } from '../lib/api.js';
+import { provinces, citiesByProvince } from '../../../data.js';
+import { submitBusinessSignup, submitDriverSignup } from '../lib/api.js';
 import { useSession } from '../lib/useSession.js';
 import { isSupabaseConfigured } from '../lib/supabase.js';
 import { SectionVisual } from '../components/SectionVisual.jsx';
+
+const accountTypes = [
+  { id: 'driver', title: 'راننده / مالک خودرو', description: 'ثبت خودرو، درخواست تعمیر و امداد، پیگیری سفارش قطعات', icon: '🚗' },
+  { id: 'repairer', title: 'تعمیرکار و خدمات خودرو', description: 'تعمیرگاه، تعمیرکار سیار یا امداد خودرو', icon: '🔧' },
+  { id: 'seller', title: 'فروشنده قطعات', description: 'معرفی فروشگاه، ثبت کالا و مدیریت سفارش‌ها', icon: '⚙️' },
+];
+
+const providerTypes = [
+  { id: 'shop', title: 'تعمیرگاه ثابت' },
+  { id: 'mobile', title: 'تعمیرکار سیار' },
+  { id: 'roadside', title: 'امداد خودرو' },
+];
+
+const planCatalog = {
+  driver: [
+    { name: 'راننده رایگان', price: 'رایگان', period: 'همیشه', perks: ['ثبت و مدیریت خودروها', 'ثبت درخواست تعمیر و امداد', 'دریافت و مقایسه پیشنهادها', 'پیگیری سوابق درخواست‌ها'] },
+  ],
+  repairer: [
+    { name: 'پایه ماهانه', price: '۴۹۰٬۰۰۰', period: 'تومان / ماه', perks: ['معرفی کسب‌وکار در جست‌وجو', 'دریافت درخواست‌های مرتبط', 'مدیریت اطلاعات و ساعات کاری'] },
+    { name: 'حرفه‌ای ماهانه', price: '۸۹۰٬۰۰۰', period: 'تومان / ماه', featured: true, perks: ['تمام امکانات پایه', 'اولویت نمایش در نتایج', 'آمار بازدید و عملکرد', 'ابزارهای مدیریت درخواست‌ها'] },
+  ],
+  seller: [
+    { name: 'پایه ماهانه', price: '۴۹۰٬۰۰۰', period: 'تومان / ماه', perks: ['معرفی فروشگاه', 'ثبت و نمایش کالاها', 'مدیریت اولیه سفارش‌ها'] },
+    { name: 'حرفه‌ای ماهانه', price: '۸۹۰٬۰۰۰', period: 'تومان / ماه', featured: true, perks: ['تمام امکانات پایه', 'نمایش اولویت‌دار محصولات', 'آمار بازدید کالاها', 'مدیریت پیشرفته موجودی و سفارش'] },
+  ],
+};
 
 export default function Signup() {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(null);
   const [error, setError] = useState('');
+  const [accountKind, setAccountKind] = useState('driver');
+  const [businessType, setBusinessType] = useState('shop');
   const [province, setProvince] = useState('تهران');
   const [city, setCity] = useState(citiesByProvince['تهران']?.[0] || 'تهران');
   const { authenticated, loading } = useSession();
   const needsLogin = isSupabaseConfigured && !loading && !authenticated;
+  const plans = planCatalog[accountKind] || planCatalog.driver;
 
   const submit = async (e) => {
     e.preventDefault();
-    if (loading) return;
+    if (loading || submitting) return;
     if (needsLogin) {
       window.location.hash = '#/login';
       return;
     }
     setSubmitting(true);
     setError('');
+    setSubmitted(null);
     const el = e.currentTarget.elements;
+    const cityName = `${city}، ${province}`;
     try {
-      const result = await submitBusinessSignup({
-        name: el.name.value.trim(),
-        type: el.type.value,
-        city: `${city}، ${province}`,
-        spec: el.spec.value.trim(),
-        addr: el.addr.value.trim(),
-        hours: el.hours.value.trim(),
-      });
+      const result = accountKind === 'driver'
+        ? await submitDriverSignup({
+            fullName: el.fullName.value.trim(),
+            city: cityName,
+          })
+        : await submitBusinessSignup({
+            name: el.name.value.trim(),
+            type: accountKind === 'seller' ? 'parts' : businessType,
+            city: cityName,
+            spec: el.spec.value.trim(),
+            addr: el.addr.value.trim(),
+            hours: el.hours.value.trim(),
+          });
       setSubmitted(result);
     } catch (err) {
-      setSubmitted({ ok: false });
       setError(err?.message || 'ثبت اطلاعات انجام نشد. دوباره تلاش کنید.');
     } finally {
       setSubmitting(false);
     }
   };
 
+  const successText = submitted?.source === 'supabase'
+    ? (accountKind === 'driver'
+      ? 'حساب راننده با موفقیت ثبت شد. اکنون می‌توانید وارد پنل راننده شوید.'
+      : 'اطلاعات کسب‌وکار ثبت شد و برای بررسی مدیریت در انتظار تأیید است.')
+    : 'ثبت نمایشی انجام شد؛ اطلاعات در سرور ذخیره نشده است.';
+
   return (
     <>
       <div className="hero">
         <div className="wrap" style={{ textAlign: 'center' }}>
           <div className="signup-visual"><SectionVisual type="workshop" /></div>
-          <span className="badge">ثبت اولیهٔ اطلاعات کسب‌وکار</span>
-          <h1 style={{ fontSize: 34 }}>کسب‌وکار خود را به <em>همراه مکانیک</em> معرفی کنید</h1>
-          <p style={{ maxWidth: 620, margin: '0 auto' }}>
-            اطلاعات پایه را ثبت کنید. بارگذاری مدارک، تأیید نهایی، پنل پیشنهاد قیمت و امکانات اشتراک هنوز فعال نشده‌اند.
+          <span className="badge">ثبت‌نام و انتخاب نوع فعالیت</span>
+          <h1 style={{ fontSize: 34 }}>به <em>همراه مکانیک</em> بپیوندید</h1>
+          <p style={{ maxWidth: 650, margin: '0 auto' }}>
+            هنگام ثبت‌نام، نوع فعالیت خود را انتخاب کنید تا پنل و امکانات متناسب با نقش شما نمایش داده شود.
           </p>
-          {!isSupabaseConfigured && (
-            <div className="empty" role="status">
-              حالت نمایشی فعال است؛ اطلاعات این فرم در سرور ذخیره نمی‌شود.
-            </div>
-          )}
+          {!isSupabaseConfigured && <div className="empty" role="status">حالت نمایشی فعال است؛ اطلاعات این فرم در سرور ذخیره نمی‌شود.</div>}
         </div>
       </div>
 
-      <section>
+      <section className="signup-section">
         <div className="wrap">
-          <div className="panel">
-            <h2>تعرفه و امکانات <em>اشتراک</em></h2>
-            <p className="muted-note">
-              مبلغ و شرایط اشتراک هنوز نهایی و به درگاه پرداخت متصل نشده است؛ در این نسخه هیچ هزینه‌ای دریافت نمی‌شود.
-            </p>
+          <h2 className="center-title">نوع فعالیت <em>خود را انتخاب کنید</em></h2>
+          <p className="page-sub center">این انتخاب، نوع حساب و امکانات اولیه شما را مشخص می‌کند.</p>
+          <div className="account-kind-grid">
+            {accountTypes.map((item) => (
+              <button
+                className={`account-kind-card ${accountKind === item.id ? 'selected' : ''}`}
+                type="button"
+                key={item.id}
+                aria-pressed={accountKind === item.id}
+                onClick={() => { setAccountKind(item.id); setSubmitted(null); setError(''); }}
+              >
+                <span className="account-kind-icon" aria-hidden="true">{item.icon}</span>
+                <strong>{item.title}</strong>
+                <span>{item.description}</span>
+                <small>{accountKind === item.id ? 'انتخاب شده' : 'انتخاب این نقش'}</small>
+              </button>
+            ))}
           </div>
         </div>
       </section>
 
-      <section style={{ paddingBottom: 30 }}>
+      <section className="signup-section">
         <div className="wrap">
-          <h2 className="center-title">فرم <em>ثبت اطلاعات</em></h2>
-          <p className="page-sub">پس از تکمیل فرم، اطلاعات اولیهٔ کسب‌وکار ثبت می‌شود؛ فرایند بارگذاری مدارک و بررسی در مرحلهٔ بعد اضافه خواهد شد.</p>
+          <h2 className="center-title">پلن‌های <em>{accountKind === 'driver' ? 'راننده' : accountKind === 'seller' ? 'فروشنده قطعات' : 'تعمیرکار و خدمات'}</em></h2>
+          <p className="page-sub center">امکانات هر پلن متناسب با نوع فعالیت انتخابی نمایش داده می‌شود.</p>
+          <div className="role-plans">
+            {plans.map((plan) => (
+              <article className={`role-plan ${plan.featured ? 'featured' : ''}`} key={plan.name}>
+                {plan.featured && <span className="plan-ribbon">پیشنهاد حرفه‌ای</span>}
+                <h3>{plan.name}</h3>
+                <div className="role-plan-price">{plan.price}</div>
+                <div className="role-plan-period">{plan.period}</div>
+                <ul>{plan.perks.map((perk) => <li key={perk}>{perk}</li>)}</ul>
+                <span className="plan-status">{accountKind === 'driver' ? 'فعال به‌صورت رایگان' : 'تعرفه پیشنهادی؛ پرداخت هنوز فعال نیست'}</span>
+              </article>
+            ))}
+          </div>
+          <p className="tiny-note center" style={{ marginTop: 14 }}>
+            قیمت‌های پلن‌های کسب‌وکار فعلاً نمایشی و پیشنهادی هستند؛ هیچ مبلغی دریافت نمی‌شود و اتصال پرداخت نیازمند راه‌اندازی جداگانه است.
+          </p>
+        </div>
+      </section>
+
+      <section className="signup-section" style={{ paddingBottom: 42 }}>
+        <div className="wrap">
+          <h2 className="center-title">تکمیل <em>اطلاعات ثبت‌نام</em></h2>
+          <p className="page-sub center">
+            {accountKind === 'driver' ? 'اطلاعات پایه راننده را وارد کنید.' : 'اطلاعات کسب‌وکار را وارد کنید؛ ثبت نهایی پس از بررسی مدیریت انجام می‌شود.'}
+          </p>
           <div className="form-card">
             <form onSubmit={submit}>
-              <label>نوع کسب‌وکار</label>
-              <select name="type" required>
-                {Object.entries(typeLabel).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-              </select>
-              <div className="two">
-                <div>
+              {accountKind === 'repairer' && (
+                <>
+                  <label>زمینه فعالیت تعمیرکار</label>
+                  <div className="provider-type-grid">
+                    {providerTypes.map((item) => (
+                      <button type="button" key={item.id} className={`provider-type-option ${businessType === item.id ? 'selected' : ''}`} onClick={() => setBusinessType(item.id)} aria-pressed={businessType === item.id}>
+                        {item.title}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+              {accountKind === 'driver' ? (
+                <>
+                  <label>نام و نام خانوادگی</label>
+                  <input name="fullName" placeholder="نام و نام خانوادگی" required maxLength={120} />
+                </>
+              ) : (
+                <>
                   <label>نام کسب‌وکار</label>
-                  <input name="name" placeholder="نام تعمیرگاه یا فروشگاه" required />
-                </div>
+                  <input name="name" placeholder={accountKind === 'seller' ? 'نام فروشگاه قطعات' : businessType === 'roadside' ? 'نام مجموعه امداد خودرو' : 'نام تعمیرگاه یا مرکز خدمات'} required maxLength={160} />
+                  <label>تخصص یا دسته قطعات</label>
+                  <input name="spec" placeholder={accountKind === 'seller' ? 'مثلاً قطعات موتور و جلوبندی' : 'مثلاً برق خودرو، موتور یا گیربکس'} />
+                  <div className="two">
+                    <div><label>ساعت کاری</label><input name="hours" placeholder="مثلاً ۸ تا ۱۹" /></div>
+                    <div><label>آدرس</label><input name="addr" placeholder="نشانی کسب‌وکار" /></div>
+                  </div>
+                </>
+              )}
+              <div className="two">
                 <div>
                   <label>استان</label>
                   <select name="province" required value={province} onChange={(e) => {
@@ -96,45 +190,19 @@ export default function Signup() {
                     {provinces.map((item) => <option key={item}>{item}</option>)}
                   </select>
                 </div>
-              </div>
-              <label>شهر</label>
-              <select name="city" required value={city} onChange={(e) => setCity(e.target.value)}>
-                {(citiesByProvince[province] || []).map((item) => <option key={item}>{item}</option>)}
-              </select>
-              <div className="two">
                 <div>
-                  <label>تخصص اصلی</label>
-                  <input name="spec" placeholder="مثلاً برق و انژکتور" />
-                </div>
-                <div>
-                  <label>ساعت کاری</label>
-                  <input name="hours" placeholder="مثلاً ۸ تا ۱۹" />
+                  <label>شهر</label>
+                  <select name="city" required value={city} onChange={(e) => setCity(e.target.value)}>
+                    {(citiesByProvince[province] || []).map((item) => <option key={item}>{item}</option>)}
+                  </select>
                 </div>
               </div>
-              <label>آدرس</label>
-              <input name="addr" placeholder="نشانی کسب‌وکار" />
-              <p className="tiny-note">بارگذاری جواز کسب و مدارک هویتی هنوز فعال نیست؛ لطفاً اطلاعات حساس را در فرم یا توضیحات وارد نکنید.</p>
+              <p className="tiny-note">برای ادامه ابتدا با شماره موبایل وارد شوید. از وارد کردن اطلاعات محرمانه یا مدارک هویتی در این فرم خودداری کنید.</p>
               {error && <p className="form-error" role="alert">{error}</p>}
               <button className="submit" type="submit" disabled={submitting || loading}>
-                {submitting
-                  ? 'در حال ثبت…'
-                  : needsLogin
-                    ? 'برای ثبت اطلاعات وارد شوید'
-                    : submitted === null
-                      ? 'ثبت اطلاعات اولیه'
-                      : submitted.ok && submitted.source === 'supabase'
-                        ? 'اطلاعات در پایگاه داده ثبت شد ✓'
-                        : submitted.ok
-                          ? 'ثبت آزمایشی انجام شد'
-                          : 'ثبت ناموفق بود — دوباره تلاش کنید'}
+                {submitting ? 'در حال ثبت…' : needsLogin ? 'ورود و ادامه ثبت‌نام' : 'ثبت نوع فعالیت و اطلاعات'}
               </button>
-              {submitted?.ok && (
-                <div className="note">
-                  {submitted.source === 'supabase'
-                    ? 'رکورد اولیه ثبت شده است؛ هنوز پیامک تأیید، بارگذاری مدارک و فرایند بررسی خودکار فعال نیست.'
-                    : 'این ثبت فقط نمایشی است و به سرور ارسال نشده است.'}
-                </div>
-              )}
+              {submitted?.ok && <div className="note" role="status">{successText}</div>}
             </form>
           </div>
         </div>
