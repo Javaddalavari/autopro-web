@@ -2,7 +2,7 @@
 export const photos = {
   hero: 'https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?auto=format&fit=crop&w=1400&q=85',
   driver: 'https://file.carisyou.com/upload/2019/02/18/EDITOR_201902181122471480.jpg',
-  workshop: 'https://images.unsplash.com/photo-1727893119356-1702fe921cf9?auto=format&fit=crop&w=1100&q=85',
+  workshop: 'https://vfg-auto.com/assets/images/service_mecanique.png',
   mobile: 'https://images.unsplash.com/photo-1487754180451-c456f719a1fc?auto=format&fit=crop&w=1000&q=85',
   parts: 'https://www.inhong.tw/archive/product/group/p1.jpg',
   roadside: 'https://www.ak-kurier.de/akkurier/www/upload/dpa_hjhuyul43u.jpeg',
