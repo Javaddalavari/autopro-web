@@ -301,3 +301,30 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
 .parts-product-detail-grid>.parts-product-detail-image{display:block;width:100%;height:360px;object-fit:cover;background:#e8eef0;border-radius:12px}
 @media(max-width:560px){.parts-category-image{height:100px}.parts-product-image{height:150px}}
 @media(max-width:680px){.parts-product-detail-grid>.parts-product-detail-image{height:240px}}
+
+/* Role-aware registration and subscription plans */
+.signup-section{padding-top:38px}
+.center{text-align:center}
+.account-kind-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:24px auto 0;max-width:1040px}
+.account-kind-card{font:inherit;text-align:right;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-height:190px;padding:22px;background:var(--surface);border:1px solid var(--line);border-radius:14px;color:var(--ink);cursor:pointer;transition:border-color .18s,box-shadow .18s,transform .18s}
+.account-kind-card:hover{transform:translateY(-2px);box-shadow:0 10px 26px rgba(24,42,48,.07)}
+.account-kind-card.selected{border:2px solid var(--orange);background:#f5fafb;box-shadow:0 8px 24px rgba(15,86,101,.10)}
+.account-kind-icon{font-size:30px;line-height:1.2}
+.account-kind-card strong{font-size:17px}
+.account-kind-card>span:not(.account-kind-icon){font-size:13px;color:var(--steel);line-height:1.8}
+.account-kind-card small{margin-top:auto;color:var(--orange-d);font-weight:800}
+.role-plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;max-width:900px;margin:24px auto 0}
+.role-plan{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:24px;overflow:hidden}
+.role-plan.featured{border:2px solid var(--orange);box-shadow:0 10px 28px rgba(15,86,101,.09)}
+.role-plan h3{font-size:18px;margin-bottom:12px}
+.role-plan-price{font-size:27px;font-weight:900;color:var(--orange-d);direction:rtl}
+.role-plan-period{font-size:12px;color:var(--muted);margin-bottom:16px}
+.role-plan ul{list-style:none;padding:0;margin:0 0 18px}
+.role-plan li{padding:6px 0;border-bottom:1px solid #edf1f2;font-size:13px;color:var(--steel)}
+.role-plan li:before{content:'✓';color:var(--ok);font-weight:900;margin-left:8px}
+.plan-ribbon{display:inline-block;background:#e8f1f3;color:var(--orange-d);border-radius:99px;padding:4px 10px;font-size:11px;font-weight:800;margin-bottom:10px}
+.plan-status{display:block;padding:9px 11px;background:#f3f6f7;border-radius:8px;color:var(--steel);font-size:11px;font-weight:700}
+.provider-type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:8px 0 18px}
+.provider-type-option{font:inherit;padding:12px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--steel);cursor:pointer}
+.provider-type-option.selected{border:2px solid var(--orange);background:#f3f8f9;color:var(--orange-d);font-weight:800}
+@media(max-width:720px){.account-kind-grid{grid-template-columns:1fr}.account-kind-card{min-height:0}.role-plans{grid-template-columns:1fr}.provider-type-grid{grid-template-columns:1fr}}
