@@ -30,7 +30,7 @@ export default function Layout({ children }) {
     <>
       <header>
         <div className="wrap nav">
-          <a className="logo" href="#/"><div className="mark">🔧</div>همراه مکانیک</a>
+          <a className="logo" href="#/">همراه مکانیک</a>
           <nav className="nav-links">
             {links.map((l) => (
               <a key={l.href} href={l.href} className={l.match(path) ? 'active' : ''}>{l.label}</a>
