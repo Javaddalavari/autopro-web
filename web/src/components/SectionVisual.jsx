@@ -5,7 +5,7 @@ const scenes = {
   workshop: {
     title: 'تعمیرگاه',
     body: 'تعمیر تخصصی و سرویس دوره‌ای',
-    image: 'https://bestmotors.co.in/assets/images/car-service-main.webp',
+    image: 'https://vfg-auto.com/assets/images/service_mecanique.png',
     alt: 'نمای عریض تعمیرگاه مدرن با خودروی روی جک و تعمیرکاران متخصص',
   },
   shop: {
