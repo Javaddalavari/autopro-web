@@ -6,9 +6,9 @@ import { isSupabaseConfigured } from '../lib/supabase.js';
 import { SectionVisual } from '../components/SectionVisual.jsx';
 
 const accountTypes = [
-  { id: 'driver', title: 'راننده / مالک خودرو', description: 'ثبت خودرو، درخواست تعمیر و امداد، پیگیری سفارش قطعات', icon: '🚗' },
-  { id: 'repairer', title: 'تعمیرکار و خدمات خودرو', description: 'تعمیرگاه، تعمیرکار سیار یا امداد خودرو', icon: '🔧' },
-  { id: 'seller', title: 'فروشنده قطعات', description: 'معرفی فروشگاه، ثبت کالا و مدیریت سفارش‌ها', icon: '⚙️' },
+  { id: 'driver', title: 'راننده / مالک خودرو', description: 'ثبت خودرو، درخواست تعمیر و امداد، پیگیری سفارش قطعات', icon: '🚗', image: 'https://www.segurosmundial.com.co/media/hombre_manejando.webp', imageAlt: 'راننده در کابین خودروی مدرن' },
+  { id: 'repairer', title: 'تعمیرکار و خدمات خودرو', description: 'تعمیرگاه، تعمیرکار سیار یا امداد خودرو', icon: '🔧', image: 'https://vfg-auto.com/assets/images/service_mecanique.png', imageAlt: 'تعمیرکار در تعمیرگاه مجهز خودرو' },
+  { id: 'seller', title: 'فروشنده قطعات', description: 'معرفی فروشگاه، ثبت کالا و مدیریت سفارش‌ها', icon: '⚙️', image: 'https://www.otosparepart.com/grunymto/2026/03/Perbandingan-Sparepart-Mobil-Original-vs.-Non-Original-scaled3.png', imageAlt: 'قفسه‌های مرتب قطعات یدکی خودرو' },
 ];
 
 const providerTypes = [
@@ -110,6 +110,7 @@ export default function Signup() {
                 aria-pressed={accountKind === item.id}
                 onClick={() => { setAccountKind(item.id); setSubmitted(null); setError(''); }}
               >
+                <img className="account-kind-photo" src={item.image} alt={item.imageAlt} loading="lazy" referrerPolicy="no-referrer" />
                 <span className="account-kind-icon" aria-hidden="true">{item.icon}</span>
                 <strong>{item.title}</strong>
                 <span>{item.description}</span>
