@@ -450,3 +450,34 @@ export async function getDriverWorkspace() {
     source: 'supabase',
   };
 }
+
+export async function submitDriverSignup(payload) {
+  if (!isSupabaseConfigured) return { ok: true, source: 'demo' };
+  const user = await requireUser();
+
+  const { data: profile, error: profileError } = await supabase
+    .from('profiles')
+    .select('account_type,onboarding_completed')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profileError) throw profileError;
+  if (profile?.onboarding_completed) {
+    throw new Error('نوع حساب شما قبلاً نهایی شده است. برای تغییر نقش با پشتیبانی تماس بگیرید.');
+  }
+
+  const { error: roleError } = await supabase.rpc('set_my_account_type', {
+    p_account_type: 'driver',
+  });
+  if (roleError) throw roleError;
+
+  const { error: updateError } = await supabase
+    .from('profiles')
+    .update({
+      full_name: payload.fullName || null,
+      city: payload.city || null,
+    })
+    .eq('id', user.id);
+  if (updateError) throw updateError;
+
+  return { ok: true, source: 'supabase', role: 'driver' };
+}
