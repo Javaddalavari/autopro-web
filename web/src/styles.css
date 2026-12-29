@@ -328,3 +328,11 @@ footer{border-top:1px solid var(--line);padding:36px 0;color:var(--muted);font-s
 .provider-type-option{font:inherit;padding:12px 8px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--steel);cursor:pointer}
 .provider-type-option.selected{border:2px solid var(--orange);background:#f3f8f9;color:var(--orange-d);font-weight:800}
 @media(max-width:720px){.account-kind-grid{grid-template-columns:1fr}.account-kind-card{min-height:0}.role-plans{grid-template-columns:1fr}.provider-type-grid{grid-template-columns:1fr}}
+
+.account-kind-card{padding:12px;gap:9px;overflow:hidden}
+.account-kind-photo{display:block;width:100%;height:164px;object-fit:cover;object-position:center;border-radius:10px;background:#e8eef0}
+.account-kind-icon{display:none}
+.account-kind-card strong{font-size:17px}
+.account-kind-card>span:not(.account-kind-icon){font-size:13px;color:var(--steel);line-height:1.8}
+.account-kind-card small{padding-top:4px}
+@media(max-width:720px){.account-kind-photo{height:190px}}
